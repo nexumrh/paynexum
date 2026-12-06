@@ -150,7 +150,7 @@ async function iniciar() {
 if (TESTE) iniciar(); else firebase.auth().onAuthStateChanged(() => iniciar());
 
 /* ---------- estrutura ---------- */
-const MENU = [['PAINEL', [['geral', 'Visão geral'], ['esperados', 'Esperados × recebidos']]], ['CLIENTES', [['clientes', 'Clientes por empresa'], ['acessos', 'Liberação de acessos']]], ['COBRANÇA', [['faturas', 'Faturas e boletos'], ['cobranca', 'Cobrança automática']]], ['ATENDIMENTO', [['suporte', 'Suporte'], ['notif', 'Notificações']]], ['SISTEMA', [['config', 'Integrações e configurações']]]];
+const MENU = [['PAINEL', [['geral', 'Visão geral'], ['esperados', 'Esperados × recebidos']]], ['CLIENTES', [['clientes', 'Clientes por empresa'], ['acessos', 'Liberação de acessos']]], ['COBRANÇA', [['faturas', 'Faturas e boletos'], ['cobranca', 'Cobrança automática']]], ['ATENDIMENTO', [['suporte', 'Suporte (no CRM)'], ['notif', 'Notificações']]], ['SISTEMA', [['config', 'Integrações e configurações']]]];
 const ICP = { geral: 'geral', esperados: 'esperados', clientes: 'clientes', acessos: 'acessos', faturas: 'faturas', cobranca: 'cobranca', suporte: 'suporte', notif: 'notif', config: 'config' };
 function render() {
   clearInterval(S.chatT);
@@ -345,7 +345,14 @@ async function pgCobranca() {
 
 /* ---------- suporte ---------- */
 const PRONTAS = ['Olá! Já estou verificando para você.', 'Seu acesso foi liberado! Entre com a matrícula e a senha inicial 123456.', 'O pagamento foi confirmado e a baixa já foi feita. Obrigado!', 'Gerei um novo boleto/PIX: veja em Faturas no app.', 'Voltei a sua senha para 123456. Ao entrar, crie uma nova.', 'Posso ajudar em algo mais?'];
+const CRM_URL = 'https://adm.nexumdp.com.br/crm.html';
 async function pgSuporte() {
+  const r = await api('chamados'), ab = r.itens.filter((x) => ['FILA', 'ATENDIMENTO'].includes(x.status)); S.badges = { ...(S.badges || {}), suporte: ab.length }; atualizarBadges();
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Suporte</h1><p>Os atendimentos do Nexum Pay são respondidos no CRM NEXUM, na aba <b>Atendimento Nexum Pay</b> (separada do WhatsApp).</p></div><a class="bt" href="${CRM_URL}" target="_blank" rel="noopener" style="text-decoration:none">Abrir o CRM NEXUM</a></div>
+    <div class="grade g3"><div class="card kpi"><small>Aguardando atendente</small><b class="warn-t">${r.itens.filter((x) => x.status === 'FILA').length}</b><span>pediram para falar com a equipe</span></div><div class="card kpi"><small>Em atendimento</small><b>${r.itens.filter((x) => x.status === 'ATENDIMENTO').length}</b><span>conversas abertas</span></div><div class="card kpi"><small>Só com a assistente</small><b>${r.itens.filter((x) => x.status === 'BOT').length}</b><span>resolvidos pelo robô até agora</span></div></div>
+    <div class="msg info" style="margin-top:14px">Quem atende: você e a equipe do CRM com perfil Suporte ou Financeiro. Pelo CRM dá para responder, encerrar, liberar o acesso, reenviar o acesso e voltar a senha para 123456.</div>`;
+}
+async function pgSuporteAntigo() {
   const r = await api('chamados'), lista = r.itens; S.badges = { ...(S.badges || {}), suporte: lista.filter((x) => ['FILA', 'ATENDIMENTO'].includes(x.status)).length }; atualizarBadges();
   const ST = { BOT: ['Assistente', ''], FILA: ['Na fila', 'warn'], ATENDIMENTO: ['Em atendimento', 'azul'], ENCERRADO: ['Encerrado', ''] };
   $('#pg').innerHTML = `<div class="topo"><div><h1>Suporte</h1><p>A assistente responde primeiro; os pedidos de atendente chegam aqui.</p></div></div>

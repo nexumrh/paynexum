@@ -91,6 +91,7 @@ export const ROTAS_DONO = {
   },
 
   async acesso(d, req, eu) {
+    if (String(eu.papel).startsWith('CRM_') && !['liberar', 'reenviar', 'resetar'].includes(d.acao)) throw erro('Só o dono pode fazer isso.', 403);
     const lista = (Array.isArray(d.matriculas) ? d.matriculas : [d.matricula]).map(normMatricula).filter(ehMatricula).slice(0, 200), out = [];
     for (const m of lista) {
       const ref = C.clientes().doc(m), c = (await ref.get()).data(); if (!c) continue;

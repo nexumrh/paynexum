@@ -60,7 +60,7 @@ export default {
       let m;
       if ((m = /^\/api\/dono\/(\w+)$/.exec(p))) {
         const fn = m[1] === 'rotinas' ? () => rotinas(true) : ROTAS_DONO[m[1]]; if (!fn) throw erro('Rota não existe.', 404);
-        const eu = await exigirDono(request);
+        const eu = await exigirDono(request, m[1]);
         return json(await fn(d, request, eu));
       }
       if ((m = /^\/api\/(\w+)$/.exec(p))) { const fn = ROTAS_CLIENTE[m[1]]; if (!fn) throw erro('Rota não existe.', 404); return json(await fn(d, request)); }

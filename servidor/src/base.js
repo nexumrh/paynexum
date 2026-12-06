@@ -117,12 +117,20 @@ export async function exigirCliente(req, { soLiberado = true } = {}) {
 }
 
 /** Dono do Nexum Pay: login do Firebase (NEXUM) com e-mail autorizado. */
-export async function exigirDono(req) {
+/** Rotas que a equipe do CRM NEXUM pode usar (Atendimento Nexum Pay). */
+export const ROTAS_EQUIPE_CRM = ['eu', 'chamados', 'chamado', 'responder', 'cliente', 'acesso'];
+export async function exigirDono(req, rota = '') {
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   let t; try { t = await auth.verifyIdToken(tok); } catch { throw erro('Entre de novo no Portal do Dono.', 401, 'sessao'); }
   const email = String(t.email || '').toLowerCase(), cfg = await config();
   const donos = [...env('DONO_EMAIL').split(','), ...(cfg.equipe || []).filter((e) => e.ativo !== false).map((e) => e.email)].map((e) => String(e).trim().toLowerCase()).filter(Boolean);
-  if (!email || !donos.includes(email)) throw erro('Este e-mail não tem acesso ao Portal do Dono do Nexum Pay.', 403, 'semAcesso');
+  if (!email) throw erro('Entre de novo.', 401, 'sessao');
+  if (!donos.includes(email)) {
+    // equipe do CRM NEXUM (plataforma/equipe): só o Atendimento Nexum Pay (conversas e ficha do cliente)
+    const m = ((await db.collection('plataforma').doc('equipe').get()).data()?.membros || {})[email];
+    if (m && m.ativo !== false && ROTAS_EQUIPE_CRM.includes(rota)) return { uid: t.uid, email, nome: m.nome || email.split('@')[0], papel: 'CRM_' + String(m.papel || 'equipe').toUpperCase() };
+    throw erro('Este e-mail não tem acesso ao Portal do Dono do Nexum Pay.', 403, 'semAcesso');
+  }
   const membro = (cfg.equipe || []).find((e) => String(e.email).toLowerCase() === email);
   return { uid: t.uid, email, nome: membro?.nome || t.name || email.split('@')[0], papel: membro ? membro.papel || 'EQUIPE' : 'DONO' };
 }

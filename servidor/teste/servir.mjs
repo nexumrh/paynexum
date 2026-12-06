@@ -43,6 +43,7 @@ Object.assign(process.env, { ASAAS_API_KEY: '$aact_hmlg_teste', ASAAS_WEBHOOK_TO
 // NEXUM RH: empresas no mesmo banco
 BANCO.set('tenants/t_rh1', { nome: 'Clínica Bem Viver', cnpj: '44555666000154', plano: 'profissional', email: 'rh@bemviver.test', telefone: '45999990004', expiraTs: '2026-12-08T03:00:00.000Z', trial: false });
 BANCO.set('tenants/t_rh2', { nome: 'Auto Peças Iguaçu', cnpj: '55666777000145', plano: 'essencial', email: 'contato@autopecas.test', telefone: '45999990005', expiraTs: '2026-12-20T03:00:00.000Z', trial: false });
+BANCO.set('plataforma/equipe', { membros: { 'sup@teste.com': { papel: 'suporte', nome: 'Ana Suporte', ativo: true } } });
 BANCO.set('plataforma/waWebStatus', { status: 'conectado', vivoEm: new Date().toISOString() });
 
 const { default: worker } = await import('./servidor-teste.mjs');
