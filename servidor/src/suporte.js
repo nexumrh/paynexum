@@ -1,0 +1,113 @@
+// Suporte do Nexum Pay (mesmo modelo da NexumCell): assistente com menu e IA responde primeiro;
+// o cliente pode pedir um atendente, e o dono responde pelo portal.
+import { C, env, erro, config, agora, hoje, difDias, texto, primeiro, brl, dataBr, nomeComp, proximoNumero, notificarDono, ORIGENS, APP_URL } from './base.js';
+
+export const MENU = [
+  { id: 'pagar', rotulo: 'Pagar uma fatura (PIX ou boleto)' },
+  { id: 'abertas', rotulo: 'Minhas faturas em aberto' },
+  { id: 'carne', rotulo: 'Carnê para imprimir' },
+  { id: 'recibo', rotulo: 'Recibo / nota de pagamento' },
+  { id: 'acesso', rotulo: 'Liberação do meu acesso' },
+  { id: 'senha', rotulo: 'Trocar ou recuperar a senha' },
+  { id: 'humano', rotulo: 'Falar com um atendente' },
+];
+const MAX_MSGS = 300;
+const nova = (de, t, extra = {}) => ({ id: crypto.randomUUID().slice(0, 8), de, t: texto(t, 2000), em: agora(), ...extra });
+
+async function faturasDe(m) { return (await C.faturas().where('matricula', '==', m).get()).docs.map((d) => ({ id: d.id, ...d.data() })); }
+
+/** Resposta da assistente a uma opção do menu (sem IA). */
+async function respostaMenu(op, cli) {
+  const fs = cli.situacaoAcesso === 'LIBERADO' ? await faturasDe(cli.matricula) : [], ab = fs.filter((f) => f.situacao === 'ABERTA').sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  switch (op) {
+    case 'pagar': case 'abertas':
+      if (cli.situacaoAcesso !== 'LIBERADO') return 'Assim que o seu acesso for liberado, as suas faturas aparecem aqui. Escolha "Liberação do meu acesso" para pedir.';
+      if (!ab.length) return 'Você não tem nenhuma fatura em aberto. Tudo em dia! ✔';
+      return `Você tem ${ab.length} fatura(s) em aberto:\n${ab.slice(0, 6).map((f) => `• ${f.competencia ? nomeComp(f.competencia) : f.descricao} — ${brl(f.valor)} — vence ${dataBr(f.vencimento)}${difDias(f.vencimento, hoje()) < 0 ? ' (em atraso)' : ''}`).join('\n')}\n\nPara pagar, toque na fatura em "Faturas" e escolha PIX (cai na hora), boleto ou cartão.`;
+    case 'carne': return cli.situacaoAcesso !== 'LIBERADO' ? 'O carnê fica disponível depois da liberação do acesso.' : 'Abra "Carnê" no menu: cada parcela vem com o código de barras do boleto e o QR Code do PIX. Toque em "Imprimir carnê" para imprimir ou salvar em PDF.';
+    case 'recibo': return 'Os recibos ficam em Faturas → Pagas → "Baixar recibo". O recibo em PDF também é enviado para o seu e-mail assim que o pagamento é confirmado.';
+    case 'acesso': return cli.situacaoAcesso === 'LIBERADO' ? 'O seu acesso já está liberado. ✔' : cli.situacaoAcesso === 'BLOQUEADO' ? 'O seu acesso está bloqueado. Vou chamar um atendente para verificar com você.' : 'Recebi o seu pedido de liberação. A equipe NEXUM confere o cadastro e libera o acesso; você recebe a confirmação por e-mail. Se quiser, escreva aqui o CNPJ e o nome do responsável para agilizar.';
+    case 'senha': return 'Para trocar a senha: Perfil → "Trocar senha". Esqueceu? Na tela de entrada toque em "Esqueci a senha": mandamos um código para o e-mail cadastrado. Se o e-mail mudou, escreva aqui que um atendente volta a sua senha para a inicial.';
+    default: return null;
+  }
+}
+
+/** IA (Groq) com o contexto do cliente. Sem chave ou com erro: devolve null (o chat oferece o menu e o atendente). */
+async function respostaIA(cli, historico, pergunta) {
+  const cfg = await config(), chave = env('GROQ_API_KEY');
+  if (!cfg.suporte.ia || !chave) return null;
+  const fs = cli.situacaoAcesso === 'LIBERADO' ? await faturasDe(cli.matricula) : [];
+  const ctx = [`Cliente: ${cli.nome} · matrícula ${cli.matricula} · sistema ${ORIGENS[cli.origem]?.nome || 'NEXUM'} · acesso ${cli.situacaoAcesso}`,
+    `Mensalidade: ${brl(cli.valorMensal)} · vence todo dia ${cli.diaVencimento}`,
+    ...fs.slice(-12).map((f) => `Fatura ${f.competencia || f.descricao}: ${brl(f.valor)} vence ${dataBr(f.vencimento)} · ${f.situacao}${f.situacao === 'PAGA' ? ' em ' + dataBr(f.pagoData) : ''}`)].join('\n');
+  const sistema = `Você é a assistente virtual do NEXUM PAY, o app onde as empresas clientes da NEXUM (NexumCell, NEXUM RH e DATACON) pagam as mensalidades. Responda em português do Brasil, curto (até 4 frases), educado e objetivo. Use só os dados abaixo; nunca invente valores, datas ou prazos. Pagamento: PIX (compensa na hora), boleto (até 2 dias úteis) ou cartão, tudo pelo app em Faturas. Carnê em "Carnê". Recibo em Faturas → Pagas e por e-mail. Liberação de acesso e desbloqueio são feitos pela equipe NEXUM. Se não souber ou o cliente pedir uma pessoa, diga que ele pode tocar em "Falar com um atendente".\n\n${ctx}`;
+  const msgs = [{ role: 'system', content: sistema }, ...historico.slice(-8).map((m) => ({ role: m.de === 'cliente' ? 'user' : 'assistant', content: m.t })), { role: 'user', content: pergunta }];
+  for (const modelo of [cfg.ia.modelo, 'llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant'].filter((x, i, a) => x && a.indexOf(x) === i)) {
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: modelo, messages: msgs, temperature: 0.3, max_tokens: 400 }), signal: AbortSignal.timeout(20000) });
+      if (!r.ok) continue;
+      const j = await r.json(), t = j.choices?.[0]?.message?.content?.trim();
+      if (t) return t;
+    } catch { }
+  }
+  return null;
+}
+function respostaLocal(p) {
+  const t = p.toLowerCase();
+  if (/pix|boleto|pagar|segunda via|2.? via|c[oó]digo de barras/.test(t)) return 'pagar';
+  if (/carn[eê]/.test(t)) return 'carne';
+  if (/recibo|nota|comprovante/.test(t)) return 'recibo';
+  if (/libera|acesso|bloque|entrar|login/.test(t)) return 'acesso';
+  if (/senha/.test(t)) return 'senha';
+  if (/atraso|aberto|devendo|d[ée]bito|fatura/.test(t)) return 'abertas';
+  if (/atendente|humano|pessoa|falar com/.test(t)) return 'humano';
+  return null;
+}
+
+/** Chamado aberto do cliente (ou cria um novo, com a saudação e o menu). */
+export async function chamadoAtual(cli, criar = true) {
+  const s = (await C.chamados().where('matricula', '==', cli.matricula).get()).docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => c.status !== 'ENCERRADO').sort((a, b) => b.criadoEm - a.criadoEm)[0];
+  if (s || !criar) return s || null;
+  const cfg = await config(), protocolo = await proximoNumero('protocolo', '');
+  const ch = { matricula: cli.matricula, nome: cli.nome, origem: cli.origem || 'AVULSO', acesso: cli.situacaoAcesso, protocolo, status: 'BOT', criadoEm: agora(), atualizadoEm: agora(), naoLidasDono: 0, naoLidasCliente: 0,
+    msgs: [nova('bot', cfg.suporte.saudacao.replace('{nome}', primeiro(cli.responsavel || cli.nome) || 'tudo bem')), nova('bot', `Protocolo do atendimento: ${protocolo}`, { menu: true })] };
+  const ref = C.chamados().doc(); await ref.set(ch);
+  return { id: ref.id, ...ch };
+}
+
+/** Mensagem do cliente (texto livre ou opção do menu). */
+export async function mensagemCliente(cli, { texto: t, opcao }) {
+  const ch = await chamadoAtual(cli), ref = C.chamados().doc(ch.id), cfg = await config();
+  const rotulo = opcao ? MENU.find((m) => m.id === opcao)?.rotulo : null;
+  const pergunta = texto(rotulo || t, 2000); if (!pergunta) throw erro('Escreva a sua mensagem.');
+  const msgs = [...ch.msgs, nova('cliente', pergunta)]; let status = ch.status;
+  if (status === 'BOT' && cfg.suporte.robo) {
+    const op = opcao || respostaLocal(pergunta);
+    if (op === 'humano' || (op === 'acesso' && cli.situacaoAcesso === 'BLOQUEADO')) {
+      status = 'FILA'; msgs.push(nova('bot', `Pronto! Chamei a equipe NEXUM. Um atendente responde por aqui em até ${cfg.suporte.prazoHoras} horas (normalmente bem antes). Você pode fechar o app: a resposta fica guardada. Protocolo ${ch.protocolo}.`));
+      await notificarDono('SUPORTE', `Atendimento: ${cli.nome}`, pergunta, { chamado: ch.id, matricula: cli.matricula });
+    } else {
+      let r = op && opcao ? await respostaMenu(op, cli) : null;
+      if (!r) r = await respostaIA(cli, ch.msgs, pergunta);
+      if (!r && op) r = await respostaMenu(op, cli);
+      if (op === 'acesso' && cli.situacaoAcesso === 'PENDENTE') await notificarDono('ACESSO', `Pedido de liberação: ${cli.nome}`, `Matrícula ${cli.matricula} pediu a liberação do acesso pelo suporte.`, { chamado: ch.id, matricula: cli.matricula });
+      msgs.push(nova('bot', r || 'Não entendi bem. Escolha uma das opções abaixo ou toque em "Falar com um atendente".', { menu: !r || !!opcao }));
+    }
+  } else if (status !== 'BOT') {
+    if (status === 'ENCERRADO') status = 'FILA';
+    await notificarDono('SUPORTE', `Nova mensagem: ${cli.nome}`, pergunta, { chamado: ch.id, matricula: cli.matricula });
+  } else { status = 'FILA'; msgs.push(nova('bot', 'Sua mensagem foi enviada para a equipe NEXUM. Responderemos por aqui.')); }
+  await ref.set({ msgs: msgs.slice(-MAX_MSGS), status, atualizadoEm: agora(), naoLidasDono: status === 'BOT' ? 0 : (ch.naoLidasDono || 0) + 1, ultimaMsg: pergunta.slice(0, 140), ultimaDe: 'cliente', acesso: cli.situacaoAcesso }, { merge: true });
+  return { id: ch.id, ...ch, msgs: msgs.slice(-MAX_MSGS), status };
+}
+
+/** Resposta do dono/equipe. */
+export async function respostaDono(id, t, quem, encerrar = false) {
+  const ref = C.chamados().doc(id), ch = (await ref.get()).data(); if (!ch) throw erro('Atendimento não encontrado.', 404);
+  const cfg = await config(), msgs = [...(ch.msgs || [])];
+  if (texto(t)) msgs.push(nova('equipe', t, { por: primeiro(quem.nome) }));
+  if (encerrar) msgs.push(nova('bot', cfg.suporte.encerrar, { avaliar: true }));
+  await ref.set({ msgs: msgs.slice(-MAX_MSGS), status: encerrar ? 'ENCERRADO' : 'ATENDIMENTO', atendente: quem.nome, atualizadoEm: agora(), naoLidasDono: 0, naoLidasCliente: (ch.naoLidasCliente || 0) + 1, ultimaMsg: texto(t || 'Atendimento encerrado', 140), ultimaDe: 'equipe', ...(encerrar ? { encerradoEm: agora(), encerradoPor: quem.nome } : {}) }, { merge: true });
+  return { ok: true };
+}
+export { APP_URL };

@@ -1,0 +1,79 @@
+// NEXUM PAY — servidor no Cloudflare Workers.
+//   POST /api/<rota>           app do cliente (token da sessão pela matrícula)
+//   POST /api/dono/<rota>      Portal do Dono (login do Firebase NEXUM, e-mail autorizado)
+//   POST /webhook/asaas        aviso de pagamento do Asaas (cabeçalho asaas-access-token)
+//   Cron Trigger "0 * * * *"   de hora em hora: confere o Asaas, sincroniza os clientes e, no horário configurado, gera as mensalidades e roda a cobrança automática.
+import { C, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
+import { ROTAS_CLIENTE } from './cliente.js';
+import { ROTAS_DONO } from './dono.js';
+import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
+import { sincronizar } from './integracoes.js';
+import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';
+
+function carregarEnv(e) {
+  globalThis.process = globalThis.process || { env: {} };
+  globalThis.process.env = globalThis.process.env || {};
+  for (const [k, v] of Object.entries(e || {})) if (typeof v === 'string') globalThis.process.env[k] = v;
+}
+
+async function webhookAsaas(req) {
+  const tk = env('ASAAS_WEBHOOK_TOKEN');
+  if (!tk || req.headers.get('asaas-access-token') !== tk) return json({ erro: 'token inválido' }, 401);
+  const { event, payment } = await req.json().catch(() => ({}));
+  const ref = String(payment?.externalReference || '');
+  if (!ref.startsWith('npay:')) return json({ ok: true, ignorado: true }); // cobranças dos outros sistemas
+  const id = ref.slice(5), fr = C.faturas().doc(id), f = (await fr.get()).data();
+  if (!f) return json({ ok: true, semFatura: true });
+  if (['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED_IN_CASH'].includes(event) || PAGO.includes(payment.status)) {
+    await baixar(id, { valorPago: payment.value, forma: formaAsaas(payment), data: payment.paymentDate || payment.clientPaymentDate || hoje(), asaasStatus: payment.status });
+  } else if (f.asaas?.id === payment.id) {
+    await fr.set({ asaas: { ...f.asaas, status: payment.status, statusNome: STATUS_NOME[payment.status] || payment.status } }, { merge: true });
+  }
+  return json({ ok: true });
+}
+
+async function rotinas(forcar = false) {
+  const r = {}, est = (await C.estado().get()).data() || {}, cfg = await config(true);
+  r.asaas = await conferirAsaas().catch((e) => ({ erro: e.message }));
+  if (forcar || agora() - (est.sincronizadoEm || 0) > 55 * 60e3) r.sincronizacao = await sincronizar().catch((e) => ({ erro: e.message }));
+  if (forcar || (horaBrt() >= (cfg.regua.hora ?? 9) && est.reguaDia !== hoje())) {
+    await C.estado().set({ reguaDia: hoje() }, { merge: true });
+    const comp = competencia();
+    r.mensalidades = await gerarMes(comp, 'Rotina automática', true).catch((e) => ({ erro: e.message }));
+    r.proximoMes = await gerarMes(addMeses(comp, 1), 'Rotina automática', true).catch((e) => ({ erro: e.message }));
+    r.regua = await regua().catch((e) => ({ erro: e.message }));
+    await C.estado().set({ reguaEm: agora(), regua: r.regua }, { merge: true });
+  }
+  return r;
+}
+
+export default {
+  async fetch(request, ambiente, ctx) {
+    carregarEnv(ambiente);
+    const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.0.0' });
+    try {
+      if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);
+      if (request.method !== 'POST') throw erro('Use POST.', 405);
+      const d = await request.json().catch(() => ({})) || {};
+      let m;
+      if ((m = /^\/api\/dono\/(\w+)$/.exec(p))) {
+        const fn = m[1] === 'rotinas' ? () => rotinas(true) : ROTAS_DONO[m[1]]; if (!fn) throw erro('Rota não existe.', 404);
+        const eu = await exigirDono(request);
+        return json(await fn(d, request, eu));
+      }
+      if ((m = /^\/api\/(\w+)$/.exec(p))) { const fn = ROTAS_CLIENTE[m[1]]; if (!fn) throw erro('Rota não existe.', 404); return json(await fn(d, request)); }
+      throw erro('Rota não existe.', 404);
+    } catch (e) {
+      const status = e.status || 500;
+      if (status >= 500) console.error(p, e);
+      return json({ erro: status >= 500 && !e.status ? 'Erro interno. Tente de novo.' : e.message, codigo: e.codigo || null }, status);
+    }
+  },
+  async scheduled(evento, ambiente, ctx) {
+    carregarEnv(ambiente);
+    ctx.waitUntil(rotinas().then((r) => console.log('rotinas', JSON.stringify(r))).catch((e) => console.error('rotinas', e)));
+  },
+};
+export { registrar };
