@@ -108,6 +108,7 @@ const IC = { geral: I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x=
   clientes: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.7 3 2.6 3.5 5.4"/>'), acessos: I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
   faturas: I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'), cobranca: I('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'), suporte: I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.4A8 8 0 1 1 21 12z"/>'),
   notif: I('<path d="M4 6h16M4 12h16M4 18h10"/>'), config: I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  manut: I('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'),
   sair: I('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>') };
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
 
@@ -150,8 +151,8 @@ async function iniciar() {
 if (TESTE) iniciar(); else firebase.auth().onAuthStateChanged(() => iniciar());
 
 /* ---------- estrutura ---------- */
-const MENU = [['PAINEL', [['geral', 'Visão geral'], ['esperados', 'Esperados × recebidos']]], ['CLIENTES', [['clientes', 'Clientes por empresa'], ['acessos', 'Liberação de acessos']]], ['COBRANÇA', [['faturas', 'Faturas e boletos'], ['cobranca', 'Cobrança automática']]], ['ATENDIMENTO', [['suporte', 'Suporte (no CRM)'], ['notif', 'Notificações']]], ['SISTEMA', [['config', 'Integrações e configurações']]]];
-const ICP = { geral: 'geral', esperados: 'esperados', clientes: 'clientes', acessos: 'acessos', faturas: 'faturas', cobranca: 'cobranca', suporte: 'suporte', notif: 'notif', config: 'config' };
+const MENU = [['PAINEL', [['geral', 'Visão geral'], ['esperados', 'Esperados × recebidos']]], ['CLIENTES', [['clientes', 'Clientes por empresa'], ['acessos', 'Liberação de acessos']]], ['COBRANÇA', [['faturas', 'Faturas e boletos'], ['cobranca', 'Cobrança automática']]], ['ATENDIMENTO', [['suporte', 'Suporte (no CRM)'], ['notif', 'Notificações']]], ['SISTEMA', [['manutencao', 'Manutenção dos sistemas'], ['config', 'Integrações e configurações']]]];
+const ICP = { geral: 'geral', esperados: 'esperados', clientes: 'clientes', acessos: 'acessos', faturas: 'faturas', cobranca: 'cobranca', suporte: 'suporte', notif: 'notif', config: 'config', manutencao: 'manut' };
 function render() {
   clearInterval(S.chatT);
   const b = S.badges || {};
@@ -160,7 +161,7 @@ function render() {
     <div class="eu"><b>${esc(S.eu.nome)}</b>${esc(S.eu.email)}<br><button class="nav" id="sair" style="padding:8px 0;margin-top:6px">${IC.sair}Sair</button></div></aside><main id="pg"><div class="giro"></div></main></div>`;
   $$('[data-pg]').forEach((x) => (x.onclick = () => { S.pg = x.dataset.pg; location.hash = S.pg; render(); }));
   $('#sair').onclick = () => (TESTE ? location.reload() : firebase.auth().signOut());
-  ({ geral: pgGeral, esperados: pgEsperados, clientes: pgClientes, acessos: pgAcessos, faturas: pgFaturas, cobranca: pgCobranca, suporte: pgSuporte, notif: pgNotif, config: pgConfig }[S.pg] || pgGeral)().catch((e) => { $('#pg').innerHTML = `<div class="msg">${esc(e.message)}</div>`; });
+  ({ geral: pgGeral, esperados: pgEsperados, clientes: pgClientes, acessos: pgAcessos, faturas: pgFaturas, cobranca: pgCobranca, suporte: pgSuporte, notif: pgNotif, config: pgConfig, manutencao: pgManutencao }[S.pg] || pgGeral)().catch((e) => { $('#pg').innerHTML = `<div class="msg">${esc(e.message)}</div>`; });
 }
 function modal(html, grande) { const f = document.createElement('div'); f.className = 'fm'; f.innerHTML = `<div class="md ${grande ? 'g' : ''}">${html}</div>`; f.onclick = (e) => { if (e.target === f) f.remove(); }; document.body.appendChild(f); $$('.x', f).forEach((b) => (b.onclick = () => f.remove())); return f; }
 async function acao(btn, fn, okMsg) { const t = btn?.innerHTML; if (btn) { btn.disabled = true; btn.innerHTML = 'Aguarde…'; } try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg); return r; } catch (e) { toast(e.message); } finally { if (btn) { btn.disabled = false; btn.innerHTML = t; } } }
@@ -390,6 +391,22 @@ async function pgNotif() {
     <div class="card">${r.itens.length ? r.itens.map((n) => `<div class="st" ${n.matricula ? `data-m="${n.matricula}" style="cursor:pointer"` : ''}><span class="bo" style="background:${n.lida ? '#CBD5E1' : '#1663F0'}"></span><div style="flex:1">${pill(TIP, n.tipo)} <b>${esc(n.titulo)}</b><div class="s">${esc(n.texto)}</div></div><span class="s">${dh(n.em)}</span></div>`).join('') : '<div class="vazio">Nenhuma notificação.</div>'}</div>`;
   $('#lt').onclick = async () => { await api('notificacoes', { lerTodas: true }); S.badges = { ...(S.badges || {}), notif: 0 }; atualizarBadges(); pgNotif(); };
   $$('[data-m]').forEach((x) => (x.onclick = () => ficha(x.dataset.m)));
+}
+
+/* ---------- manutenção dos sistemas ---------- */
+async function pgManutencao() {
+  const { manutencao: m } = await api('manutencao', {});
+  const SIS = [['NEXUM_PAY', 'Nexum Pay', 'App dos clientes (pay.nexumdp.com.br). O Portal do Dono continua funcionando.', '#1663F0'], ['NEXUM_RH', 'NEXUM RH', 'Sistema do RH e Portal do Colaborador. O Painel do Dono NEXUM continua funcionando.', '#1F7BFF'], ['DATACON', 'DATACON', 'Portais do administrador, gerente e vendedor e o DATACON CAIXA. O Admin Master e o suporte continuam funcionando.', '#0EA5E9']];
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Manutenção dos sistemas</h1><p>Ligue a manutenção e quem entrar vê uma tela "Sistema em manutenção" com a sua mensagem, até você desligar.</p></div></div>
+    <div class="grade g3">${SIS.map(([k, n, d, c]) => { const x = m[k] || {}; return `<div class="card org" style="--c:${c}"><div style="display:flex;justify-content:space-between;align-items:center"><h3><i></i>${n}</h3>${x.ativo ? '<span class="pill bad">Em manutenção</span>' : '<span class="pill ok">No ar</span>'}</div><p class="s">${d}</p>
+      <label class="l" style="margin-top:12px">Mensagem para quem entrar</label><textarea class="inp" rows="3" data-msg="${k}" placeholder="Ex.: Estamos atualizando o sistema para melhorar a sua experiência.">${esc(x.mensagem || '')}</textarea>
+      <label class="l" style="margin-top:10px">Previsão de volta</label><input class="inp" data-prev="${k}" placeholder="Ex.: hoje às 14h" value="${esc(x.previsao || '')}">
+      ${x.ativo && x.em ? `<p class="s">Ligada por ${esc(x.por || '')} em ${dh(x.em)}</p>` : ''}
+      <div style="display:flex;gap:8px;margin-top:12px">${x.ativo ? `<button class="bt ok" data-m="${k}" data-v="0">Desligar a manutenção</button><button class="bt sec" data-m="${k}" data-v="1">Atualizar a mensagem</button>` : `<button class="bt bad" data-m="${k}" data-v="1">Colocar em manutenção</button>`}</div></div>`; }).join('')}</div>
+    <div class="msg info" style="margin-top:14px">No DATACON a manutenção passa pelo servidor do DATACON: ele precisa estar com o servidor novo colado e o endereço preenchido em Integrações.</div>`;
+  $$('[data-m]').forEach((b) => (b.onclick = () => { const k = b.dataset.m, v = b.dataset.v === '1';
+    if (v && b.textContent.startsWith('Colocar') && !confirm('Colocar o sistema em manutenção agora? Quem estiver usando vê a tela de manutenção.')) return;
+    acao(b, () => api('manutencao', { sistema: k, ativo: v, mensagem: $(`[data-msg="${k}"]`).value.trim(), previsao: $(`[data-prev="${k}"]`).value.trim() }), v ? 'Manutenção ligada.' : 'Sistema de volta no ar.').then(pgManutencao); }));
 }
 
 /* ---------- integrações e configurações ---------- */

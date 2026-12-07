@@ -190,15 +190,16 @@ async function copiar(t, ok = 'Copiado!') { try { await navigator.clipboard.writ
 /* ---------- servidor ---------- */
 async function descobrirApi() {
   if (API) return API;
+  try { const j = await (await fetch('api.json', { cache: 'no-store' })).json(); API = String(j.api || '').replace(/\/+$/, ''); if (API) { localStorage.setItem('npay:api', API); return API; } } catch (e) { }
   try { const j = await (await fetch(`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/plataforma/publico?key=${FB.apiKey}`)).json(); API = String(j.fields?.payUrl?.stringValue || '').replace(/\/+$/, ''); if (API) localStorage.setItem('npay:api', API); } catch (e) { }
   return API;
 }
 async function api(rota, d = {}) {
-  if (!(await descobrirApi())) throw new Error('O Nexum Pay está em manutenção. Tente de novo em instantes.');
+  if (!(await descobrirApi())) throw new Error('Não foi possível conectar ao Nexum Pay agora. Confira a internet e tente de novo em instantes.');
   let r; try { r = await fetch(API + '/api/' + rota, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(S.token ? { Authorization: 'Bearer ' + S.token } : {}) }, body: JSON.stringify(d) }); }
   catch (e) { throw new Error('Sem conexão com o Nexum Pay. Confira a internet e tente de novo.'); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(j.erro || 'Não foi possível concluir. Tente de novo.'); e.codigo = j.codigo; e.status = r.status; if (r.status === 401 && j.codigo === 'sessao') { sair(true); } throw e; }
+  if (!r.ok) { const e = new Error(j.erro || 'Não foi possível concluir. Tente de novo.'); e.codigo = j.codigo; e.status = r.status; if (j.codigo === 'manutencao') { telaManutencao({ mensagem: j.erro }); } else if (r.status === 401 && j.codigo === 'sessao') { sair(true); } throw e; }
   return j;
 }
 function guardarToken(t, lembrar) { S.token = t; if (lembrar ?? !!localStorage.getItem('npay:t')) { localStorage.setItem('npay:t', t); sessionStorage.removeItem('npay:t'); } else { sessionStorage.setItem('npay:t', t); localStorage.removeItem('npay:t'); } }
@@ -256,8 +257,23 @@ function telaCriarSenha() {
     try { const r = await api('trocarSenha', { atual: $('#at').value, nova: $('#n1').value }); guardarToken(r.token); toast('Senha criada!'); await iniciar(); } catch (er) { $('#m').innerHTML = `<div class="msg">${esc(er.message)}</div>`; } };
 }
 
+/* ---------- manutenção (ligada pelo dono no Portal do Dono) ---------- */
+async function verManutencao() {
+  try { if (!(await descobrirApi())) return false; const j = await (await fetch(API + '/api/status', { cache: 'no-store' })).json(); if (j.manutencao?.ativo) { telaManutencao(j.manutencao); return true; } } catch (e) { }
+  return false;
+}
+function telaManutencao(m = {}) {
+  clearInterval(S.pollT);
+  $('#raiz').innerHTML = moldura(`<div style="width:64px;height:64px;border-radius:18px;background:#4A3510;color:#FDE68A;display:grid;place-items:center;margin-bottom:16px">${I.relogio.replace('class="ico"', 'width="32" height="32"')}</div>
+    <h2>Nexum Pay em manutenção</h2><p class="sub">${esc(m.mensagem || 'Estamos melhorando o Nexum Pay. Volte em instantes.')}</p>
+    ${m.previsao ? `<div class="aviso">${I.relogio}<span>Previsão de volta: <b>${esc(m.previsao)}</b></span></div>` : ''}
+    <button class="bt bloco" id="tnov" style="margin-top:10px">Tentar de novo</button><p class="seg-txt">Seus pagamentos e recibos continuam guardados. Boletos e PIX já emitidos podem ser pagos normalmente no banco.</p>`);
+  $('#tnov').onclick = async () => { if (!(await verManutencao())) iniciar(); };
+}
+
 /* ---------- app ---------- */
 async function iniciar() {
+  if (await verManutencao()) return;
   if (!S.token) return telaEntrar();
   try { S.dados = await api('eu'); } catch (e) { if (e.status === 401) return; return telaEntrar(e.message); }
   if (S.dados.precisaTrocar) return telaCriarSenha();

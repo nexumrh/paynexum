@@ -151,6 +151,7 @@ export const CONFIG_PADRAO = {
   suporte: { robo: true, ia: true, prazoHoras: 24, saudacao: 'Olá, {nome}! Sou a assistente do Nexum Pay. Escolha uma opção abaixo ou escreva a sua dúvida.', encerrar: 'Atendimento encerrado. Obrigado por falar com o Nexum Pay!' },
   origens: { NEXUMCELL: { cobrar: false }, NEXUM_RH: { cobrar: true, ligada: true }, DATACON: { cobrar: false } },
   ia: { modelo: 'llama-3.3-70b-versatile' },
+  manutencao: { NEXUM_PAY: { ativo: false, mensagem: '', previsao: '' }, NEXUM_RH: { ativo: false, mensagem: '', previsao: '' }, DATACON: { ativo: false, mensagem: '', previsao: '' } },
   equipe: [],
 };
 let _cfg = null;
@@ -159,7 +160,8 @@ export async function config(forcar = false) {
   const d = (await C.config().get()).data() || {};
   const m = (a, b) => ({ ...a, ...(b || {}) });
   const cfg = { ...CONFIG_PADRAO, ...d, empresa: m(CONFIG_PADRAO.empresa, d.empresa), cobranca: m(CONFIG_PADRAO.cobranca, d.cobranca), regua: m(CONFIG_PADRAO.regua, d.regua), textos: m(CONFIG_PADRAO.textos, d.textos), nfse: m(CONFIG_PADRAO.nfse, d.nfse), suporte: m(CONFIG_PADRAO.suporte, d.suporte), ia: m(CONFIG_PADRAO.ia, d.ia),
-    origens: Object.fromEntries(Object.keys(CONFIG_PADRAO.origens).map((k) => [k, m(CONFIG_PADRAO.origens[k], d.origens?.[k])])) };
+    origens: Object.fromEntries(Object.keys(CONFIG_PADRAO.origens).map((k) => [k, m(CONFIG_PADRAO.origens[k], d.origens?.[k])])),
+    manutencao: Object.fromEntries(Object.keys(CONFIG_PADRAO.manutencao).map((k) => [k, m(CONFIG_PADRAO.manutencao[k], d.manutencao?.[k])])) };
   _cfg = { em: Date.now(), d: cfg };
   return cfg;
 }

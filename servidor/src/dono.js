@@ -4,7 +4,7 @@ import { asaasLigado, asaasSandbox, saldoAsaas, gerarBoleto, cancelarBoleto, asa
 import { criarFatura, gerarMes, gerarCarne, baixar, lembrar, regua, conferirAsaas } from './faturas.js';
 import { enviarEmail, htmlEmail, enviarWhatsapp, preencher, statusWhatsapp, emailLigado, registrarDisparo } from './mensagens.js';
 import { respostaDono } from './suporte.js';
-import { sincronizar, testarOrigem, mudarModo } from './integracoes.js';
+import { sincronizar, testarOrigem, mudarModo, chamarOrigem } from './integracoes.js';
 
 const todos = async (col) => (await col.get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 const semSegredo = ({ senhaHash, senhaSal, codigoHash, ...c }) => c;
@@ -198,6 +198,21 @@ export const ROTAS_DONO = {
     await C.config().set({ ...atual, origens: { ...(atual.origens || {}), [o]: { ...(atual.origens?.[o] || {}), cobrar: !!d.cobrar } } }); limparCacheConfig();
     await registrar(d.cobrar ? 'Cobrança passou para o Nexum Pay' : 'Cobrança devolvida ao sistema', ORIGENS[o].nome, eu.nome);
     return { ok: true, ...r };
+  },
+  /** Liga/desliga a manutenção de um sistema: Nexum Pay (app dos clientes), NEXUM RH (sistema e Portal do Colaborador) e DATACON (portais e caixa). */
+  async manutencao(d, req, eu) {
+    const cfg = await config();
+    if (d.sistema) {
+      const sis = d.sistema; if (!['NEXUM_PAY', 'NEXUM_RH', 'DATACON'].includes(sis)) throw erro('Sistema inválido.');
+      const m = { ativo: !!d.ativo, mensagem: texto(d.mensagem, 400), previsao: texto(d.previsao, 40), em: agora(), por: eu.nome };
+      if (sis === 'NEXUM_RH') await db.collection('plataforma').doc('publico').set({ manutencao: m }, { merge: true });
+      if (sis === 'DATACON') await chamarOrigem('DATACON', { acao: 'manutencao', ...m });
+      const atual = (await C.config().get()).data() || {};
+      await C.config().set({ ...atual, manutencao: { ...(atual.manutencao || {}), [sis]: m } }); limparCacheConfig();
+      await registrar(m.ativo ? 'Manutenção ligada' : 'Manutenção desligada', `${{ NEXUM_PAY: 'Nexum Pay', NEXUM_RH: 'NEXUM RH', DATACON: 'DATACON' }[sis]}${m.mensagem ? ' · ' + m.mensagem : ''}`, eu.nome);
+      return { ok: true, manutencao: (await config(true)).manutencao };
+    }
+    return { manutencao: cfg.manutencao };
   },
   async testarMensagem(d, req, eu) {
     const out = {};
