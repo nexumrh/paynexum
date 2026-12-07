@@ -3,7 +3,7 @@
 //   POST /api/dono/<rota>      Portal do Dono (login do Firebase NEXUM, e-mail autorizado)
 //   POST /webhook/asaas        aviso de pagamento do Asaas (cabeçalho asaas-access-token)
 //   Cron Trigger "0 * * * *"   de hora em hora: confere o Asaas, sincroniza os clientes e, no horário configurado, gera as mensalidades e roda a cobrança automática.
-import { C, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
+import { C, db, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
 import { ROTAS_CLIENTE } from './cliente.js';
 import { ROTAS_DONO } from './dono.js';
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
@@ -61,6 +61,8 @@ export default {
       if ((m = /^\/api\/dono\/(\w+)$/.exec(p))) {
         const fn = m[1] === 'rotinas' ? () => rotinas(true) : ROTAS_DONO[m[1]]; if (!fn) throw erro('Rota não existe.', 404);
         const eu = await exigirDono(request, m[1]);
+        // grava o endereço deste servidor em plataforma/publico (o app dos clientes lê dali), pelo próprio servidor
+        if (m[1] === 'eu') { const pub = db.collection('plataforma').doc('publico'), atual = (await pub.get()).data() || {}; if (atual.payUrl !== url.origin) await pub.set({ payUrl: url.origin }, { merge: true }); }
         return json(await fn(d, request, eu));
       }
       if ((m = /^\/api\/(\w+)$/.exec(p))) { const fn = ROTAS_CLIENTE[m[1]]; if (!fn) throw erro('Rota não existe.', 404); return json(await fn(d, request)); }
