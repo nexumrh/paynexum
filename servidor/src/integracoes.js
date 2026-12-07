@@ -18,9 +18,12 @@ export async function chamarOrigem(origem, corpo) {
   if (!seg || seg.length < 32) throw erro('Integração não configurada: crie o segredo NEXUM_PAY_SEGREDO (o mesmo nos três servidores).', 503);
   if (!/^https:\/\//.test(url)) throw erro(`Endereço do servidor ${ORIGENS[origem].nome} não configurado.`, 503);
   const ts = String(Date.now()), txt = JSON.stringify(corpo);
-  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-NexumPay-Ts': ts, 'X-NexumPay-Assinatura': await hmacHex(seg, `${ts}.${txt}`) }, body: txt, signal: AbortSignal.timeout(25000) });
+  // Workers da MESMA conta Cloudflare não conseguem se chamar pelo endereço .workers.dev (a Cloudflare devolve 404):
+  // nesse caso usa a Service Binding com o nome do sistema (Configurações do Worker → Bindings → Service binding "NEXUMCELL" ou "DATACON").
+  const lig = globalThis.__ligacoes?.[origem], buscar = lig && typeof lig.fetch === 'function' ? (u, o) => lig.fetch(u, o) : fetch;
+  const r = await buscar(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-NexumPay-Ts': ts, 'X-NexumPay-Assinatura': await hmacHex(seg, `${ts}.${txt}`) }, body: txt, signal: AbortSignal.timeout(25000) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw erro(`${ORIGENS[origem].nome}: ${j.erro || j.error?.message || 'HTTP ' + r.status}`, 502);
+  if (!r.ok) throw erro(`${ORIGENS[origem].nome}: ${j.erro || j.error?.message || 'HTTP ' + r.status + (r.status === 404 && !lig ? ' — se o servidor deste sistema está na mesma conta Cloudflare do Nexum Pay, crie a Service Binding "' + origem + '" no Worker nexumpay' : '')}`, 502);
   return j.result ?? j;
 }
 

@@ -14,6 +14,7 @@ function carregarEnv(e) {
   globalThis.process = globalThis.process || { env: {} };
   globalThis.process.env = globalThis.process.env || {};
   for (const [k, v] of Object.entries(e || {})) if (typeof v === 'string') globalThis.process.env[k] = v;
+  globalThis.__ligacoes = e || {}; // Service Bindings (ex.: NEXUMCELL → Worker nexumcell-servidor da mesma conta)
 }
 
 async function webhookAsaas(req) {
