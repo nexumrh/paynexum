@@ -446,7 +446,7 @@ async function pgConfig() {
   $('#srv').onclick = () => telaServidor();
   $('#sinc').onclick = (e) => acao(e.currentTarget, () => api('sincronizar'), 'Clientes sincronizados.').then(pgConfig);
   $$('[data-modo]').forEach((b) => (b.onclick = () => { const o = b.dataset.modo, v = b.dataset.v === '1'; if (!confirm(v ? `Passar a cobrança das mensalidades do ${ORG[o][0]} para o Nexum Pay?` : `Devolver a cobrança ao ${ORG[o][0]}?`)) return; acao(b, async () => { await salvarUrls(); return api('modoOrigem', { origem: o, cobrar: v }); }, v ? 'Agora o Nexum Pay cobra este sistema.' : 'Cobrança devolvida ao sistema.').then(pgConfig); }));
-  const salvarUrls = () => api('config', { salvar: { origens: Object.fromEntries($$('[data-url]').map((x) => [x.dataset.url, { url: x.value.trim() }])) } });
+  const salvarUrls = () => api('config', { salvar: { origens: Object.fromEntries($$('[data-url]').map((x) => [x.dataset.url, { ...(c.origens[x.dataset.url] || {}), url: x.value.trim() }])) } });
   $('#sal').onclick = (ev) => acao(ev.currentTarget, async () => { await salvarUrls(); return api('config', { salvar: {
     empresa: Object.fromEntries($$('[data-e]').map((x) => [x.dataset.e, x.value.trim()])),
     cobranca: Object.fromEntries($$('[data-c]').map((x) => [x.dataset.c, x.type === 'checkbox' ? x.checked : x.tagName === 'SELECT' ? x.value : Number(x.value)])),
