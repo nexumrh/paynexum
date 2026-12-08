@@ -281,18 +281,18 @@ async function iniciar() {
   render();
   if (S.abrirFatura && S.dados.liberado) { const f = (S.dados.faturas || []).find((x) => x.id === S.abrirFatura); S.abrirFatura = ''; if (f) abrirFatura(f); }
 }
-const ABAS = [['inicio', 'Início', I.casa], ['faturas', 'Faturas', I.fatura], ['carne', 'Carnê', I.carne], ['suporte', 'Suporte', I.chat], ['perfil', 'Perfil', I.user]];
+const ABAS = [['inicio', 'Início', I.casa], ['faturas', 'Faturas', I.fatura], ['pagamento', 'Pagamento', I.cartao], ['carne', 'Carnê', I.carne], ['suporte', 'Suporte', I.chat], ['perfil', 'Perfil', I.user]];
 function render() {
   const d = S.dados, c = d.cliente, nl = d.suporte?.naoLidas || 0, abas = d.liberado ? ABAS : ABAS.filter(([k]) => ['suporte', 'perfil'].includes(k));
   $('#raiz').innerHTML = `<div class="app"><aside class="lado"><div class="marca"><img src="email-logo.png" alt="NEXUM"><b>PAY</b></div>
     ${abas.map(([k, n, ic]) => `<button class="nav ${S.aba === k ? 'on' : ''}" data-aba="${k}">${ic}${n}${k === 'suporte' && nl ? `<span class="bolha">${nl}</span>` : ''}</button>`).join('')}
     <div class="quem"><b>${esc(c.nome)}</b>${esc(c.sistema)} · ${esc(c.matricula)}<br><button class="nav" id="sair1" style="padding:10px 0;margin-top:8px">${I.sair}Sair</button></div></aside>
     <main id="pg"></main>
-    <nav class="baixo">${abas.map(([k, n, ic]) => `<button class="${S.aba === k ? 'on' : ''}" data-aba="${k}">${ic}${n}${k === 'suporte' && nl ? `<span class="bolha">${nl}</span>` : ''}</button>`).join('')}</nav></div>`;
+    <nav class="baixo" style="grid-template-columns:repeat(${abas.length},1fr)">${abas.map(([k, n, ic]) => `<button class="${S.aba === k ? 'on' : ''}" data-aba="${k}">${ic}${n}${k === 'suporte' && nl ? `<span class="bolha">${nl}</span>` : ''}</button>`).join('')}</nav></div>`;
   $$('[data-aba]').forEach((b) => (b.onclick = () => { S.aba = b.dataset.aba; render(); }));
   $('#sair1').onclick = () => sair();
   clearInterval(S.pollT);
-  ({ inicio: pgInicio, faturas: pgFaturas, carne: pgCarne, suporte: pgSuporte, perfil: pgPerfil }[S.aba] || pgInicio)();
+  ({ inicio: pgInicio, faturas: pgFaturas, pagamento: pgPagamento, carne: pgCarne, suporte: pgSuporte, perfil: pgPerfil }[S.aba] || pgInicio)();
 }
 function situacaoFat(f) {
   if (f.situacao === 'PAGA') return ['Paga', 'ok', 'p'];
@@ -374,9 +374,10 @@ async function abrirFatura(f) {
         <div class="copia"><span>${esc(a.pixCopiaCola)}</span></div><button class="bt bloco" data-cp="pix">${I.copiar} Copiar código PIX</button><div class="aviso">${I.relogio}<span>O PIX é confirmado na hora. A baixa acontece sozinha e o recibo chega no seu e-mail.</span></div>` : '<div class="vazio">PIX indisponível para esta fatura. Use o boleto ou o cartão.</div>')
       : aba === 'boleto' ? (a.linhaDigitavel ? `<p style="color:var(--mut);margin:0 0 4px">Linha digitável</p><div class="copia"><span>${esc(ldFmt(a.linhaDigitavel))}</span></div>${a.codigoBarras ? `<div class="barras">${barrasSvg(a.codigoBarras)}</div>` : ''}
         <div class="grade" style="grid-template-columns:1fr 1fr;gap:10px"><button class="bt" data-cp="ld">${I.copiar} Copiar código</button>${a.bankSlipUrl ? `<a class="bt sec" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(a.bankSlipUrl)}">${I.baixar} Boleto em PDF</a>` : ''}</div><div class="aviso">${I.relogio}<span>O boleto compensa em até 2 dias úteis. Se tiver pressa, pague com PIX.</span></div>` : '<div class="vazio">Boleto indisponível. Use o PIX.</div>')
-      : (a.invoiceUrl ? `<div class="aviso">${I.cartao}<span>Você vai para a página segura de pagamento do Asaas para pagar com cartão de crédito.</span></div><a class="bt bloco" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(a.invoiceUrl)}">Pagar com cartão ${I.seta}</a>` : '<div class="vazio">Pagamento com cartão indisponível.</div>')}
+      : '<div id="abaCart"><div class="carregando" style="min-height:120px"><div class="giro"></div></div></div>'}
       <p class="seg-txt">${I.escudo} Pagamento processado pelo Asaas · matrícula ${esc(S.dados.cliente.matricula)}</p>`;
     $$('[data-ab]', m).forEach((b) => (b.onclick = () => { aba = b.dataset.ab; desenhar(); }));
+    if (aba === 'cartao' && $('#abaCart', m)) abaCartaoFatura(f, x, $('#abaCart', m), () => m.remove());
     $$('[data-cp]', m).forEach((b) => (b.onclick = () => copiar(b.dataset.cp === 'pix' ? a.pixCopiaCola : String(a.linhaDigitavel).replace(/\D/g, ''), b.dataset.cp === 'pix' ? 'Código PIX copiado!' : 'Linha digitável copiada!')));
   };
   desenhar();
@@ -450,6 +451,108 @@ function pgPerfil() {
       <button class="bt sec bloco" style="margin-top:12px" id="sair2">${I.sair} Sair do Nexum Pay</button>${e.telefone || e.email ? `<p class="dica" style="margin-top:14px">NEXUM: ${esc([e.telefone, e.email].filter(Boolean).join(' · '))}</p>` : ''}</div></div>`;
   $('#sair2').onclick = () => sair();
   $('#fs').onsubmit = async (ev) => { ev.preventDefault(); try { const r = await api('trocarSenha', { atual: $('#at').value, nova: $('#n1').value }); guardarToken(r.token); $('#m').innerHTML = '<div class="msg ok">Senha trocada com sucesso.</div>'; ev.target.reset(); } catch (er) { $('#m').innerHTML = `<div class="msg">${esc(er.message)}</div>`; } };
+}
+
+
+/* ---------- formas de pagamento: cartão salvo, pagar no cartão e débito automático ---------- */
+const BANDEIRA = { VISA: 'Visa', MASTERCARD: 'Mastercard', ELO: 'Elo', AMEX: 'American Express', HIPERCARD: 'Hipercard' };
+const nomeBand = (b) => BANDEIRA[String(b || '').toUpperCase()] || (b || 'Cartão');
+const cartaoVisual = (k) => `<div class="cartao3d" style="transform:none;margin:4px auto 14px;width:300px"><div style="display:flex;justify-content:space-between;align-items:center"><div class="chip"></div><b style="font:700 15px Poppins;letter-spacing:.06em">${esc(nomeBand(k.bandeira))}</b></div>
+  <div class="num">•••• •••• •••• ${esc(k.ultimos4)}</div><div class="rod"><span>${esc(String(k.titular || '').toUpperCase().slice(0, 26))}</span><span>${esc(k.validade || '')}</span></div></div>`;
+async function recarregar() { try { S.dados = await api('eu'); S.pag = await api('pagamentos'); } catch (e) { } }
+
+/** Formulário do cartão (abre por cima). opcoes: {titulo, botao, mostrarSalvar, aoEnviar(dados)} */
+function formCartao(op) {
+  const c = S.dados.cliente;
+  const m = folha(`<div class="cab"><div><h3>${esc(op.titulo)}</h3><p>Os dados vão direto para o Asaas, com criptografia. O Nexum Pay não guarda o número nem o código de segurança.</p></div><button class="x">✕</button></div><div class="corpo">
+    <div id="fm"></div>
+    <form id="fcart" autocomplete="on">
+      <p class="dica" style="margin:0 0 10px">${I.cartao} No celular, toque no número do cartão para usar um cartão já salvo no Google ou no iPhone, ou para ler o cartão com a câmera.</p>
+      <label class="campo">${I.cartao}<input id="kn" name="cardnumber" autocomplete="cc-number" inputmode="numeric" placeholder="Número do cartão" maxlength="23" required></label>
+      <label class="campo">${I.user}<input id="kt" name="ccname" autocomplete="cc-name" placeholder="Nome impresso no cartão" required></label>
+      <div class="grade" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px"><label class="campo" style="min-width:0">${I.relogio}<input id="kv" name="cc-exp" autocomplete="cc-exp" inputmode="numeric" placeholder="Validade MM/AA" maxlength="7" required></label>
+        <label class="campo" style="min-width:0">${I.lock}<input id="kc" name="cvc" autocomplete="cc-csc" inputmode="numeric" placeholder="CVV" maxlength="4" required></label></div>
+      <details style="margin:4px 0 12px"><summary style="cursor:pointer;color:var(--mut);font-size:14px">Dados do titular do cartão (preenchidos com os da empresa)</summary><div style="margin-top:10px">
+        <label class="campo">${I.user}<input id="hn" autocomplete="name" placeholder="Nome do titular" value="${esc(c.responsavel || c.nome || '')}"></label>
+        <label class="campo">${I.id}<input id="hd" inputmode="numeric" placeholder="CPF ou CNPJ do titular" value="${esc(c.doc || '')}"></label>
+        <label class="campo">${I.chat}<input id="he" type="email" autocomplete="email" placeholder="E-mail" value="${esc(c.email || '')}"></label>
+        <label class="campo">${I.chat}<input id="hf" type="tel" autocomplete="tel" placeholder="Telefone com DDD" value="${esc(c.telefone || '')}"></label>
+        <div class="grade" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px"><label class="campo" style="min-width:0">${I.casa}<input id="hc" autocomplete="postal-code" inputmode="numeric" placeholder="CEP" maxlength="9"></label><label class="campo" style="min-width:0">${I.casa}<input id="hnum" placeholder="Número" maxlength="10"></label></div>
+      </div></details>
+      ${op.mostrarSalvar ? `<label class="linha2" style="justify-content:flex-start;gap:10px;margin:0 0 8px"><input type="checkbox" id="ksal" checked> Salvar este cartão para os próximos pagamentos</label>
+        <label class="linha2" style="justify-content:flex-start;gap:10px;margin:0 0 14px"><input type="checkbox" id="kda"> Usar no débito automático (cobra sozinho no vencimento)</label>` : `<label class="linha2" style="justify-content:flex-start;gap:10px;margin:0 0 14px"><input type="checkbox" id="kda" ${op.debitoPadrao ? 'checked' : ''}> Ligar o débito automático neste cartão</label>`}
+      <button class="bt bloco" id="kok">${op.botao} ${I.seta}</button>
+      <p class="seg-txt">${I.escudo} Ambiente seguro · processado pelo Asaas, instituição de pagamento autorizada pelo Banco Central</p></form></div>`);
+  const kn = $('#kn', m), kv = $('#kv', m);
+  kn.oninput = () => { const d = kn.value.replace(/\D/g, '').slice(0, 19); kn.value = d.replace(/(\d{4})(?=\d)/g, '$1 '); };
+  kv.oninput = () => { const d = kv.value.replace(/\D/g, '').slice(0, 6); kv.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
+  $('#hc', m).oninput = (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 8); e.target.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; };
+  $('#fcart', m).onsubmit = async (ev) => {
+    ev.preventDefault(); const b = $('#kok', m), [mes, ano] = kv.value.split('/');
+    if (!$('#hc', m).value || !$('#hnum', m).value) { $('details', m).open = true; $('#fm', m).innerHTML = '<div class="msg">Preencha o CEP e o número do endereço do titular do cartão.</div>'; $('#hc', m).focus(); return; }
+    const dados = { cartao: { numero: kn.value, nome: $('#kt', m).value, mes, ano, cvv: $('#kc', m).value },
+      titular: { nome: $('#hn', m).value, cpfCnpj: $('#hd', m).value, email: $('#he', m).value, telefone: $('#hf', m).value, cep: $('#hc', m).value, numeroEndereco: $('#hnum', m).value },
+      salvar: !!$('#ksal', m)?.checked, debitoAuto: !!$('#kda', m)?.checked };
+    if (dados.debitoAuto) dados.salvar = true;
+    b.disabled = true; b.innerHTML = '<div class="giro" style="width:18px;height:18px;border-width:2px"></div> Processando…';
+    try { await op.aoEnviar(dados, m); } catch (er) { $('#fm', m).innerHTML = `<div class="msg">${esc(er.message)}</div>`; b.disabled = false; b.innerHTML = op.botao + ' ' + I.seta; m.querySelector('.folha').scrollTop = 0; }
+  };
+  setTimeout(() => kn.focus(), 60);
+  return m;
+}
+
+/** Aba "Cartão" dentro da fatura em aberto. */
+async function abaCartaoFatura(f, x, el, fechar) {
+  if (!S.pag) { try { S.pag = await api('pagamentos'); } catch (e) { S.pag = {}; } }
+  const k = S.pag.cartao, a = x.asaas || {};
+  el.innerHTML = `${k ? `${cartaoVisual(k)}<button class="bt ok bloco" id="pgSalvo">Pagar ${brl(x.valor)} no ${esc(nomeBand(k.bandeira))} final ${esc(k.ultimos4)}</button>` : ''}
+    <button class="bt ${k ? 'sec' : ''} bloco" style="margin-top:10px" id="pgNovo">${I.cartao} ${k ? 'Usar outro cartão de crédito' : 'Pagar com cartão de crédito'}</button>
+    ${a.invoiceUrl ? `<a class="bt sec bloco" style="margin-top:10px;text-decoration:none" target="_blank" rel="noopener" href="${esc(a.invoiceUrl)}">${I.cartao} Cartão de débito</a>` : ''}
+    <div class="aviso" style="margin-top:12px">${I.escudo}<span>Cartão de crédito: confirmado na hora e a fatura é baixada sozinha. Cartão de débito: abre a página segura do Asaas, que confirma com o seu banco.</span></div>`;
+  const pronto = async (r) => { if (r.paga) { toast('Pagamento aprovado!'); fechar(); await recarregar(); render(); } else toast('Pagamento em análise pela operadora. Você recebe a confirmação por e-mail.'); };
+  if ($('#pgSalvo', el)) $('#pgSalvo', el).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Processando…'; try { await pronto(await api('pagarCartao', { id: f.id, salvo: true })); } catch (er) { toast(er.message); b.disabled = false; b.textContent = `Pagar ${brl(x.valor)} no ${nomeBand(k.bandeira)} final ${k.ultimos4}`; } };
+  $('#pgNovo', el).onclick = () => formCartao({ titulo: 'Pagar com cartão de crédito', botao: `Pagar ${brl(x.valor)}`, mostrarSalvar: true,
+    aoEnviar: async (dados, mm) => { const r = await api('pagarCartao', { id: f.id, ...dados }); mm.remove(); S.pag = r.pagamento || S.pag; await pronto(r); } });
+}
+
+/** Página "Pagamento": débito automático e cartão salvo. */
+async function pgPagamento() {
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Pagamento</h1><p>Débito automático e cartão salvo.</p></div></div><div class="carregando" style="min-height:200px"><div class="giro"></div></div>`;
+  try { S.pag = await api('pagamentos'); } catch (e) { $('#pg').innerHTML += `<div class="msg">${esc(e.message)}</div>`; return; }
+  const p = S.pag, k = p.cartao, da = p.debitoAuto?.modo || '', pa = p.pixAuto;
+  const estado = da === 'CARTAO' ? `<span class="chip" style="background:#0F3A24;color:#86EFAC">Ligado no cartão ${esc(nomeBand(k?.bandeira))} final ${esc(k?.ultimos4 || '')}</span>`
+    : da === 'PIX' && pa?.status === 'ATIVO' ? '<span class="chip" style="background:#0F3A24;color:#86EFAC">Ligado no PIX Automático</span>'
+    : da === 'PIX' && pa?.status === 'PENDENTE' ? '<span class="chip" style="background:#3A2A06;color:#FCD34D">Aguardando a sua autorização no banco</span>' : '<span class="chip">Desligado</span>';
+  const opc = (id, ic, tit, txt, on, dis) => `<button class="card" data-mod="${id}" ${dis ? 'disabled' : ''} style="text-align:left;display:flex;gap:14px;align-items:flex-start;width:100%;color:var(--txt);font:inherit;cursor:${dis ? 'default' : 'pointer'};${on ? 'border-color:var(--azul);box-shadow:0 0 0 2px #1F7BFF55' : ''};${dis ? 'opacity:.55' : ''}">
+    <span style="width:42px;height:42px;border-radius:12px;background:#12306E;color:#8EC2FF;display:grid;place-items:center;flex:none">${ic}</span><span style="flex:1"><b style="display:block;font-size:15.5px">${tit}</b><small style="color:var(--mut);font-size:13.5px;line-height:1.45">${txt}</small></span>${on ? `<span style="color:var(--ok)">${I.check}</span>` : ''}</button>`;
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Pagamento</h1><p>Débito automático e cartão salvo.</p></div></div>
+    <div class="grade g2">
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h3>Débito automático</h3>${estado}</div>
+        <p class="dica" style="margin:0 0 14px">A mensalidade é paga sozinha no vencimento. Você recebe o recibo por e-mail e pode desligar quando quiser.</p>
+        <div style="display:grid;gap:10px">
+          ${opc('CARTAO', I.cartao, 'No cartão de crédito', k ? `Cobra no ${nomeBand(k.bandeira)} final ${k.ultimos4} no dia do vencimento. Se não aprovar, tentamos de novo em 2 dias.` : 'Cadastre um cartão ao lado para usar esta opção.', da === 'CARTAO', !k)}
+          ${opc('PIX', I.pix, 'No PIX Automático', 'Você autoriza uma vez no app do seu banco, ao pagar a próxima fatura pelo QR Code. Depois o banco debita sozinho a cada mês.', da === 'PIX', false)}
+          ${opc('OFF', I.relogio, 'Desligado', 'Você paga cada fatura pelo app (PIX, boleto ou cartão).', !da, false)}
+        </div>
+        ${da === 'PIX' && pa?.status === 'PENDENTE' && pa.qr ? `<div class="card" style="margin-top:14px;background:#0A1A44;text-align:center"><h3 style="margin-bottom:6px">Autorize no app do seu banco</h3><p class="dica" style="margin:0 0 10px">Pague a próxima fatura com este QR Code (ou copia e cola). No próprio pagamento o banco pede para você <b>autorizar o PIX Automático</b>.</p>
+          ${pa.qr.img ? `<div class="qr"><img alt="QR Code PIX Automático" src="data:image/png;base64,${pa.qr.img}"></div>` : ''}${pa.qr.payload ? `<div class="copia"><span>${esc(pa.qr.payload)}</span></div><button class="bt bloco" id="cpPa">${I.copiar} Copiar código PIX</button>` : ''}</div>` : ''}
+        ${p.falhaCartao ? `<div class="msg" style="margin-top:12px">A última cobrança no cartão não foi aprovada (${esc(p.falhaCartao.motivo || '')}). Atualize o cartão ou pague pelo app.</div>` : ''}
+      </div>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3>Cartão salvo</h3>${k ? '<span class="chip">crédito</span>' : ''}</div>
+        ${k ? `${cartaoVisual(k)}<div class="grade" style="grid-template-columns:1fr 1fr;gap:10px"><button class="bt sec" id="trocaK">Trocar cartão</button><button class="bt sec" id="remK">Remover</button></div>`
+          : `<p class="dica" style="margin:0 0 14px">Cadastre um cartão de crédito para pagar com um toque ou usar no débito automático.</p><button class="bt bloco" id="novoK">${I.cartao} Cadastrar cartão</button>`}
+        <div class="aviso" style="margin-top:14px">${I.escudo}<span>Guardamos só a bandeira e os 4 últimos números. O cartão fica protegido no Asaas (token), como nos grandes apps de pagamento.</span></div>
+        <p class="dica" style="margin-top:12px"><b>Cartão de débito:</b> abra a fatura e toque em Cartão → Cartão de débito. <b>Carteira do celular:</b> ao digitar o número, o celular oferece os cartões salvos no Google ou no iPhone.</p>
+      </div></div>`;
+  const cadastrar = (debitoPadrao) => formCartao({ titulo: k ? 'Trocar o cartão' : 'Cadastrar cartão de crédito', botao: 'Salvar cartão', mostrarSalvar: false, debitoPadrao,
+    aoEnviar: async (dados, mm) => { S.pag = await api('cartaoSalvar', dados); mm.remove(); toast('Cartão salvo!'); pgPagamento(); } });
+  $('#novoK') && ($('#novoK').onclick = () => cadastrar(true));
+  $('#trocaK') && ($('#trocaK').onclick = () => cadastrar(da === 'CARTAO'));
+  $('#remK') && ($('#remK').onclick = async () => { if (!confirm('Remover o cartão salvo?' + (da === 'CARTAO' ? ' O débito automático no cartão será desligado.' : ''))) return; try { S.pag = await api('cartaoRemover'); toast('Cartão removido'); pgPagamento(); } catch (e) { toast(e.message); } });
+  $('#cpPa') && ($('#cpPa').onclick = () => copiar(pa.qr.payload, 'Código PIX copiado!'));
+  $$('[data-mod]').forEach((b) => (b.onclick = async () => { const md = b.dataset.mod; if (b.disabled || (md === 'OFF' && !da) || (md === da && !(md === 'PIX' && pa?.status === 'CANCELADO'))) return;
+    if (md === 'OFF' && !confirm('Desligar o débito automático?')) return;
+    b.style.opacity = .6; try { S.pag = await api('debitoAutomatico', { modo: md }); toast(md === 'OFF' ? 'Débito automático desligado' : md === 'PIX' ? 'Pague a próxima fatura com o QR Code para autorizar' : 'Débito automático ligado no cartão'); pgPagamento(); } catch (e) { toast(e.message); b.style.opacity = 1; } }));
 }
 
 /* ---------- início ---------- */
