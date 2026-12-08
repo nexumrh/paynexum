@@ -7,7 +7,7 @@ import { C, db, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMes
 import { ROTAS_CLIENTE } from './cliente.js';
 import { ROTAS_DONO } from './dono.js';
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
-import { sincronizar } from './integracoes.js';
+import { sincronizar, integracaoEntrada } from './integracoes.js';
 import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';
 
 function carregarEnv(e) {
@@ -57,6 +57,7 @@ export default {
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);
+      if (p === '/integracao' && request.method === 'POST') return json(await integracaoEntrada(request));
       if (request.method !== 'POST') throw erro('Use POST.', 405);
       const d = await request.json().catch(() => ({})) || {};
       let m;
