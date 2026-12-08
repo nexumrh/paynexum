@@ -61,7 +61,7 @@ export async function avisarPagamento(f, faturaId) {
   const aberto = (await C.faturas().where('matricula', '==', f.matricula).get()).docs.map((d) => d.data()).filter((x) => x.situacao === 'ABERTA' && x.vencimento < hoje());
   try {
     const r = cli.origem === 'NEXUM_RH' ? await pagamentoRh(cli.origemId, { ...f, id: faturaId })
-      : await chamarOrigem(cli.origem, { acao: 'pagamento', id: cli.origemId, faturaId, valor: f.valorPago ?? f.valor, competencia: f.competencia || '', vencimento: f.vencimento, emDia: !aberto.length });
+      : await chamarOrigem(cli.origem, { acao: 'pagamento', id: cli.origemId, faturaId, valor: f.valorPago ?? f.valor, competencia: f.competencia || '', vencimento: f.vencimento, emDia: !aberto.length, ref: f.origemRef || '' });
     await C.faturas().doc(faturaId).set({ origemAvisada: { em: agora(), ok: true, ...(r?.liberou !== undefined ? { liberou: !!r.liberou } : {}) } }, { merge: true });
     return r;
   } catch (e) {
@@ -125,3 +125,23 @@ export async function testarOrigem(origem) {
   const r = await chamarOrigem(origem, { acao: 'teste' }); return { ok: true, ...r };
 }
 export { addDias };
+
+/** Entrada dos sistemas (NexumCell/DATACON) → Nexum Pay, assinada com o mesmo NEXUM_PAY_SEGREDO.
+ *  {acao:'fatura', origem, origemId, valor, descricao, ref, vencimento?} → cobrança avulsa (ex.: licenças) para o cliente já ligado no Nexum Pay. */
+export async function integracaoEntrada(request) {
+  const seg = segredo(); if (!seg || seg.length < 32) throw erro('Integração não configurada (NEXUM_PAY_SEGREDO).', 503);
+  const txt = await request.text(), ts = String(request.headers.get('x-nexumpay-ts') || ''), ass = String(request.headers.get('x-nexumpay-assinatura') || '');
+  if (!/^\d{13}$/.test(ts) || Math.abs(Date.now() - Number(ts)) > 5 * 60e3) throw erro('Assinatura vencida.', 401);
+  const esp = await hmacHex(seg, `${ts}.${txt}`); let dif = ass.length ^ esp.length; for (let i = 0; i < esp.length; i++) dif |= esp.charCodeAt(i) ^ ass.charCodeAt(i % (ass.length || 1));
+  if (dif) throw erro('Assinatura inválida.', 401);
+  const b = JSON.parse(txt || '{}'), o = String(b.origem || '');
+  if (!['NEXUMCELL', 'DATACON'].includes(o)) throw erro('Origem inválida.');
+  if (b.acao !== 'fatura') throw erro('Ação inválida.');
+  const ix = (await C.indice().doc(`${o}_${String(b.origemId || '').replace(/\//g, '_')}`).get()).data();
+  if (!ix?.matricula) throw erro('Este cliente ainda não está no Nexum Pay. Rode a sincronização no Portal do Dono do Nexum Pay.', 404);
+  const { criarFatura } = await import('./faturas.js');
+  const f = await criarFatura({ matricula: ix.matricula, valor: Number(b.valor), vencimento: String(b.vencimento || addDias(hoje(), 3)), descricao: texto(b.descricao || 'Cobrança avulsa', 160), tipo: 'AVULSA', por: ORIGENS[o].nome, boleto: true });
+  await C.faturas().doc(f.id).set({ origemRef: texto(b.ref, 80) }, { merge: true });
+  await registrar('Fatura avulsa criada pelo ' + ORIGENS[o].nome, `${texto(b.descricao, 80)} · R$ ${b.valor}`, ORIGENS[o].nome, f.id).catch(() => null);
+  return { ok: true, faturaId: f.id, matricula: ix.matricula, link: f.asaas?.invoiceUrl || '', vencimento: f.vencimento };
+}
