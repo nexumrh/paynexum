@@ -37,6 +37,24 @@ const car = await api('/api/carne', {}, T); ok(car.parcelas.length === 1 && car.
 const gc = await dono('gerarCarne', { matricula: cel.matricula, meses: 6 }); ok(gc.total === 6, 'carnê de 6 meses: ' + JSON.stringify(gc));
 const car2 = await api('/api/carne', {}, T); ok(car2.parcelas.length >= 6, 'carnê do cliente com ' + car2.parcelas.length + ' parcelas');
 
+// cartão e débito automático
+const TIT = { nome: 'Mariana Souza', cpfCnpj: '12345678909', email: 'm@cell.test', telefone: '45999990001', cep: '85851000', numeroEndereco: '120' };
+let pg = await api('/api/pagamentos', {}, T); ok(pg.cartao === null && pg.debitoAuto === null, 'sem cartão cadastrado');
+try { await api('/api/cartaoSalvar', { cartao: { nome: 'MARIANA SOUZA', numero: '4111111111111112', mes: '12', ano: '30', cvv: '123' }, titular: TIT }, T); ok(false, 'aceitou cartão inválido'); } catch (er) { ok(/inválido/.test(er.message), 'cartão com dígito errado recusado'); }
+try { await api('/api/cartaoSalvar', { cartao: { nome: 'MARIANA SOUZA', numero: '4111111111111111', mes: '01', ano: '24', cvv: '123' }, titular: TIT }, T); ok(false, 'aceitou vencido'); } catch (er) { ok(/vencido/.test(er.message), 'cartão vencido recusado'); }
+pg = await api('/api/cartaoSalvar', { cartao: { nome: 'MARIANA SOUZA', numero: '4111 1111 1111 1111', mes: '12', ano: '30', cvv: '123' }, titular: TIT, debitoAuto: true }, T);
+ok(pg.cartao?.ultimos4 === '1111' && pg.debitoAuto?.modo === 'CARTAO' && !JSON.stringify(pg).includes('tok_'), 'cartão salvo (só final e bandeira para o app), débito automático no cartão');
+eu = await api('/api/eu', {}, T); const fc = eu.faturas.filter((x) => x.situacao === 'ABERTA').sort((a, b) => a.vencimento.localeCompare(b.vencimento))[0];
+const pc = await api('/api/pagarCartao', { id: fc.id, salvo: true }, T); ok(pc.paga === true, 'fatura paga com o cartão salvo');
+eu = await api('/api/eu', {}, T); ok(eu.faturas.find((x) => x.id === fc.id).forma === 'Cartão de crédito (Asaas)', 'baixa com forma cartão');
+const fc2 = eu.faturas.filter((x) => x.situacao === 'ABERTA').sort((a, b) => a.vencimento.localeCompare(b.vencimento))[0];
+try { await api('/api/pagarCartao', { id: fc2.id, cartao: { nome: 'RECUSADO', numero: '5555555555554444', mes: '12', ano: '30', cvv: '321' }, titular: TIT }, T); ok(false, 'recusa passou'); } catch (er) { ok(er.status === 402 && /recusado/.test(er.message), 'cartão recusado: ' + er.message); }
+const pa = await api('/api/debitoAutomatico', { modo: 'PIX' }, T); ok(pa.pixAuto?.status === 'PENDENTE' && pa.pixAuto.qr?.payload && pa.debitoAuto?.modo === 'PIX', 'Pix Automático pedido, QR devolvido');
+await fetch(B + '/webhook/asaas', { method: 'POST', headers: { 'asaas-access-token': 'tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED', pixAutomaticAuthorization: { id: 'pa_1', status: 'ACTIVE' } }) });
+pg = await api('/api/pagamentos', {}, T); ok(pg.pixAuto?.status === 'ATIVO' && !pg.pixAuto.qr, 'Pix Automático ativado pelo webhook');
+pg = await api('/api/debitoAutomatico', { modo: 'OFF' }, T); ok(pg.debitoAuto === null && pg.pixAuto?.status === 'CANCELADO', 'débito automático desligado (autorização cancelada)');
+pg = await api('/api/cartaoRemover', {}, T); ok(pg.cartao === null, 'cartão removido');
+
 // IA e atendente
 sp = await api('/api/suporte', { acao: 'enviar', texto: 'quando vence minha fatura?' }, T); ok(/PIX/.test(sp.chamado.msgs.at(-1).t), 'IA respondeu');
 sp = await api('/api/suporte', { acao: 'enviar', opcao: 'humano' }, T); ok(sp.chamado.status === 'FILA', 'foi para a fila do atendente');

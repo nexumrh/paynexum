@@ -7,7 +7,9 @@ import { respostaDono } from './suporte.js';
 import { sincronizar, testarOrigem, mudarModo, chamarOrigem } from './integracoes.js';
 
 const todos = async (col) => (await col.get()).docs.map((d) => ({ id: d.id, ...d.data() }));
-const semSegredo = ({ senhaHash, senhaSal, codigoHash, ...c }) => c;
+const semSegredo = ({ senhaHash, senhaSal, codigoHash, cartao, pixAuto, ...c }) => ({ ...c,
+  cartao: cartao?.token ? { bandeira: cartao.bandeira, ultimos4: cartao.ultimos4, validade: cartao.validade, titular: cartao.titular } : null,   // o token do cartão nunca sai do servidor
+  pixAuto: pixAuto ? { status: pixAuto.status, ativadoEm: pixAuto.ativadoEm || null, criadoEm: pixAuto.criadoEm } : null });
 
 /** Situação de cobrança de cada cliente (em dia, atrasado, vence em breve) a partir das faturas. */
 function situacaoCliente(c, fs, hj) {

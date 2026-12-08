@@ -27,6 +27,15 @@ eventos de **Cobrança** (recebida, confirmada, vencida, removida), token = `ASA
 O webhook antigo do NEXUM RH pode continuar: o Nexum Pay só trata as cobranças dele (`npay:`).
 Mesmo sem webhook, a rotina de hora em hora confere os pagamentos no Asaas.
 
+## 3.1 Cartão e débito automático (dez/2026)
+- **Webhook do Asaas**: além dos eventos de Cobrança, marque os eventos de **Pix Automático** (autorização criada, ativada, cancelada, expirada). A URL e o token são os mesmos.
+- **Salvar cartão (tokenização)**: no Asaas de produção, peça a liberação da **tokenização de cartão de crédito** (Asaas → suporte / gerente de conta). Sem ela, o cliente ainda paga com cartão, mas não consegue salvar o cartão nem usar o débito automático no cartão.
+- **Pix Automático**: precisa estar habilitado na conta Asaas (Jornada 3 pela API). O cliente autoriza no app do banco ao pagar a próxima fatura pelo QR Code. Depois disso, a rotina diária agenda cada mensalidade entre 3 e 12 dias antes do vencimento.
+- **Débito automático no cartão**: a rotina diária cobra no cartão salvo no dia do vencimento, com até 3 tentativas e 2 dias entre elas. Se o cartão for recusado, o cliente recebe um e-mail.
+- **Cartão de débito**: é pago pela página segura do Asaas (a API não aceita débito direto). Deixe a forma de cobrança em "Cliente escolhe".
+- **Carteiras do celular**: o Asaas ainda não aceita Apple Pay e Google Pay. O formulário do cartão usa o preenchimento automático do celular, que oferece os cartões já salvos no Google ou no iPhone, ou a leitura do cartão pela câmera.
+- **Segurança**: o número e o CVV passam pelo servidor só para serem enviados ao Asaas e não são gravados. No banco ficam só o token, a bandeira e os 4 últimos dígitos.
+
 ## 4. Integração com os sistemas
 - **NexumCell**: no Worker `nexumcell-servidor`, crie o segredo `NEXUM_PAY_SEGREDO` (mesmo valor) e cole o servidor novo.
   Endereço para o Portal do Dono: `https://nexumcell-servidor.SEU-USUARIO.workers.dev/api/nexum-pay`.

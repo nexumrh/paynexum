@@ -4,11 +4,12 @@ import { gerarBoleto, asaasLigado } from './asaas.js';
 import { reciboPdf } from './pdf.js';
 import { enviarEmail, htmlEmail } from './mensagens.js';
 import { chamadoAtual, mensagemCliente, MENU } from './suporte.js';
+import { ROTAS_PAGAMENTO } from './pagamentos.js';
 
 const publico = (m, c) => ({ matricula: m, nome: c.nome, razao: c.razao, doc: c.doc, email: c.email, telefone: c.telefone, responsavel: c.responsavel, origem: c.origem, sistema: ORIGENS[c.origem]?.nome || 'NEXUM', plano: c.plano, valorMensal: c.valorMensal, diaVencimento: c.diaVencimento, situacaoAcesso: c.situacaoAcesso, senhaTrocada: !!c.senhaTrocada, liberadoEm: c.liberadoEm || null });
 const faturaPub = (id, f) => ({ id, competencia: f.competencia, descricao: f.descricao, tipo: f.tipo, origem: f.origem, valor: f.valor, vencimento: f.vencimento, situacao: f.situacao, pagoData: f.pagoData || null, valorPago: f.valorPago ?? null, forma: f.forma || '', recibo: f.recibo || '',
   asaas: f.asaas && f.asaas.status !== 'DELETED' ? { status: f.asaas.status, statusNome: f.asaas.statusNome, invoiceUrl: f.asaas.invoiceUrl, bankSlipUrl: f.asaas.bankSlipUrl, linhaDigitavel: f.asaas.linhaDigitavel, codigoBarras: f.asaas.codigoBarras, pixCopiaCola: f.asaas.pixCopiaCola, pixImg: f.asaas.pixImg } : null,
-  nfse: f.nfse?.pdfUrl ? { numero: f.nfse.numero, pdfUrl: f.nfse.pdfUrl } : null });
+  nfse: f.nfse?.pdfUrl ? { numero: f.nfse.numero, pdfUrl: f.nfse.pdfUrl } : null, debitoAuto: f.pixAuto?.agendado ? 'PIX' : null, cartaoAuto: f.cartaoAuto ? { tentativas: f.cartaoAuto.tentativas, erro: f.cartaoAuto.erro || '' } : null });
 const MAX_FALHAS = 5;
 
 export const ROTAS_CLIENTE = {
@@ -102,6 +103,9 @@ export const ROTAS_CLIENTE = {
     if (!f || f.matricula !== c.matricula || f.situacao !== 'PAGA') throw erro('Recibo disponível só para faturas pagas.', 404);
     return { nome: `Recibo-${f.recibo || id}.pdf`, base64: await reciboPdf({ id, f, cli: c, emp: cfg.empresa, numero: f.recibo || id }) };
   },
+
+  // cartão salvo, pagar no cartão, débito automático (cartão ou Pix Automático) — ver pagamentos.js
+  ...Object.fromEntries(Object.keys(ROTAS_PAGAMENTO).map((k) => [k, async (d, req) => ROTAS_PAGAMENTO[k](d, req, await exigirCliente(req))])),
 
   async suporte(d, req) {
     const c = await exigirCliente(req, { soLiberado: false });

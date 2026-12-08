@@ -9,6 +9,7 @@ import { ROTAS_DONO } from './dono.js';
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
 import { sincronizar, integracaoEntrada } from './integracoes.js';
 import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';
+import { webhookPixAuto, pagamentoSemReferencia, debitosAutomaticos } from './pagamentos.js';
 
 function carregarEnv(e) {
   globalThis.process = globalThis.process || { env: {} };
@@ -20,9 +21,14 @@ function carregarEnv(e) {
 async function webhookAsaas(req) {
   const tk = env('ASAAS_WEBHOOK_TOKEN');
   if (!tk || req.headers.get('asaas-access-token') !== tk) return json({ erro: 'token inválido' }, 401);
-  const { event, payment } = await req.json().catch(() => ({}));
+  const corpo = await req.json().catch(() => ({})), { event, payment } = corpo;
+  if (/^PIX_AUTOMATIC/.test(String(event || ''))) return json(await webhookPixAuto(event, corpo)); // autorização do Pix Automático
   const ref = String(payment?.externalReference || '');
-  if (!ref.startsWith('npay:')) return json({ ok: true, ignorado: true }); // cobranças dos outros sistemas
+  if (!ref.startsWith('npay:')) {
+    // 1º pagamento do Pix Automático (QR da autorização) não tem a nossa referência
+    if (['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED'].includes(event) && payment) return json(await pagamentoSemReferencia(payment));
+    return json({ ok: true, ignorado: true }); // cobranças dos outros sistemas
+  }
   const id = ref.slice(5), fr = C.faturas().doc(id), f = (await fr.get()).data();
   if (!f) return json({ ok: true, semFatura: true });
   if (['PAYMENT_RECEIVED', 'PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED_IN_CASH'].includes(event) || PAGO.includes(payment.status)) {
@@ -43,6 +49,7 @@ async function rotinas(forcar = false) {
     r.mensalidades = await gerarMes(comp, 'Rotina automática', true).catch((e) => ({ erro: e.message }));
     r.proximoMes = await gerarMes(addMeses(comp, 1), 'Rotina automática', true).catch((e) => ({ erro: e.message }));
     r.regua = await regua().catch((e) => ({ erro: e.message }));
+    r.debitos = await debitosAutomaticos().catch((e) => ({ erro: e.message }));
     await C.estado().set({ reguaEm: agora(), regua: r.regua }, { merge: true });
   }
   return r;
