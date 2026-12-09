@@ -20,18 +20,47 @@ a{color:var(--ciano)}button{font:inherit;cursor:pointer}input,textarea,select{fo
 h1,h2,h3{font-family:Poppins,Inter,sans-serif;margin:0}
 .ico{width:20px;height:20px;flex:none}
 .oculto{display:none!important}
-/* ---------- entrada ---------- */
-.ent{min-height:100dvh;display:grid;grid-template-columns:1.1fr .9fr}
-.ent-arte{position:relative;overflow:hidden;padding:56px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,#04102F 0%,#071C4E 55%,#0B2F86 100%)}
-.ent-arte:before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(115deg,transparent 0 46px,#1F7BFF10 46px 47px)}
-.ent-arte .bola{position:absolute;border-radius:50%;filter:blur(2px)}
 .marca{display:flex;align-items:center;gap:10px;position:relative}.marca img{height:38px}.marca b{color:#2E93FF;letter-spacing:.3em;font:700 15px Poppins}
-.ent-arte h1{position:relative;font-size:44px;line-height:1.1;color:#E8EFFF;max-width:520px}.ent-arte h1 span{color:#3B9BFF}
-.ent-arte p{position:relative;color:#B9C8EA;max-width:460px;font-size:16px}
 .selos{position:relative;display:flex;gap:10px;flex-wrap:wrap}.selos span{display:inline-flex;align-items:center;gap:8px;border:1px solid #2A4A92;background:#0A1B47aa;border-radius:999px;padding:7px 14px;font-size:13px;color:#C9D7F5}
 .cartao3d{position:relative;width:340px;max-width:100%;aspect-ratio:1.6;border-radius:22px;padding:22px;background:linear-gradient(135deg,#1663F0,#0B2F86 60%,#061640);box-shadow:0 30px 80px #0008,inset 0 1px 0 #ffffff30;transform:rotate(-6deg);margin:20px 0}
 .cartao3d .chip{width:44px;height:32px;border-radius:7px;background:linear-gradient(135deg,#F7D58B,#C99A3A)}
 .cartao3d .num{margin-top:26px;font:600 19px Poppins;letter-spacing:.14em}.cartao3d .rod{display:flex;justify-content:space-between;margin-top:14px;font-size:12px;color:#CFE0FF}
+/* ---------- entrada (login no estilo fintech, cartão animado) ---------- */
+.ent{min-height:100dvh;display:grid;grid-template-columns:1.1fr .9fr;position:relative;overflow:hidden;background:radial-gradient(1200px 700px at 8% 0%,#0A3DFF55,transparent 60%),radial-gradient(900px 600px at 100% 100%,#1A6BFF40,transparent 60%),linear-gradient(160deg,#020717 0%,#03102E 50%,#041544 100%)}
+.ent:before{content:"";position:absolute;inset:0;background:radial-gradient(600px 220px at 30% 72%,#1E7BFF55,transparent 70%);pointer-events:none}
+.ent-luz{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ent-luz svg{position:absolute;width:140%;height:140%;left:-20%;top:-20%;opacity:.95}
+.ent-luz path{fill:none;stroke-linecap:round}
+.ent-luz .l1{stroke:url(#gl1);stroke-width:2.2;filter:url(#brilho);animation:luzCorre 9s ease-in-out infinite}
+.ent-luz .l2{stroke:url(#gl2);stroke-width:1.4;filter:url(#brilho);animation:luzCorre 12s ease-in-out infinite reverse;opacity:.7}
+@keyframes luzCorre{0%,100%{stroke-dashoffset:0;opacity:.85}50%{stroke-dashoffset:-260;opacity:1}}
+.ent-arte{position:relative;z-index:1;padding:48px 40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
+.ent-logo{width:min(460px,80%);filter:drop-shadow(0 0 28px #1F6BFF66);animation:logoSurge .9s ease both}
+@keyframes logoSurge{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+.cena{perspective:1100px;width:min(440px,78%);aspect-ratio:1.586}
+.cartao{position:relative;width:100%;height:100%;border-radius:24px;transform-style:preserve-3d;animation:flutua 6s ease-in-out infinite;background:linear-gradient(140deg,#0A1A45 0%,#050D27 45%,#030919 100%);border:1.5px solid #2F7BFF;box-shadow:0 0 0 1px #1A4FD833,0 0 34px #1F6BFF88,0 0 90px #1F6BFF44,0 40px 80px #000A;overflow:hidden;transition:transform .2s ease-out}
+.cartao:before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,transparent 30%,#ffffff22 45%,#7FB0FF33 50%,transparent 62%);transform:translateX(-120%);animation:reflexo 5.5s ease-in-out infinite}
+.cartao:after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 90% at 100% 100%,#1F6BFF30,transparent 55%),radial-gradient(80% 60% at 0 0,#ffffff10,transparent 60%)}
+@keyframes flutua{0%,100%{transform:rotateX(14deg) rotateY(-18deg) rotateZ(-9deg) translateY(0)}50%{transform:rotateX(8deg) rotateY(-8deg) rotateZ(-6deg) translateY(-14px)}}
+@keyframes reflexo{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.cartao .chip{position:absolute;left:9%;top:24%;width:15%;aspect-ratio:1.25;border-radius:9px;background:linear-gradient(135deg,#F2F2F2,#9EA4AE 45%,#E6E8EC 70%,#8B919B);box-shadow:inset 0 0 0 1px #0003}
+.cartao .chip:before,.cartao .chip:after{content:"";position:absolute;background:#5E646E88}.cartao .chip:before{left:32%;right:32%;top:0;bottom:0;border-left:1px solid #5E646E;border-right:1px solid #5E646E;background:none}.cartao .chip:after{top:48%;height:1px;left:0;right:0}
+.cartao .nfc{position:absolute;right:9%;top:42%;width:9%;color:#8CB6FF;opacity:.95}
+.cartao .nm{position:absolute;right:9%;bottom:16%;font:800 clamp(15px,2.1vw,24px) Poppins,Inter,sans-serif;letter-spacing:.02em;color:#fff;font-style:italic}.cartao .nm span{color:#2E8BFF;font-weight:700;font-size:.75em;margin-left:4px}
+.cartao .brilho-borda{position:absolute;inset:-2px;border-radius:26px;background:conic-gradient(from var(--ang,0deg),transparent 0 70%,#5AA2FF 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:2px;animation:gira 6s linear infinite;opacity:.9}
+@property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes gira{to{--ang:360deg}}
+.sombra-cartao{width:70%;height:22px;margin:-6px auto 0;border-radius:50%;background:radial-gradient(closest-side,#1F6BFF66,transparent);filter:blur(6px);animation:sombra 6s ease-in-out infinite}
+@keyframes sombra{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.85);opacity:.6}}
+.ent-form{position:relative;z-index:1}
+.caixa.vidro{max-width:470px;padding:38px 34px 26px;border-radius:28px;background:linear-gradient(180deg,#0B1A4499,#050D27cc);border:1.5px solid #2F6BFF99;box-shadow:0 0 0 1px #1A4FD833,0 0 40px #1F6BFF55,inset 0 1px 0 #ffffff14;backdrop-filter:blur(14px);animation:logoSurge .7s .1s ease both}
+.caixa.vidro .cadeado{display:grid;place-items:center;margin:0 auto 14px;width:64px;height:64px;color:#2E8BFF;filter:drop-shadow(0 0 14px #1F6BFFaa)}
+.caixa.vidro h2{text-align:center;font-size:34px}.caixa.vidro .sub{text-align:center;color:#B9C8EA}
+.caixa.vidro .campo{background:#06102Fcc;border-color:#2A3F7A;border-radius:16px;padding:0 16px}
+.caixa.vidro .bt.bloco{border-radius:999px;padding:16px 20px;font-size:17px;background:linear-gradient(90deg,#1F7BFF,#0A55F0);box-shadow:0 10px 30px #1663F077,0 0 24px #1F6BFF66}
+.seg-linha{display:flex;align-items:center;gap:10px;margin-top:20px;color:#9FB3E0;font-size:13px;justify-content:center}.seg-linha:before,.seg-linha:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#2A3F7A)}.seg-linha:after{transform:scaleX(-1)}
+.seg-linha span{display:flex;flex-direction:column;align-items:center;gap:4px}.seg-linha svg{color:#2E8BFF;width:24px;height:24px}
+@media (prefers-reduced-motion:reduce){.cartao,.cartao:before,.sombra-cartao,.ent-luz path,.brilho-borda{animation:none!important}}
 .ent-form{display:flex;align-items:center;justify-content:center;padding:28px}
 .caixa{width:100%;max-width:410px}
 .caixa h2{font-size:26px;margin-bottom:6px}.caixa .sub{color:var(--mut);margin:0 0 22px}
@@ -117,7 +146,7 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
 /* barra inferior (celular) */
 .baixo{display:none}
 @media (max-width:900px){
-  .ent{grid-template-columns:1fr}.ent-arte{padding:30px 24px 26px;min-height:auto}.ent-arte h1{font-size:30px}.cartao3d{display:none}.ent-arte .selos{display:none}
+  .ent{grid-template-columns:minmax(0,1fr)}.ent-form{padding:16px 14px 28px}.ent-arte{padding:26px 20px 6px;gap:14px}.ent-logo{width:min(250px,70%)}.cena{width:min(260px,62%)}.sombra-cartao{display:none}.caixa.vidro{padding:28px 20px 20px;border-radius:24px}.caixa.vidro h2{font-size:26px}
   .app{grid-template-columns:1fr}.lado{display:none}main{padding:18px 16px 110px}
   .baixo{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:#040B22f2;backdrop-filter:blur(10px);border-top:1px solid #13285C;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:40}
   .baixo button{background:none;border:0;color:#7F93C2;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:6px 0;position:relative}.baixo button.on{color:#fff}.baixo button.on svg{color:var(--ciano)}
@@ -207,25 +236,38 @@ function sair(vencida) { S.token = ''; S.dados = null; localStorage.removeItem('
 
 /* ---------- entrada ---------- */
 function moldura(conteudo) {
-  return `<div class="ent"><div class="ent-arte">
-    <div class="bola" style="width:380px;height:380px;right:-120px;top:-90px;background:radial-gradient(circle,#2E8BFF33,transparent 70%)"></div>
-    <div class="marca"><img src="email-logo.png" alt="NEXUM"><b>PAY</b></div>
-    <div><h1>As mensalidades dos seus sistemas <span>NEXUM</span>, num só lugar.</h1>
-      <p>Pague com PIX, boleto ou cartão, imprima o carnê, baixe os recibos e fale com o suporte. NexumCell, NEXUM RH e DATACON.</p>
-      <div class="cartao3d"><div class="chip"></div><div class="num">M••• ••••</div><div class="rod"><span>NEXUM PAY</span><span>Matrícula</span></div></div></div>
-    <div class="selos"><span>${I.escudo} Pagamentos pelo Asaas</span><span>${I.pix} PIX na hora</span><span>${I.carne} Carnê com código de barras</span></div>
-  </div><div class="ent-form"><div class="caixa">${conteudo}</div></div></div>`;
+  return `<div class="ent"><div class="ent-luz" aria-hidden="true"><svg viewBox="0 0 1600 900" preserveAspectRatio="none">
+      <defs><linearGradient id="gl1" x1="0" x2="1"><stop offset="0" stop-color="#1F6BFF" stop-opacity="0"/><stop offset=".45" stop-color="#7FB4FF"/><stop offset="1" stop-color="#1F6BFF" stop-opacity="0"/></linearGradient>
+        <linearGradient id="gl2" x1="0" x2="1"><stop offset="0" stop-color="#2E8BFF" stop-opacity="0"/><stop offset=".5" stop-color="#2E8BFF"/><stop offset="1" stop-color="#2E8BFF" stop-opacity="0"/></linearGradient>
+        <filter id="brilho" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <path class="l1" d="M-40 700 C 380 560, 640 760, 980 520 S 1500 90, 1700 -60" stroke-dasharray="900 500"/>
+      <path class="l2" d="M-40 760 C 420 640, 760 820, 1100 600 S 1560 260, 1720 120" stroke-dasharray="700 700"/>
+      <path class="l2" d="M520 -40 C 700 220, 760 380, 1040 520" stroke-dasharray="400 600"/></svg></div>
+    <div class="ent-arte"><img class="ent-logo" src="logo-pay.webp" alt="NEXUM PAY · acesso à sua conta">
+      <div class="cena" id="cena"><div class="cartao" id="cartao"><div class="brilho-borda"></div><div class="chip"></div>
+        <svg class="nfc" viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9c2 3.5 2 8.5 0 12"/><path d="M10 6c3 5 3 13 0 18"/><path d="M15 3c4 6.5 4 17.5 0 24"/></svg>
+        <div class="nm">NEXUM<span>PAY</span></div></div><div class="sombra-cartao"></div></div></div>
+    <div class="ent-form"><div class="caixa vidro"><div class="cadeado"><svg viewBox="0 0 24 24" width="58" height="58" fill="currentColor"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0zm3 4a1.6 1.6 0 0 0-.9 2.92V18.5a.9.9 0 0 0 1.8 0v-1.58A1.6 1.6 0 0 0 12 14z"/></svg></div>${conteudo}
+      <div class="seg-linha"><span>${I.escudo}Conexão segura</span></div></div></div></div>`;
+}
+/** O cartão segue o mouse (ou a inclinação do celular) além de flutuar sozinho. */
+function animarCartao() {
+  const c = $('#cartao'), cena = $('#cena'); if (!c || !cena || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let parado = null;
+  const mover = (x, y) => { c.style.animation = 'none'; c.style.transform = `rotateX(${10 - y * 14}deg) rotateY(${-12 + x * 22}deg) rotateZ(-7deg) translateY(-6px)`; clearTimeout(parado); parado = setTimeout(() => { c.style.animation = ''; c.style.transform = ''; }, 1600); };
+  $('.ent').addEventListener('pointermove', (e) => { const r = cena.getBoundingClientRect(); mover(Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / r.width)), Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / r.height))); });
 }
 function telaEntrar(aviso = '') {
   clearInterval(S.pollT);
-  $('#raiz').innerHTML = moldura(`<h2>Bem-vindo ao Nexum Pay</h2><p class="sub">Entre com a matrícula da sua empresa.</p>
+  $('#raiz').innerHTML = moldura(`<h2>Bem-vindo!</h2><p class="sub">Entre na sua conta</p>
     ${aviso ? `<div class="msg">${esc(aviso)}</div>` : ''}<div id="m"></div>
-    <form id="f"><label class="campo">${I.id}<input id="mat" autocomplete="username" placeholder="Matrícula (ex.: M3799364)" maxlength="8" required autocapitalize="characters"></label>
-      <label class="campo">${I.lock}<input id="se" type="password" autocomplete="current-password" placeholder="Senha" required><button type="button" id="olho" aria-label="Mostrar senha">${I.eye}</button></label>
+    <form id="f"><label class="campo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M4 18h16"/></svg><input id="mat" autocomplete="username" placeholder="Matrícula da empresa" maxlength="8" required autocapitalize="characters"></label>
+      <label class="campo">${I.lock}<input id="se" type="password" autocomplete="current-password" placeholder="Senha de acesso" required><button type="button" id="olho" aria-label="Mostrar senha">${I.eye}</button></label>
       <div class="linha2"><label><input type="checkbox" id="lb" checked> Lembrar neste aparelho</label><a href="#" id="esq">Esqueci a senha</a></div>
       <button class="bt bloco" id="ent">Entrar ${I.seta}</button></form>
     <p class="dica" style="margin-top:16px">Primeiro acesso? Use a matrícula que você recebeu por e-mail e a senha inicial <b>123456</b>. Em seguida o app pede para você criar a sua senha.</p>
-    <p class="seg-txt">${I.escudo} Ambiente protegido · pagamentos processados pelo Asaas, instituição autorizada pelo Banco Central</p>`);
+    <p class="seg-txt">Pagamentos processados pelo Asaas, instituição autorizada pelo Banco Central.</p>`);
+  animarCartao();
   const mat = $('#mat'); mat.oninput = () => { let v = mat.value.toUpperCase().replace(/[^M0-9]/g, ''); if (v && v[0] !== 'M') v = 'M' + v.replace(/M/g, ''); mat.value = v.slice(0, 8); };
   $('#olho').onclick = () => { const s = $('#se'); s.type = s.type === 'password' ? 'text' : 'password'; };
   $('#esq').onclick = (e) => { e.preventDefault(); telaEsqueci(mat.value); };

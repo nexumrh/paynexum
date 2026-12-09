@@ -1,5 +1,5 @@
 /* NEXUM PAY: app instalável e avisos no celular (Firebase Cloud Messaging) */
-const VERSAO = 'nexum-pay-v4';
+const VERSAO = 'nexum-pay-v5';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
