@@ -261,14 +261,14 @@ function telaEntrar(aviso = '') {
   clearInterval(S.pollT);
   $('#raiz').innerHTML = moldura(`<h2>Bem-vindo!</h2><p class="sub">Entre na sua conta</p>
     ${aviso ? `<div class="msg">${esc(aviso)}</div>` : ''}<div id="m"></div>
-    <form id="f"><label class="campo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M4 18h16"/></svg><input id="mat" autocomplete="username" placeholder="Matrícula da empresa" maxlength="8" required autocapitalize="characters"></label>
+    <form id="f"><label class="campo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M4 18h16"/></svg><input id="mat" autocomplete="username" placeholder="Matrícula ou CPF/CNPJ" maxlength="18" required autocapitalize="characters"></label>
       <label class="campo">${I.lock}<input id="se" type="password" autocomplete="current-password" placeholder="Senha de acesso" required><button type="button" id="olho" aria-label="Mostrar senha">${I.eye}</button></label>
       <div class="linha2"><label><input type="checkbox" id="lb" checked> Lembrar neste aparelho</label><a href="#" id="esq">Esqueci a senha</a></div>
       <button class="bt bloco" id="ent">Entrar ${I.seta}</button></form>
-    <p class="dica" style="margin-top:16px">Primeiro acesso? Use a matrícula que você recebeu por e-mail e a senha inicial <b>123456</b>. Em seguida o app pede para você criar a sua senha.</p>
+    <p class="dica" style="margin-top:16px">Entre com a matrícula (a letra M e 7 números) ou com o CPF/CNPJ cadastrado. Primeiro acesso? Use a senha inicial <b>123456</b>. Em seguida o app pede para você criar a sua senha.</p>
     <p class="seg-txt">Pagamentos processados pelo Asaas, instituição autorizada pelo Banco Central.</p>`);
   animarCartao();
-  const mat = $('#mat'); mat.oninput = () => { let v = mat.value.toUpperCase().replace(/[^M0-9]/g, ''); if (v && v[0] !== 'M') v = 'M' + v.replace(/M/g, ''); mat.value = v.slice(0, 8); };
+  const mat = $('#mat'); mat.oninput = () => { mat.value = formatarLogin(mat.value); };
   $('#olho').onclick = () => { const s = $('#se'); s.type = s.type === 'password' ? 'text' : 'password'; };
   $('#esq').onclick = (e) => { e.preventDefault(); telaEsqueci(mat.value); };
   $('#f').onsubmit = async (e) => {
@@ -279,13 +279,14 @@ function telaEntrar(aviso = '') {
 }
 function telaEsqueci(mat = '') {
   $('#raiz').innerHTML = moldura(`<h2>Criar uma nova senha</h2><p class="sub">Mandamos um código para o e-mail cadastrado da sua empresa.</p><div id="m"></div>
-    <form id="f1"><label class="campo">${I.id}<input id="mat" placeholder="Matrícula" value="${esc(mat)}" maxlength="8" required></label><button class="bt bloco">Enviar o código</button></form>
+    <form id="f1"><label class="campo">${I.id}<input id="mat" placeholder="Matrícula ou CPF/CNPJ" value="${esc(mat)}" maxlength="18" required></label><button class="bt bloco">Enviar o código</button></form>
     <form id="f2" class="oculto" style="margin-top:14px"><label class="campo">${I.lock}<input id="cod" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" required></label>
       <label class="campo">${I.lock}<input id="nv" type="password" placeholder="Nova senha (mínimo 6 caracteres)" required></label><button class="bt bloco">Salvar a nova senha</button></form>
     <p style="text-align:center;margin-top:16px"><a href="#" id="vol">Voltar para a entrada</a></p>
     <p class="dica" style="text-align:center">Não tem mais acesso ao e-mail? Entre com a senha inicial ou peça ajuda ao suporte NEXUM.</p>`);
   $('#vol').onclick = (e) => { e.preventDefault(); telaEntrar(); };
-  $('#f1').onsubmit = async (e) => { e.preventDefault(); try { const r = await api('esqueci', { matricula: $('#mat').value.toUpperCase() }); $('#m').innerHTML = `<div class="msg ok">${r.email ? `Código enviado para ${esc(r.email)}.` : 'Se a matrícula estiver cadastrada, o código chega no e-mail da empresa.'} Ele vale por 15 minutos.</div>`; $('#f2').classList.remove('oculto'); } catch (er) { $('#m').innerHTML = `<div class="msg">${esc(er.message)}</div>`; } };
+  $('#mat').oninput = (e) => { e.target.value = formatarLogin(e.target.value); };
+  $('#f1').onsubmit = async (e) => { e.preventDefault(); try { const r = await api('esqueci', { matricula: $('#mat').value.toUpperCase() }); $('#m').innerHTML = `<div class="msg ok">${r.email ? `Código enviado para ${esc(r.email)}.` : 'Se a matrícula ou o CPF/CNPJ estiver cadastrado, o código chega no e-mail da empresa.'} Ele vale por 15 minutos.</div>`; $('#f2').classList.remove('oculto'); } catch (er) { $('#m').innerHTML = `<div class="msg">${esc(er.message)}</div>`; } };
   $('#f2').onsubmit = async (e) => { e.preventDefault(); try { await api('redefinir', { matricula: $('#mat').value.toUpperCase(), codigo: $('#cod').value, nova: $('#nv').value }); telaEntrar(); $('#m').innerHTML = '<div class="msg ok">Senha criada! Entre com a nova senha.</div>'; } catch (er) { $('#m').innerHTML = `<div class="msg">${esc(er.message)}</div>`; } };
 }
 function telaCriarSenha() {
@@ -595,6 +596,78 @@ async function pgPagamento() {
   $$('[data-mod]').forEach((b) => (b.onclick = async () => { const md = b.dataset.mod; if (b.disabled || (md === 'OFF' && !da) || (md === da && !(md === 'PIX' && pa?.status === 'CANCELADO'))) return;
     if (md === 'OFF' && !confirm('Desligar o débito automático?')) return;
     b.style.opacity = .6; try { S.pag = await api('debitoAutomatico', { modo: md }); toast(md === 'OFF' ? 'Débito automático desligado' : md === 'PIX' ? 'Pague a próxima fatura com o QR Code para autorizar' : 'Débito automático ligado no cartão'); pgPagamento(); } catch (e) { toast(e.message); b.style.opacity = 1; } }));
+}
+
+/* ---------- entrar com matrícula ou CPF/CNPJ (dez/2026) ---------- */
+function formatarLogin(t) {
+  t = String(t || '').toUpperCase();
+  if (/^\s*M/.test(t)) return 'M' + t.replace(/\D/g, '').slice(0, 7);
+  const d = t.replace(/\D/g, '').slice(0, 14);
+  if (d.length <= 7) return d;
+  if (d.length <= 11) return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+  return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})$/, '$1.$2.$3/$4-$5');
+}
+
+/* ---------- matrícula de teste M8756300 (dez/2026) ----------
+   Abre o app inteiro com dados de exemplo, sem falar com o servidor: não vê nem mexe em cliente real,
+   não gera PIX/boleto de verdade e não cobra cartão. Tudo some ao sair. */
+const MAT_TESTE = 'M8756300', TOKEN_TESTE = 'modo-teste';
+const ehTeste = () => S.token === TOKEN_TESTE;
+const ehLoginTeste = (v) => ['M8756300', '8756300'].includes(formatarLogin(v));
+const T = { pag: { cartao: null, debitoAuto: null, pixAuto: null, falhaCartao: null, asaas: true }, chat: null };
+function testeIso(dias) { const d = new Date(); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); }
+function testeFaturas() {
+  if (T.faturas) return T.faturas;
+  const aviso = { status: 'PENDING', statusNome: 'Exemplo', invoiceUrl: '', bankSlipUrl: '', linhaDigitavel: '00000.00000 00000.000000 00000.000000 0 00000000000000 (exemplo, não pague)', codigoBarras: '', pixCopiaCola: 'EXEMPLO-DE-TESTE-NAO-E-UM-PIX', pixImg: '' };
+  const f = (id, dias, sit) => ({ id, competencia: testeIso(dias).slice(0, 7), descricao: 'Mensalidade de exemplo', tipo: 'MENSALIDADE', origem: 'TESTE', valor: 99.9, vencimento: testeIso(dias), situacao: sit, pagoData: sit === 'PAGA' ? testeIso(dias) : null, valorPago: sit === 'PAGA' ? 99.9 : null, forma: sit === 'PAGA' ? 'PIX' : '', recibo: sit === 'PAGA' ? 'TESTE-' + id : '', asaas: sit === 'ABERTA' ? aviso : null, nfse: null, debitoAuto: null, cartaoAuto: null });
+  T.faturas = [f('t3', 20, 'ABERTA'), f('t2', -10, 'PAGA'), f('t1', -40, 'PAGA')];
+  return T.faturas;
+}
+function testeEu() {
+  const fs = testeFaturas(), ab = fs.filter((f) => f.situacao === 'ABERTA').sort((a, b) => a.vencimento.localeCompare(b.vencimento)), hj = testeIso(0);
+  return { cliente: { matricula: MAT_TESTE, nome: 'Empresa de Teste', razao: 'Empresa de Teste (exemplo)', doc: '', email: 'teste@exemplo.com', telefone: '', responsavel: 'Teste', origem: 'TESTE', sistema: 'NEXUM PAY (modo de teste)', plano: 'Teste', valorMensal: 99.9, diaVencimento: 10, situacaoAcesso: 'LIBERADO', senhaTrocada: true, liberadoEm: null },
+    precisaTrocar: false, liberado: true, suporte: { naoLidas: 0, status: T.chat?.status || null }, empresa: { nome: 'NEXUM', telefone: '', email: '' }, asaas: true, faturas: fs,
+    resumo: { aberto: ab.reduce((s, f) => s + f.valor, 0), atrasadas: ab.filter((f) => f.vencimento < hj).length, pagoAno: fs.filter((f) => f.situacao === 'PAGA').reduce((s, f) => s + f.valorPago, 0), proxima: ab[0] || null, diasProxima: ab[0] ? Math.round((new Date(ab[0].vencimento) - new Date(hj)) / 864e5) : null } };
+}
+function testeChat(novo) {
+  if (!T.chat || novo) T.chat = { id: 'teste', protocolo: 'TESTE-' + String(Date.now()).slice(-6), status: 'BOT', criadoEm: Date.now(), msgs: [{ de: 'bot', t: 'Olá! Este é o modo de teste do Nexum Pay. As respostas aqui são de exemplo e nada é enviado para a equipe.', em: Date.now(), menu: true }] };
+  return T.chat;
+}
+const MENU_TESTE = [{ id: 'pagar', rotulo: 'Pagar uma fatura (PIX ou boleto)' }, { id: 'abertas', rotulo: 'Minhas faturas em aberto' }, { id: 'carne', rotulo: 'Carnê para imprimir' }, { id: 'humano', rotulo: 'Falar com um atendente' }];
+async function apiTeste(rota, d = {}) {
+  await new Promise((r) => setTimeout(r, 250));
+  const pagar = (id) => { const f = testeFaturas().find((x) => x.id === id); if (f && f.situacao === 'ABERTA') Object.assign(f, { situacao: 'PAGA', pagoData: testeIso(0), valorPago: f.valor, forma: 'CARTAO', recibo: 'TESTE-' + id, asaas: null }); return f; };
+  switch (rota) {
+    case 'eu': return testeEu();
+    case 'pagamentos': return T.pag;
+    case 'pagar': return { fatura: testeFaturas().find((x) => x.id === d.id) };
+    case 'carne': return { parcelas: testeFaturas().filter((f) => f.situacao === 'ABERTA'), cliente: testeEu().cliente, empresa: { nome: 'NEXUM', telefone: '', email: '' } };
+    case 'recibo': throw new Error('No modo de teste o recibo em PDF não é gerado. Com uma matrícula real o recibo sai normalmente.');
+    case 'pagarCartao': pagar(d.id); return { status: 'CONFIRMED', paga: true, pagamento: T.pag };
+    case 'cartaoSalvar': T.pag.cartao = { bandeira: 'TESTE', ultimos4: '0000', validade: '12/2030', titular: 'Cartão de exemplo', salvoEm: Date.now() }; return T.pag;
+    case 'cartaoRemover': T.pag.cartao = null; T.pag.debitoAuto = null; return T.pag;
+    case 'debitoAutomatico': if (d.modo === 'CARTAO' && !T.pag.cartao) throw new Error('Cadastre um cartão primeiro.'); T.pag.debitoAuto = d.modo === 'OFF' ? null : { modo: d.modo === 'PIX' ? 'PIX' : 'CARTAO', desde: Date.now() }; return T.pag;
+    case 'trocarSenha': return { token: TOKEN_TESTE, ok: true };
+    case 'suporte': {
+      if (d.acao === 'avaliar') return { ok: true };
+      const ch = testeChat(d.acao === 'novo');
+      if (d.acao === 'enviar') { const t = d.texto || MENU_TESTE.find((o) => o.id === d.opcao)?.rotulo || ''; ch.msgs.push({ de: 'cliente', t, em: Date.now() }, { de: 'bot', t: 'Resposta de exemplo do modo de teste. Com uma matrícula real a assistente responde de verdade e, se precisar, chama a equipe NEXUM.', em: Date.now(), menu: true }); }
+      return { chamado: JSON.parse(JSON.stringify(ch)), menu: MENU_TESTE };
+    }
+  }
+  throw new Error('Esta função não está disponível no modo de teste.');
+}
+{ const _api = api; api = async function (rota, d = {}) {
+    if (rota === 'entrar' && ehLoginTeste(d.matricula)) { T.faturas = null; T.chat = null; T.pag = { cartao: null, debitoAuto: null, pixAuto: null, falhaCartao: null, asaas: true }; return { token: TOKEN_TESTE, teste: true }; }
+    if (['esqueci', 'redefinir'].includes(rota) && ehLoginTeste(d.matricula)) throw new Error('A matrícula de teste entra com qualquer senha. Não precisa criar uma nova.');
+    if (ehTeste()) return apiTeste(rota, d);
+    if (rota === 'entrar' || rota === 'esqueci' || rota === 'redefinir') d = { ...d, matricula: formatarLogin(d.matricula).replace(/[./-]/g, '') };
+    return _api(rota, d);
+  };
+  const _render = render; render = function () { _render(); if (ehTeste() && $('#raiz .app') && !$('#faixaTeste')) { const b = document.createElement('div'); b.id = 'faixaTeste'; b.setAttribute('role', 'status');
+      b.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:60;background:#4A3510;color:#FDE68A;border:1px solid #8A6A20;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;box-shadow:0 6px 18px #0006';
+      b.textContent = 'Modo de teste · dados de exemplo, nada é cobrado nem enviado'; document.body.appendChild(b); } else if (!ehTeste()) $('#faixaTeste')?.remove(); };
+  const _sair = sair; sair = function (v) { $('#faixaTeste')?.remove(); return _sair(ehTeste() ? false : v); };
 }
 
 /* ---------- início ---------- */
