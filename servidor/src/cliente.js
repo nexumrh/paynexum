@@ -1,5 +1,5 @@
 // Rotas do app do cliente (pay.nexumdp.com.br): entrar com a matrícula, faturas, pagar, carnê, recibo e suporte.
-import { C, erro, config, agora, hoje, difDias, texto, normMatricula, ehMatricula, hashSenha, igual, sha256, assinarSessao, exigirCliente, SENHA_INICIAL, registrar, notificarDono, emailOk, ORIGENS } from './base.js';
+import { C, erro, config, agora, hoje, difDias, texto, normMatricula, ehMatricula, soD, hashSenha, igual, sha256, assinarSessao, exigirCliente, SENHA_INICIAL, registrar, notificarDono, emailOk, ORIGENS } from './base.js';
 import { gerarBoleto, asaasLigado } from './asaas.js';
 import { reciboPdf } from './pdf.js';
 import { enviarEmail, htmlEmail } from './mensagens.js';
@@ -11,19 +11,29 @@ const faturaPub = (id, f) => ({ id, competencia: f.competencia, descricao: f.des
   asaas: f.asaas && f.asaas.status !== 'DELETED' ? { status: f.asaas.status, statusNome: f.asaas.statusNome, invoiceUrl: f.asaas.invoiceUrl, bankSlipUrl: f.asaas.bankSlipUrl, linhaDigitavel: f.asaas.linhaDigitavel, codigoBarras: f.asaas.codigoBarras, pixCopiaCola: f.asaas.pixCopiaCola, pixImg: f.asaas.pixImg } : null,
   nfse: f.nfse?.pdfUrl ? { numero: f.nfse.numero, pdfUrl: f.nfse.pdfUrl } : null, debitoAuto: f.pixAuto?.agendado ? 'PIX' : null, cartaoAuto: f.cartaoAuto ? { tentativas: f.cartaoAuto.tentativas, erro: f.cartaoAuto.erro || '' } : null });
 const MAX_FALHAS = 5;
+// Entrar com a matrícula (M + 7 números) ou com o CPF/CNPJ cadastrado. Devolve a matrícula ou '' (não revela se existe).
+async function acharLogin(v) {
+  const m = normMatricula(v);
+  if (ehMatricula(m)) return m;
+  const x = soD(v);
+  if (x.length !== 11 && x.length !== 14) throw erro('Digite a sua matrícula (a letra M e 7 números, ex.: M3799364) ou o seu CPF/CNPJ.');
+  const ds = (await C.clientes().where('doc', '==', x).get()).docs.filter((q) => q.data().situacaoAcesso !== 'EXCLUIDO');
+  if (ds.length > 1) throw erro('Este CPF/CNPJ tem mais de uma matrícula. Entre com a matrícula que chegou no seu e-mail.');
+  return ds[0]?.id || '';
+}
 
 export const ROTAS_CLIENTE = {
   async entrar(d) {
-    const m = normMatricula(d.matricula), senha = String(d.senha || '');
-    if (!ehMatricula(m)) throw erro('Digite a sua matrícula (a letra M e 7 números, ex.: M3799364).');
+    const m = await acharLogin(d.matricula), senha = String(d.senha || '');
+    if (!m) throw erro('Matrícula/CPF ou senha incorretos.', 401);
     const ref = C.clientes().doc(m), c = (await ref.get()).data();
-    if (!c || c.situacaoAcesso === 'EXCLUIDO') throw erro('Matrícula ou senha incorretas.', 401);
+    if (!c || c.situacaoAcesso === 'EXCLUIDO') throw erro('Matrícula/CPF ou senha incorretos.', 401);
     if (c.bloqueadoAte > agora()) throw erro(`Muitas tentativas. Tente de novo em ${Math.ceil((c.bloqueadoAte - agora()) / 60e3)} minuto(s) ou use "Esqueci a senha".`, 429);
     const { hash } = await hashSenha(senha, c.senhaSal);
     if (!igual(hash, c.senhaHash)) {
       const falhas = (c.falhas || 0) + 1;
       await ref.set({ falhas: falhas >= MAX_FALHAS ? 0 : falhas, ...(falhas >= MAX_FALHAS ? { bloqueadoAte: agora() + 15 * 60e3 } : {}) }, { merge: true });
-      throw erro(falhas >= MAX_FALHAS ? 'Muitas tentativas. Aguarde 15 minutos ou use "Esqueci a senha".' : `Matrícula ou senha incorretas. ${MAX_FALHAS - falhas} tentativa(s) restante(s).`, 401);
+      throw erro(falhas >= MAX_FALHAS ? 'Muitas tentativas. Aguarde 15 minutos ou use "Esqueci a senha".' : `Matrícula/CPF ou senha incorretos. ${MAX_FALHAS - falhas} tentativa(s) restante(s).`, 401);
     }
     await ref.set({ falhas: 0, bloqueadoAte: 0, ultimoAcesso: agora() }, { merge: true });
     const token = await assinarSessao({ tipo: 'cliente', m, v: c.versaoSessao || 0 }, d.lembrar ? 24 * 30 : 12);
@@ -43,7 +53,8 @@ export const ROTAS_CLIENTE = {
   },
 
   async esqueci(d) {
-    const m = normMatricula(d.matricula); if (!ehMatricula(m)) throw erro('Digite a sua matrícula.');
+    const m = await acharLogin(d.matricula);
+    if (!m) return { ok: true, oculto: true }; // não revela se existe
     const ref = C.clientes().doc(m), c = (await ref.get()).data();
     if (!c || !emailOk(c.email)) return { ok: true, oculto: true }; // não revela se existe
     if (c.codigoEm > agora() - 60e3) throw erro('Aguarde 1 minuto para pedir outro código.');
@@ -55,7 +66,9 @@ export const ROTAS_CLIENTE = {
   },
 
   async redefinir(d) {
-    const m = normMatricula(d.matricula), ref = C.clientes().doc(m), c = (await ref.get()).data(), nova = String(d.nova || '');
+    const m = await acharLogin(d.matricula);
+    if (!m) throw erro('Código vencido. Peça um novo.');
+    const ref = C.clientes().doc(m), c = (await ref.get()).data(), nova = String(d.nova || '');
     if (!c?.codigoHash || c.codigoEm < agora() - 15 * 60e3) throw erro('Código vencido. Peça um novo.');
     if ((c.codigoTentativas || 0) >= 5) throw erro('Muitas tentativas. Peça um novo código.');
     if (!igual(await sha256(m + '|' + String(d.codigo || '').trim()), c.codigoHash)) { await ref.set({ codigoTentativas: (c.codigoTentativas || 0) + 1 }, { merge: true }); throw erro('Código incorreto.'); }

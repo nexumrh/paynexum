@@ -18,6 +18,9 @@ let e = await api('/api/entrar', { matricula: cel.matricula, senha: '123456' });
 try { await api('/api/pagar', { id: 'x' }, 'Bearer ' + e.token); ok(false, 'pendente não paga'); } catch (er) { ok(er.status === 403, 'pendente bloqueado nas faturas'); }
 let sp = await api('/api/suporte', {}, 'Bearer ' + e.token); ok(sp.chamado.protocolo && sp.menu.length === 7, 'suporte abre com protocolo ' + sp.chamado.protocolo);
 sp = await api('/api/suporte', { acao: 'enviar', opcao: 'acesso' }, 'Bearer ' + e.token); ok(/libera/.test(sp.chamado.msgs.at(-1).t), 'robô responde liberação');
+if (cel.doc) { const ed = await api('/api/entrar', { matricula: cel.doc, senha: '123456' }); ok(ed.cliente.matricula === cel.matricula, 'entra com o CPF/CNPJ ' + cel.doc); }
+else ok(false, 'cliente de teste sem CPF/CNPJ');
+try { await api('/api/entrar', { matricula: '11122233344', senha: '123456' }); ok(false, 'CPF desconhecido entra'); } catch (er) { ok(er.status === 401, 'CPF desconhecido não entra'); }
 try { await api('/api/entrar', { matricula: cel.matricula, senha: '999999' }); } catch (er) { ok(er.status === 401 && /restante/.test(er.message), 'senha errada: ' + er.message); }
 
 // dono libera e passa a cobrança da NexumCell e do DATACON para o Nexum Pay
