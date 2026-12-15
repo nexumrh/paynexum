@@ -59,8 +59,9 @@ td{padding:11px 10px;border-bottom:1px solid #EEF2F9;vertical-align:middle}tr:la
 .fm{position:fixed;inset:0;background:#0F172A88;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px}
 .md{background:#fff;border-radius:18px;width:100%;max-width:640px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 30px 80px #0005}.md.g{max-width:980px}
 .md .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--linha)}.md .cab h3{font-size:18px}.md .cab p{margin:2px 0 0;color:var(--mut);font-size:13px}
-.md .x{border:0;background:#F1F5F9;width:32px;height:32px;border-radius:50%}.md .corpo{padding:18px 20px;overflow:auto}.md .rod{padding:14px 20px;border-top:1px solid var(--linha);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.md .x{border:0;background:#F1F5F9;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#334155}.md .corpo{padding:18px 20px;overflow:auto}.md .rod{padding:14px 20px;border-top:1px solid var(--linha);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .campos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.campos .t{grid-column:1/-1}
+.pill.mut{background:#F1F5F9;color:#64748B}.nf-acs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.nf-acs:empty{display:none}.nf-k{text-align:left;cursor:pointer;font:inherit;color:inherit}.nf-k.on{outline:2px solid var(--azul);outline-offset:-2px}.nf-res{background:#F8FAFC;border:1px solid var(--linha);border-radius:14px;padding:14px}.bt-nf{display:inline-flex;align-items:center;gap:5px}
 .ficha-top{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#F3F7FF,#fff);border:1px solid var(--linha);border-radius:14px;padding:14px;margin-bottom:14px}
 .av{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:#fff;font:700 18px Poppins;background:var(--c,#1663F0);flex:none}
 .dados{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dados div{background:#F7F9FD;border-radius:10px;padding:9px 11px}.dados small{display:block;font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase}.dados b{word-break:break-word}
@@ -104,7 +105,7 @@ const orgTag = (o) => `<span class="org-tag" style="--c:${(ORG[o] || ORG.AVULSO)
 const COB = { EM_DIA: ['Em dia', 'ok'], ATRASADO: ['Atrasado', 'bad'], PROXIMO: ['Vence em breve', 'warn'] }, ACESSO = { LIBERADO: ['Liberado', 'ok'], PENDENTE: ['Pendente', 'warn'], BLOQUEADO: ['Bloqueado', 'bad'] };
 const pill = (m, k) => { const x = m[k] || [k, '']; return `<span class="pill ${x[1]}">${esc(x[0])}</span>`; };
 const I = (d) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const IC = { indicadores: I('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><path d="M19 8V5h-3"/>'), geral: I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'), esperados: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+const IC = { notas: I('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16h7M8.5 9h3"/>'), indicadores: I('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/><path d="M19 8V5h-3"/>'), geral: I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'), esperados: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   clientes: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c1.8.7 3 2.6 3.5 5.4"/>'), acessos: I('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
   faturas: I('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'), cobranca: I('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'), suporte: I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.4A8 8 0 1 1 21 12z"/>'),
   notif: I('<path d="M4 6h16M4 12h16M4 18h10"/>'), config: I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
@@ -151,8 +152,8 @@ async function iniciar() {
 if (TESTE) iniciar(); else firebase.auth().onAuthStateChanged(() => iniciar());
 
 /* ---------- estrutura ---------- */
-const MENU = [['PAINEL', [['geral', 'Visão geral'], ['indicadores', 'Indicadores'], ['esperados', 'Esperados × recebidos']]], ['CLIENTES', [['clientes', 'Clientes por empresa'], ['acessos', 'Liberação de acessos']]], ['COBRANÇA', [['faturas', 'Faturas e boletos'], ['cobranca', 'Cobrança automática']]], ['ATENDIMENTO', [['suporte', 'Suporte (no CRM)'], ['notif', 'Notificações']]], ['SISTEMA', [['manutencao', 'Manutenção dos sistemas'], ['config', 'Integrações e configurações']]]];
-const ICP = { geral: 'geral', indicadores: 'indicadores', esperados: 'esperados', clientes: 'clientes', acessos: 'acessos', faturas: 'faturas', cobranca: 'cobranca', suporte: 'suporte', notif: 'notif', config: 'config', manutencao: 'manut' };
+const MENU = [['PAINEL', [['geral', 'Visão geral'], ['indicadores', 'Indicadores'], ['esperados', 'Esperados × recebidos']]], ['CLIENTES', [['clientes', 'Clientes por empresa'], ['acessos', 'Liberação de acessos']]], ['COBRANÇA', [['faturas', 'Faturas e boletos'], ['notas', 'Notas fiscais'], ['cobranca', 'Cobrança automática']]], ['ATENDIMENTO', [['suporte', 'Suporte (no CRM)'], ['notif', 'Notificações']]], ['SISTEMA', [['manutencao', 'Manutenção dos sistemas'], ['config', 'Integrações e configurações']]]];
+const ICP = { geral: 'geral', indicadores: 'indicadores', esperados: 'esperados', clientes: 'clientes', acessos: 'acessos', faturas: 'faturas', notas: 'notas', cobranca: 'cobranca', suporte: 'suporte', notif: 'notif', config: 'config', manutencao: 'manut' };
 function render() {
   clearInterval(S.chatT);
   const b = S.badges || {};
@@ -161,7 +162,7 @@ function render() {
     <div class="eu"><b>${esc(S.eu.nome)}</b>${esc(S.eu.email)}<br><button class="nav" id="sair" style="padding:8px 0;margin-top:6px">${IC.sair}Sair</button></div></aside><main id="pg"><div class="giro"></div></main></div>`;
   $$('[data-pg]').forEach((x) => (x.onclick = () => { S.pg = x.dataset.pg; location.hash = S.pg; render(); }));
   $('#sair').onclick = () => (TESTE ? location.reload() : firebase.auth().signOut());
-  ({ geral: pgGeral, indicadores: pgIndicadores, esperados: pgEsperados, clientes: pgClientes, acessos: pgAcessos, faturas: pgFaturas, cobranca: pgCobranca, suporte: pgSuporte, notif: pgNotif, config: pgConfig, manutencao: pgManutencao }[S.pg] || pgGeral)().catch((e) => { $('#pg').innerHTML = `<div class="msg">${esc(e.message)}</div>`; });
+  ({ geral: pgGeral, indicadores: pgIndicadores, esperados: pgEsperados, clientes: pgClientes, acessos: pgAcessos, faturas: pgFaturas, notas: pgNotas, cobranca: pgCobranca, suporte: pgSuporte, notif: pgNotif, config: pgConfig, manutencao: pgManutencao }[S.pg] || pgGeral)().catch((e) => { $('#pg').innerHTML = `<div class="msg">${esc(e.message)}</div>`; });
 }
 function modal(html, grande) { const f = document.createElement('div'); f.className = 'fm'; f.innerHTML = `<div class="md ${grande ? 'g' : ''}">${html}</div>`; f.onclick = (e) => { if (e.target === f) f.remove(); }; document.body.appendChild(f); $$('.x', f).forEach((b) => (b.onclick = () => f.remove())); return f; }
 async function acao(btn, fn, okMsg) { const t = btn?.innerHTML; if (btn) { btn.disabled = true; btn.innerHTML = 'Aguarde…'; } try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg); return r; } catch (e) { toast(e.message); } finally { if (btn) { btn.disabled = false; btn.innerHTML = t; } } }
@@ -275,7 +276,7 @@ function desenharClientes() {
   $('#csvC').onclick = () => baixarCsv(`clientes-nexum-pay-${new Date().toISOString().slice(0, 10)}.csv`, [['Cliente', 'Razão social', 'CPF/CNPJ', 'Matrícula', 'Empresa', 'Acesso', 'Senha criada', 'Cobrança', 'Mensalidade', 'Dia', 'Próximo vencimento', 'Em atraso', 'Dias de atraso', 'E-mail', 'WhatsApp', 'Último acesso'], ...vis.map((c) => [c.nome, c.razao, docFmt(c.doc), c.matricula, ORG[c.origem]?.[0] || c.origem, ACESSO[c.situacaoAcesso]?.[0] || c.situacaoAcesso, c.senhaTrocada ? 'sim' : 'não', COB[c.cobranca]?.[0] || c.cobranca, num(c.valorMensal), c.diaVencimento, dataBr(c.proximoVenc), num(c.emAtraso), c.diasAtraso || 0, c.email, telFmt(c.telefone || ''), c.ultimoAcesso ? dh(c.ultimoAcesso) : ''])]);
 }
 async function ficha(m) {
-  const f = modal(`<div class="cab"><div><h3>Ficha do cliente</h3><p>${esc(m)}</p></div><button class="x">✕</button></div><div class="corpo" id="fc"><div class="giro"></div></div>`, true);
+  const f = modal(`<div class="cab"><div><h3>Ficha do cliente</h3><p>${esc(m)}</p></div><button class="x" aria-label="Fechar">${I('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div><div class="corpo" id="fc"><div class="giro"></div></div>`, true);
   const desenhar = async () => {
     const r = await api('cliente', { matricula: m }), c = r.cliente, cor = (ORG[c.origem] || ORG.AVULSO)[1];
     $('#fc', f).innerHTML = `<div style="display:flex;justify-content:flex-end;margin:-6px 0 8px"><button class="bt sec peq" id="impF">Imprimir ficha</button></div><div class="ficha-top"><div class="av" style="--c:${cor}">${esc(String(c.nome).split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase())}</div><div style="flex:1"><h3 style="font-size:18px">${esc(c.nome)}</h3><div class="s">${esc(c.razao || '')} · ${esc(docFmt(c.doc))}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${orgTag(c.origem)} ${pill(ACESSO, c.situacaoAcesso)} ${pill(COB, r.cobranca)}${c.senhaInicial && c.situacaoAcesso === 'LIBERADO' ? ' <span class="pill">Ainda não criou a senha</span>' : ''}${c.liberadoAuto ? ' <span class="pill">Liberado automaticamente</span>' : ''}</div></div>
@@ -329,12 +330,13 @@ function linhaFatura(x, comCliente) {
   const ab = x.situacao === 'ABERTA', atr = ab && x.vencimento < new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), a = x.asaas;
   return `<tr>${comCliente ? `<td><b>${esc(x.clienteNome || '')}</b><div class="s">${esc(x.matricula)}</div></td><td>${orgTag(x.origem)}</td>` : ''}<td><b>${esc(x.competencia ? nomeComp(x.competencia) : x.descricao)}</b><div class="s">${esc(x.competencia ? x.descricao : x.tipo === 'AVULSA' ? 'Avulsa' : '')}</div></td><td>${dataBr(x.vencimento)}</td><td class="n"><b>${brl(x.situacao === 'PAGA' ? x.valorPago ?? x.valor : x.valor)}</b></td>
     <td>${x.situacao === 'PAGA' ? `<span class="pill ok">Paga</span><div class="s">${dataBr(x.pagoData)} · ${esc(x.forma || '')}</div>` : x.situacao === 'CANCELADA' ? '<span class="pill">Excluída</span>' : atr ? '<span class="pill bad">Atrasada</span>' : '<span class="pill azul">Em aberto</span>'}</td>
-    <td>${x.situacao === 'PAGA' ? `<span class="s">recibo ${esc(x.recibo || '')}</span>` : a && a.status !== 'DELETED' ? `<span class="s">${esc(a.statusNome || a.status)}</span>${a.invoiceUrl ? ` · <a href="${esc(a.invoiceUrl)}" target="_blank" rel="noopener">abrir</a>` : ''}` : a?.status === 'DELETED' ? '<span class="s">cancelado</span>' : x.erroBoleto ? `<span class="s bad-t" title="${esc(x.erroBoleto)}">erro ao gerar</span>` : '<span class="s">sem boleto</span>'}</td>
-    <td class="n"><div class="acs">${ab ? `${a?.id && a.status !== 'DELETED' ? `<button class="bt sec peq" data-fa="cancelarBoleto" data-id="${x.id}">Cancelar boleto</button>` : `<button class="bt sec peq" data-fa="boleto" data-id="${x.id}">Gerar boleto</button>`} <button class="bt sec peq" data-fa="lembrar" data-id="${x.id}">Cobrar</button> <button class="bt sec peq" data-fa="baixa" data-id="${x.id}">Baixa</button> <button class="bt bad peq" data-fa="excluir" data-id="${x.id}">Excluir</button>` : ''}</div></td></tr>`;
+    <td>${x.situacao === 'PAGA' ? `<span class="s">recibo ${esc(x.recibo || '')}</span><div style="margin-top:3px">${nfPill(x.nota)}${x.nota?.numero ? ` <span class="s">nº ${esc(x.nota.numero)}</span>` : ''}</div>` : a && a.status !== 'DELETED' ? `<span class="s">${esc(a.statusNome || a.status)}</span>${a.invoiceUrl ? ` · <a href="${esc(a.invoiceUrl)}" target="_blank" rel="noopener">abrir</a>` : ''}` : a?.status === 'DELETED' ? '<span class="s">cancelado</span>' : x.erroBoleto ? `<span class="s bad-t" title="${esc(x.erroBoleto)}">erro ao gerar</span>` : '<span class="s">sem boleto</span>'}</td>
+    <td class="n"><div class="acs">${ab ? `${a?.id && a.status !== 'DELETED' ? `<button class="bt sec peq" data-fa="cancelarBoleto" data-id="${x.id}">Cancelar boleto</button>` : `<button class="bt sec peq" data-fa="boleto" data-id="${x.id}">Gerar boleto</button>`} <button class="bt sec peq" data-fa="lembrar" data-id="${x.id}">Cobrar</button> <button class="bt sec peq" data-fa="baixa" data-id="${x.id}">Baixa</button> <button class="bt bad peq" data-fa="excluir" data-id="${x.id}">Excluir</button>` : x.situacao === 'PAGA' ? `<button class="bt sec peq" data-fa="nota" data-id="${x.id}">Nota fiscal</button>` : ''}</div></td></tr>`;
 }
 function ligarAcoesFatura(el, depois) {
   $$('[data-fa]', el).forEach((b) => (b.onclick = async () => {
     const a = b.dataset.fa, id = b.dataset.id, d = { id, acao: a };
+    if (a === 'nota') { const x = (S.fatCache || []).find((y) => y.id === id) || { id }; return abrirNota(x, depois); }
     if (a === 'excluir') { const m = prompt('Excluir a fatura (o boleto também é cancelado no Asaas). Motivo:'); if (!m) return; d.motivo = m; }
     if (a === 'cancelarBoleto' && !confirm('Cancelar o boleto/PIX no Asaas? A fatura continua em aberto, sem boleto.')) return;
     if (a === 'baixa') { const fm = prompt('Baixa manual. Forma de pagamento (ex.: PIX, dinheiro, transferência):', 'PIX'); if (!fm) return; d.forma = fm + ' (manual)'; }
@@ -343,7 +345,7 @@ function ligarAcoesFatura(el, depois) {
   }));
 }
 function editarCliente(c, depois) {
-  const f = modal(`<div class="cab"><div><h3>${c ? 'Editar cliente' : 'Novo cliente avulso'}</h3><p>${c ? esc(c.matricula) : 'Recebe a matrícula e uma senha de primeiro acesso quando você liberar'}</p></div><button class="x">✕</button></div><div class="corpo"><div id="m"></div><div class="campos">
+  const f = modal(`<div class="cab"><div><h3>${c ? 'Editar cliente' : 'Novo cliente avulso'}</h3><p>${c ? esc(c.matricula) : 'Recebe a matrícula e uma senha de primeiro acesso quando você liberar'}</p></div><button class="x" aria-label="Fechar">${I('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div><div class="corpo"><div id="m"></div><div class="campos">
     <div class="t"><label class="l">Nome da empresa</label><input class="inp" id="nome" value="${esc(c?.nome)}"></div><div class="t"><label class="l">Razão social</label><input class="inp" id="razao" value="${esc(c?.razao)}"></div>
     <div><label class="l">CNPJ / CPF</label><input class="inp" id="doc" value="${esc(c?.doc)}"></div><div><label class="l">Responsável</label><input class="inp" id="responsavel" value="${esc(c?.responsavel)}"></div>
     <div><label class="l">E-mail</label><input class="inp" id="email" type="email" value="${esc(c?.email)}"></div><div><label class="l">WhatsApp</label><input class="inp" id="telefone" value="${esc(c?.telefone)}"></div>
@@ -359,7 +361,7 @@ function editarCliente(c, depois) {
 }
 function novaFatura(m, depois) {
   const mes = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7);
-  const f = modal(`<div class="cab"><div><h3>Nova fatura</h3><p>${esc(m)}</p></div><button class="x">✕</button></div><div class="corpo"><div class="campos">
+  const f = modal(`<div class="cab"><div><h3>Nova fatura</h3><p>${esc(m)}</p></div><button class="x" aria-label="Fechar">${I('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div><div class="corpo"><div class="campos">
     <div class="t"><label class="l">Tipo</label><select class="inp" id="tipo"><option value="M">Mensalidade (uma por mês)</option><option value="A">Cobrança avulsa (implantação, licenças, ajuste…)</option></select></div>
     <div id="cc"><label class="l">Referência (mês)</label><input class="inp" type="month" id="comp" value="${mes}"></div><div><label class="l">Vencimento</label><input class="inp" type="date" id="venc"></div>
     <div><label class="l">Valor (R$)</label><input class="inp" id="valor" inputmode="decimal" placeholder="em branco = mensalidade"></div><div class="t"><label class="l">Descrição</label><input class="inp" id="desc" placeholder="Opcional"></div>
@@ -394,7 +396,7 @@ async function pgAcessos() {
 
 /* ---------- faturas e boletos ---------- */
 async function pgFaturas() {
-  const r = await api('faturas', { mes: S.fMes || '', situacao: S.fSit === 'TODAS' ? '' : S.fSit, origem: S.org === 'TODOS' ? '' : S.org }); if (S.fSit === 'ABERTA') r.itens.sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const r = await api('faturas', { mes: S.fMes || '', situacao: S.fSit === 'TODAS' ? '' : S.fSit, origem: S.org === 'TODOS' ? '' : S.org }); S.fatCache = r.itens; if (S.fSit === 'ABERTA') r.itens.sort((a, b) => a.vencimento.localeCompare(b.vencimento));
   $('#pg').innerHTML = `<div class="topo"><div><h1>Faturas e boletos</h1><p>Crie, gere e cancele boletos no Asaas, dê baixa manual e cobre na hora.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt sec" id="conf">Conferir pagamentos no Asaas</button><button class="bt" id="gm">Gerar mensalidades do mês</button></div></div>
     <div class="abas">${['TODOS', 'NEXUMCELL', 'NEXUM_RH', 'DATACON', 'AVULSO'].map((o) => `<button class="${S.org === o ? 'on' : ''}" data-o="${o}">${o === 'TODOS' ? 'Todas' : ORG[o][0]}</button>`).join('')}</div>
     <div class="filtros">${[['ABERTA', 'Em aberto'], ['PAGA', 'Pagas'], ['CANCELADA', 'Excluídas'], ['TODAS', 'Todas']].map(([k, n]) => `<button class="bt ${S.fSit === k ? '' : 'sec'} peq" data-s="${k}">${n}</button>`).join('')}<input type="month" class="inp" id="fm" value="${S.fMes || ''}" style="width:170px"><span class="s">${r.itens.length} fatura(s) · ${brl(r.itens.reduce((s, x) => s + (x.situacao === 'PAGA' ? x.valorPago ?? x.valor : x.valor), 0))}</span></div>
@@ -405,6 +407,57 @@ async function pgFaturas() {
   $('#conf').onclick = (e) => acao(e.currentTarget, () => api('conferir'), (x) => `${x.conferidas} conferida(s), ${x.pagas} paga(s).`).then(pgFaturas);
   $('#gm').onclick = (e) => { const c = prompt('Gerar as mensalidades de qual mês? (AAAA-MM)', S.mes); if (c) acao(e.currentTarget, () => api('gerarMes', { competencia: c }), (x) => `${x.criadas} mensalidade(s) criada(s) · ${x.ja} já existiam.`).then(pgFaturas); };
   ligarAcoesFatura($('#pg'), pgFaturas);
+}
+
+/* ---------- notas fiscais ---------- */
+const NF_ST = { AUTORIZADA: ['Emitida', 'ok'], EMISSAO: ['Em emissão', 'warn'], ERRO: ['Erro na emissão', 'bad'], CANCELADA: ['Cancelada', ''], SEM: ['Sem nota', 'mut'] };
+const nfPill = (n) => pill(NF_ST, n?.situacao || 'SEM');
+function baixarPdfB64(b64, nome) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+async function abrirNota(x, depois) {
+  const tit = x.competencia ? 'Mensalidade ' + nomeComp(x.competencia) : x.descricao || 'Fatura';
+  const f = modal(`<div class="cab"><div><h3>Nota fiscal</h3><p>${esc(x.clienteNome || x.matricula || '')} · ${esc(tit)} · paga em ${dataBr(x.pagoData)}</p></div><button class="x" aria-label="Fechar">${I('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div><div class="corpo" id="nfc"><div class="vazio">Carregando…</div></div>`);
+  const desenhar = async () => {
+    const { nota: n } = await api('nota', { id: x.id }); x.nota = n;
+    const s = n?.situacao, el = $('#nfc', f);
+    const resumo = !n ? '<div class="msg info">Esta parcela ainda não tem nota fiscal. Se você emitiu a nota na prefeitura, anexe abaixo e o cliente passa a ver no app.</div>'
+      : `<div class="nf-res"><div>${nfPill(n)}</div><div class="campos" style="margin-top:10px"><div><label class="l">Número</label><b>${esc(n.numero || '—')}</b></div><div><label class="l">Emitida em</label><b>${n.emitidaEm ? new Date(n.emitidaEm).toLocaleDateString('pt-BR') : '—'}</b></div>
+         <div><label class="l">Origem</label><b>${n.manual ? 'Anexada por ' + esc(n.por || 'você') : 'Asaas (automática)'}</b></div><div><label class="l">Cliente avisado</label><b>${n.avisado ? 'Sim, por e-mail' : 'Ainda não'}</b></div></div>
+         ${n.erro ? `<div class="msg" style="margin-top:10px">${esc(n.erro)}</div>` : ''}</div>`;
+    const podeAnexar = !n || n.manual || s === 'ERRO' || s === 'CANCELADA';
+    el.innerHTML = `${resumo}
+      <div class="nf-acs">${s === 'AUTORIZADA' ? `<button class="bt" id="nfb">${I('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>')} Ver a nota</button><button class="bt sec" id="nfa">Avisar o cliente por e-mail</button>` : ''}${n?.asaasId && s !== 'AUTORIZADA' ? '<button class="bt sec" id="nfq">Conferir no Asaas</button>' : ''}${n?.manual ? '<button class="bt bad" id="nfr">Remover a nota anexada</button>' : ''}</div>
+      ${podeAnexar ? `<h3 style="font-size:15px;margin:18px 0 8px">${n?.manual ? 'Trocar a nota anexada' : 'Anexar a nota emitida na prefeitura'}</h3>
+      <div class="campos"><div><label class="l">Número da nota</label><input class="inp" id="nfn" maxlength="40" value="${esc(n?.manual ? n.numero : '')}"></div><div><label class="l">Data de emissão</label><input class="inp" id="nfd" type="date" value="${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)}"></div>
+        <div class="t"><label class="l">PDF da nota (até 700 KB)</label><input class="inp" id="nff" type="file" accept="application/pdf"></div>
+        <div class="t"><label class="l">Ou o link da nota na prefeitura (https://…)</label><input class="inp" id="nfl" placeholder="https://" value="${esc(n?.manual ? n.pdfUrl || '' : '')}"></div>
+        <div class="t"><label><input type="checkbox" id="nfv" checked> Avisar o cliente por e-mail que a nota está disponível</label></div></div>
+      <button class="bt" id="nfs" style="margin-top:12px">Salvar a nota</button>` : ''}`;
+    if ($('#nfb', f)) $('#nfb', f).onclick = (e) => acao(e.currentTarget, async () => { const r = await api('nota', { id: x.id, acao: 'baixar' }); if (r.base64) baixarPdfB64(r.base64, r.nome); else if (r.url) window.open(r.url, '_blank', 'noopener'); else throw new Error('A nota ainda não tem arquivo.'); });
+    if ($('#nfa', f)) $('#nfa', f).onclick = (e) => { if (confirm('Mandar agora um e-mail ao cliente avisando que a nota fiscal está disponível?')) acao(e.currentTarget, () => api('nota', { id: x.id, acao: 'avisar' }), 'E-mail enviado ao cliente.').then(desenhar); };
+    if ($('#nfq', f)) $('#nfq', f).onclick = (e) => acao(e.currentTarget, () => api('nota', { id: x.id, acao: 'conferir' }), 'Nota conferida no Asaas.').then(desenhar);
+    if ($('#nfr', f)) $('#nfr', f).onclick = (e) => { if (confirm('Remover a nota anexada? O cliente deixa de ver a nota desta parcela.')) acao(e.currentTarget, () => api('nota', { id: x.id, acao: 'remover' }), 'Nota removida.').then(() => { desenhar(); depois && depois(); }); };
+    if ($('#nfs', f)) $('#nfs', f).onclick = (e) => acao(e.currentTarget, async () => {
+      const arq = $('#nff', f).files[0]; let pdf = '';
+      if (arq) { if (arq.size > 700 * 1024) throw new Error('O PDF passa de 700 KB. Use o link da prefeitura.'); pdf = await new Promise((ok, err) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = err; r.readAsDataURL(arq); }); }
+      return api('nota', { id: x.id, acao: 'anexar', numero: $('#nfn', f).value, data: $('#nfd', f).value, link: $('#nfl', f).value.trim(), pdf, avisar: $('#nfv', f).checked });
+    }, 'Nota fiscal salva. O cliente já vê no app.').then((r) => { if (r) { desenhar(); depois && depois(); } });
+  };
+  desenhar().catch((e) => { $('#nfc', f).innerHTML = `<div class="msg">${esc(e.message)}</div>`; });
+}
+async function pgNotas() {
+  const r = await api('notas', { mes: S.nMes || '', origem: S.org === 'TODOS' ? '' : S.org, situacao: S.nSit || '' }), c = r.contagem || {}, tot = Object.values(c).reduce((a, b) => a + b, 0);
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Notas fiscais</h1><p>A nota de cada parcela paga aparece para o cliente no app. As emitidas pelo Asaas entram sozinhas; as da prefeitura você anexa aqui.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt sec" id="ncsv">Exportar CSV</button></div></div>
+    ${r.asaasNota ? '' : '<div class="msg info" style="margin-bottom:14px">A emissão automática pelo Asaas está desligada (Integrações e configurações). Ligar pode ter custo por nota no Asaas; enquanto isso, anexe as notas emitidas na prefeitura.</div>'}
+    <div class="grade g4">${[['AUTORIZADA', 'Emitidas', 'ok-t'], ['EMISSAO', 'Em emissão', 'warn-t'], ['ERRO', 'Com erro', 'bad-t'], ['SEM', 'Sem nota', '']].map(([k, n, cl]) => `<button class="card kpi nf-k ${S.nSit === k ? 'on' : ''}" data-ns="${k}"><small>${n}</small><b class="${cl}">${c[k] || 0}</b><span>${tot ? Math.round(((c[k] || 0) / tot) * 100) : 0}% das parcelas pagas</span></button>`).join('')}</div>
+    <div class="abas" style="margin-top:14px">${['TODOS', 'NEXUMCELL', 'NEXUM_RH', 'DATACON', 'AVULSO'].map((o) => `<button class="${S.org === o ? 'on' : ''}" data-o="${o}">${o === 'TODOS' ? 'Todas' : ORG[o][0]}</button>`).join('')}</div>
+    <div class="filtros"><span class="s">Mês do pagamento</span><input type="month" class="inp" id="nm" value="${S.nMes || ''}" style="width:170px">${S.nSit ? `<button class="bt sec peq" id="nlimpa">Mostrar todas</button>` : ''}<span class="s">${r.itens.length} parcela(s)</span></div>
+    <div class="card tw" style="padding:6px">${r.itens.length ? `<table><thead><tr><th>Cliente</th><th>Empresa</th><th>Referência</th><th>Paga em</th><th class="n">Valor</th><th>Nota</th><th class="n"></th></tr></thead><tbody>${r.itens.map((x, i) => `<tr><td><b>${esc(x.clienteNome)}</b><div class="s">${esc(x.matricula)}</div></td><td>${orgTag(x.origem)}</td><td>${esc(x.competencia ? nomeComp(x.competencia) : x.descricao)}<div class="s">recibo ${esc(x.recibo)}</div></td><td>${dataBr(x.pagoData)}</td><td class="n"><b>${brl(x.valorPago)}</b></td><td>${nfPill(x.nota)}${x.nota?.numero ? `<div class="s">nº ${esc(x.nota.numero)}</div>` : ''}</td><td class="n"><button class="bt sec peq" data-ni="${i}">${x.nota?.situacao === 'AUTORIZADA' ? 'Abrir' : 'Anexar'}</button></td></tr>`).join('')}</tbody></table>` : '<div class="vazio">Nenhuma parcela paga neste filtro.</div>'}</div>`;
+  $$('[data-ns]').forEach((b) => (b.onclick = () => { S.nSit = S.nSit === b.dataset.ns ? '' : b.dataset.ns; pgNotas(); }));
+  $$('[data-o]').forEach((b) => (b.onclick = () => { S.org = b.dataset.o; pgNotas(); }));
+  $('#nm').onchange = (e) => { S.nMes = e.target.value; pgNotas(); };
+  if ($('#nlimpa')) $('#nlimpa').onclick = () => { S.nSit = ''; pgNotas(); };
+  $$('[data-ni]').forEach((b) => (b.onclick = () => abrirNota(r.itens[+b.dataset.ni], pgNotas)));
+  $('#ncsv').onclick = () => baixarCsv(`notas-fiscais${S.nMes ? '-' + S.nMes : ''}.csv`, [['Cliente', 'Matrícula', 'Empresa', 'Referência', 'Paga em', 'Valor pago', 'Recibo', 'Situação da nota', 'Número da nota'], ...r.itens.map((x) => [x.clienteNome, x.matricula, (ORG[x.origem] || ORG.AVULSO)[0], x.competencia ? nomeComp(x.competencia) : x.descricao, dataBr(x.pagoData), num(x.valorPago), x.recibo, NF_ST[x.nota?.situacao || 'SEM'][0], x.nota?.numero || ''])]);
 }
 
 /* ---------- cobrança automática ---------- */

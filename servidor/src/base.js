@@ -16,6 +16,7 @@ export const C = {
   notif: () => db.collection('pay_notificacoes'),
   disparos: () => db.collection('pay_disparos'),
   log: () => db.collection('pay_log'),
+  notas: () => db.collection('pay_notas'),           // id = fatura → PDF da nota anexada pelo Dono
   config: () => db.collection('pay_config').doc('geral'),
   contador: (k) => db.collection('pay_config').doc('contador_' + k),
   estado: () => db.collection('pay_config').doc('estado'),
@@ -182,7 +183,7 @@ export const CONFIG_PADRAO = {
     pago: 'Pagamento confirmado! Recebemos {valor} da mensalidade do {sistema} de {competencia}. O recibo foi enviado para o seu e-mail. Obrigado!',
     acesso: 'Olá, {nome}! Seu acesso ao Nexum Pay foi liberado. Matrícula: {matricula} · senha de primeiro acesso: {senha} (vale até {validade}; no primeiro acesso você cria a sua). Entre em {link}',
   },
-  nfse: { ligada: false, descricao: 'Licença de uso de software (SaaS) — mensalidade', codigoServico: '', nomeServico: '', iss: 0 },
+  nfse: { avisarCliente: true, ligada: false, descricao: 'Licença de uso de software (SaaS) — mensalidade', codigoServico: '', nomeServico: '', iss: 0 },
   suporte: { robo: true, ia: true, prazoHoras: 24, saudacao: 'Olá, {nome}! Sou a assistente do Nexum Pay. Escolha uma opção abaixo ou escreva a sua dúvida.', encerrar: 'Atendimento encerrado. Obrigado por falar com o Nexum Pay!' },
   origens: { NEXUMCELL: { cobrar: false }, NEXUM_RH: { cobrar: true, ligada: true }, DATACON: { cobrar: false } },
   ia: { modelo: 'llama-3.3-70b-versatile' },
