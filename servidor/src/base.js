@@ -80,6 +80,41 @@ export async function hashSenha(senha, sal) {
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(sal), iterations: 100000 }, k, 256);
   return { sal, hash: hex(bits) };
 }
+// ---------- senha de primeiro acesso (provisória) ----------
+// Aleatória para cada empresa e para cada liberação. Não fica gravada em lugar nenhum: o banco guarda só o hash
+// (PBKDF2) e o número da emissão; o servidor recalcula a senha a partir de um segredo dele (HMAC da matrícula + emissão)
+// quando precisa reenviar o mesmo e-mail ou mostrar ao administrador da empresa no NEXUM RH. Vale por 7 dias e só até
+// a pessoa criar a própria senha. Liberar de novo (ou "Gerar nova senha") faz uma emissão nova e a anterior deixa de valer.
+export const PROVISORIA_DIAS = 7;
+const ALFA_SENHA = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+let _kProv = null;
+async function chaveProvisoria() {
+  if (_kProv) return _kProv;
+  const s = await sha256('nexum-pay|senha-provisoria|' + (env('SESSAO_SEGREDO') || _interno.conta().private_key));
+  _kProv = await crypto.subtle.importKey('raw', new TextEncoder().encode(s), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return _kProv;
+}
+export async function calcularProvisoria(m, n) {
+  const b = new Uint8Array(await crypto.subtle.sign('HMAC', await chaveProvisoria(), new TextEncoder().encode(`${m}|${n}`)));
+  const c = [...b.slice(0, 8)].map((x) => ALFA_SENHA[x % ALFA_SENHA.length]).join('');
+  return c.slice(0, 4) + '-' + c.slice(4);
+}
+/** Faz uma emissão nova da senha de primeiro acesso: grava só o hash. Devolve a senha (para o e-mail) e os campos gravados. */
+export async function emitirProvisoria(m, c = {}) {
+  const n = (Number(c.provisoriaN) || 0) + 1, senha = await calcularProvisoria(m, n), s = await hashSenha(senha);
+  const campos = { senhaHash: s.hash, senhaSal: s.sal, senhaTrocada: false, provisoriaN: n, provisoriaEm: agora(), provisoriaExpira: agora() + PROVISORIA_DIAS * 864e5, versaoSessao: (c.versaoSessao || 0) + 1, falhas: 0, bloqueadoAte: 0 };
+  await C.clientes().doc(m).set(campos, { merge: true });
+  return { senha, ...campos };
+}
+/** Senha de primeiro acesso que ainda vale (ou '' se a pessoa já criou a dela, se venceu ou se não foi emitida). */
+export async function provisoriaAtual(m, c) {
+  if (!c || c.senhaTrocada || !c.provisoriaN || !(c.provisoriaExpira > agora())) return '';
+  const senha = await calcularProvisoria(m, c.provisoriaN), { hash } = await hashSenha(senha, c.senhaSal);
+  return igual(hash, c.senhaHash) ? senha : '';
+}
+/** Senha impossível de adivinhar para contas novas que ainda não foram liberadas (ninguém sabe, nem o servidor). */
+export async function hashSenhaTrancada() { return hashSenha(hex(crypto.getRandomValues(new Uint8Array(24)))); }
+
 export function igual(a, b) { a = String(a); b = String(b); let d = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return d === 0; }
 export async function sha256(t) { return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t)))); }
 
@@ -145,7 +180,7 @@ export const CONFIG_PADRAO = {
     vence_hoje: 'Olá, {nome}! Sua mensalidade do {sistema} ({valor}) vence HOJE. Pague agora pelo Nexum Pay: {link}',
     atraso: 'Olá, {nome}. Não identificamos o pagamento da mensalidade do {sistema} que venceu em {vencimento} ({valor}). Regularize pelo Nexum Pay para evitar o bloqueio: {link}',
     pago: 'Pagamento confirmado! Recebemos {valor} da mensalidade do {sistema} de {competencia}. O recibo foi enviado para o seu e-mail. Obrigado!',
-    acesso: 'Olá, {nome}! Seu acesso ao Nexum Pay foi liberado. Matrícula: {matricula} · senha inicial: 123456 (troque no primeiro acesso). Entre em {link}',
+    acesso: 'Olá, {nome}! Seu acesso ao Nexum Pay foi liberado. Matrícula: {matricula} · senha de primeiro acesso: {senha} (vale até {validade}; no primeiro acesso você cria a sua). Entre em {link}',
   },
   nfse: { ligada: false, descricao: 'Licença de uso de software (SaaS) — mensalidade', codigoServico: '', nomeServico: '', iss: 0 },
   suporte: { robo: true, ia: true, prazoHoras: 24, saudacao: 'Olá, {nome}! Sou a assistente do Nexum Pay. Escolha uma opção abaixo ou escreva a sua dúvida.', encerrar: 'Atendimento encerrado. Obrigado por falar com o Nexum Pay!' },
@@ -153,13 +188,16 @@ export const CONFIG_PADRAO = {
   ia: { modelo: 'llama-3.3-70b-versatile' },
   manutencao: { NEXUM_PAY: { ativo: false, mensagem: '', previsao: '' }, NEXUM_RH: { ativo: false, mensagem: '', previsao: '' }, DATACON: { ativo: false, mensagem: '', previsao: '' } },
   equipe: [],
+  // liberação automática: quem tem vínculo confirmado no cadastro do próprio sistema (empresa ativa, CNPJ/CPF válido e
+  // o e-mail do cadastro dela) é liberado na hora e recebe o acesso por e-mail; quem não tem fica aguardando a sua liberação
+  liberacaoAuto: { ligada: true },
 };
 let _cfg = null;
 export async function config(forcar = false) {
   if (!forcar && _cfg && Date.now() - _cfg.em < 60e3) return _cfg.d;
   const d = (await C.config().get()).data() || {};
   const m = (a, b) => ({ ...a, ...(b || {}) });
-  const cfg = { ...CONFIG_PADRAO, ...d, empresa: m(CONFIG_PADRAO.empresa, d.empresa), cobranca: m(CONFIG_PADRAO.cobranca, d.cobranca), regua: m(CONFIG_PADRAO.regua, d.regua), textos: m(CONFIG_PADRAO.textos, d.textos), nfse: m(CONFIG_PADRAO.nfse, d.nfse), suporte: m(CONFIG_PADRAO.suporte, d.suporte), ia: m(CONFIG_PADRAO.ia, d.ia),
+  const cfg = { ...CONFIG_PADRAO, ...d, empresa: m(CONFIG_PADRAO.empresa, d.empresa), cobranca: m(CONFIG_PADRAO.cobranca, d.cobranca), regua: m(CONFIG_PADRAO.regua, d.regua), textos: m(CONFIG_PADRAO.textos, d.textos), nfse: m(CONFIG_PADRAO.nfse, d.nfse), suporte: m(CONFIG_PADRAO.suporte, d.suporte), ia: m(CONFIG_PADRAO.ia, d.ia), liberacaoAuto: m(CONFIG_PADRAO.liberacaoAuto, d.liberacaoAuto),
     origens: Object.fromEntries(Object.keys(CONFIG_PADRAO.origens).map((k) => [k, m(CONFIG_PADRAO.origens[k], d.origens?.[k])])),
     manutencao: Object.fromEntries(Object.keys(CONFIG_PADRAO.manutencao).map((k) => [k, m(CONFIG_PADRAO.manutencao[k], d.manutencao?.[k])])) };
   _cfg = { em: Date.now(), d: cfg };

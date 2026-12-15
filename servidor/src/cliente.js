@@ -5,6 +5,7 @@ import { reciboPdf } from './pdf.js';
 import { enviarEmail, htmlEmail } from './mensagens.js';
 import { chamadoAtual, mensagemCliente, MENU } from './suporte.js';
 import { ROTAS_PAGAMENTO } from './pagamentos.js';
+import { reenviarAcesso } from './acessos.js';
 
 const publico = (m, c) => ({ matricula: m, nome: c.nome, razao: c.razao, doc: c.doc, email: c.email, telefone: c.telefone, responsavel: c.responsavel, origem: c.origem, sistema: ORIGENS[c.origem]?.nome || 'NEXUM', plano: c.plano, valorMensal: c.valorMensal, diaVencimento: c.diaVencimento, situacaoAcesso: c.situacaoAcesso, senhaTrocada: !!c.senhaTrocada, liberadoEm: c.liberadoEm || null });
 const faturaPub = (id, f) => ({ id, competencia: f.competencia, descricao: f.descricao, tipo: f.tipo, origem: f.origem, valor: f.valor, vencimento: f.vencimento, situacao: f.situacao, pagoData: f.pagoData || null, valorPago: f.valorPago ?? null, forma: f.forma || '', recibo: f.recibo || '',
@@ -35,6 +36,13 @@ export const ROTAS_CLIENTE = {
       await ref.set({ falhas: falhas >= MAX_FALHAS ? 0 : falhas, ...(falhas >= MAX_FALHAS ? { bloqueadoAte: agora() + 15 * 60e3 } : {}) }, { merge: true });
       throw erro(falhas >= MAX_FALHAS ? 'Muitas tentativas. Aguarde 15 minutos ou use "Esqueci a senha".' : `Matrícula/CPF ou senha incorretos. ${MAX_FALHAS - falhas} tentativa(s) restante(s).`, 401);
     }
+    if (!c.senhaTrocada && !c.provisoriaN && senha === SENHA_INICIAL) {
+      // A senha pública 123456 não vale mais: quem está liberado recebe uma senha de primeiro acesso nova no e-mail e no RH.
+      if (c.situacaoAcesso !== 'LIBERADO') throw erro('O seu acesso ainda está aguardando liberação. Assim que for liberado, a senha de primeiro acesso chega no seu e-mail.', 403, 'aguardando');
+      await reenviarAcesso(m, c, ['email'], 'Sistema (senha 123456 desativada)');
+      throw erro('A senha 123456 não vale mais. Mandamos uma senha de primeiro acesso nova para o e-mail cadastrado.', 401, 'senhaNovaEnviada');
+    }
+    if (!c.senhaTrocada && c.provisoriaN && !(c.provisoriaExpira > agora())) throw erro('A sua senha de primeiro acesso venceu. Use "Esqueci a senha" para criar uma nova.', 401, 'provisoriaVencida');
     await ref.set({ falhas: 0, bloqueadoAte: 0, ultimoAcesso: agora() }, { merge: true });
     const token = await assinarSessao({ tipo: 'cliente', m, v: c.versaoSessao || 0 }, d.lembrar ? 24 * 30 : 12);
     return { token, cliente: publico(m, c), precisaTrocar: !c.senhaTrocada, liberado: c.situacaoAcesso === 'LIBERADO' };
@@ -43,7 +51,7 @@ export const ROTAS_CLIENTE = {
   async trocarSenha(d, req) {
     const c = await exigirCliente(req, { soLiberado: false }), nova = String(d.nova || '');
     if (!/^\S{6,32}$/.test(nova)) throw erro('A nova senha precisa ter de 6 a 32 caracteres, sem espaços.');
-    if (nova === SENHA_INICIAL || /^(\d)\1+$/.test(nova) || nova === '123456789') throw erro('Escolha uma senha diferente da inicial e difícil de adivinhar.');
+    if (nova === SENHA_INICIAL || nova === String(d.atual || '') || /^(\d)\1+$/.test(nova) || nova === '123456789') throw erro('Escolha uma senha diferente da de primeiro acesso e difícil de adivinhar.');
     const atual = await hashSenha(String(d.atual || ''), c.senhaSal);
     if (!igual(atual.hash, c.senhaHash)) throw erro('A senha atual não confere.');
     const s = await hashSenha(nova), v = (c.versaoSessao || 0) + 1;

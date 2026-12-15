@@ -3,7 +3,8 @@
 //   POST /api/dono/<rota>      Portal do Dono (login do Firebase NEXUM, e-mail autorizado)
 //   POST /webhook/asaas        aviso de pagamento do Asaas (cabeçalho asaas-access-token)
 //   Cron Trigger "0 * * * *"   de hora em hora: confere o Asaas, sincroniza os clientes e, no horário configurado, gera as mensalidades e roda a cobrança automática.
-import { C, db, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
+import { acessoParaRh } from './acessos.js';
+import { C, db, auth, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
 import { ROTAS_CLIENTE } from './cliente.js';
 import { ROTAS_DONO } from './dono.js';
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
@@ -75,6 +76,8 @@ export default {
         if (m[1] === 'eu') { const pub = db.collection('plataforma').doc('publico'), atual = (await pub.get()).data() || {}; if (atual.payUrl !== url.origin) await pub.set({ payUrl: url.origin }, { merge: true }); }
         return json(await fn(d, request, eu));
       }
+      // NEXUM RH: o administrador da empresa vê a matrícula e a senha de primeiro acesso (login do NEXUM RH)
+      if (p === '/api/rh/acessoPay') return json(await acessoParaRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth));
       if (p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
       if ((m = /^\/api\/(\w+)$/.exec(p)) && (await config()).manutencao.NEXUM_PAY.ativo) { const mt = (await config()).manutencao.NEXUM_PAY; throw erro(mt.mensagem || 'O Nexum Pay está em manutenção. Volte em instantes.', 503, 'manutencao'); }
       if ((m = /^\/api\/(\w+)$/.exec(p))) { const fn = ROTAS_CLIENTE[m[1]]; if (!fn) throw erro('Rota não existe.', 404); return json(await fn(d, request)); }

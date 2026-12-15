@@ -1,6 +1,7 @@
 // Integração com os sistemas NEXUM: NexumCell e DATACON (pelos servidores deles, com assinatura HMAC)
 // e NEXUM RH (mesmo Firebase do Nexum Pay, direto no banco).
-import { db, env, erro, C, config, agora, hoje, addDias, texto, soD, r2, novaMatricula, hashSenha, SENHA_INICIAL, notificarDono, registrar, ORIGENS } from './base.js';
+import { liberarAutomaticos } from './acessos.js';
+import { db, env, erro, C, config, agora, hoje, addDias, texto, soD, r2, novaMatricula, hashSenhaTrancada, notificarDono, registrar, ORIGENS } from './base.js';
 
 // endereços dos servidores: Portal do Dono → Configurações → Integrações (ou variáveis NEXUMCELL_URL / DATACON_URL)
 const URL_PADRAO = {};
@@ -78,8 +79,9 @@ export async function avisarAtraso(cli, dias, total, qtd) {
   return chamarOrigem(cli.origem, { acao: 'atraso', id: cli.origemId, dias, total: r2(total), qtd });
 }
 
-/** Sincroniza os clientes dos sistemas: cria a conta (matrícula + senha 123456, aguardando liberação) de quem é novo. */
-export async function sincronizar(origens = ['NEXUMCELL', 'NEXUM_RH', 'DATACON'], por = 'Rotina automática') {
+/** Sincroniza os clientes dos sistemas: cria a conta (matrícula, aguardando liberação) de quem é novo e, com a liberação
+ *  automática ligada, libera na hora quem tem vínculo confirmado no cadastro do sistema. */
+export async function sincronizar(origens = ['NEXUMCELL', 'NEXUM_RH', 'DATACON'], por = 'Rotina automática', { semAuto = false } = {}) {
   const cfg = await config(), res = {};
   for (const o of origens) {
     if (cfg.origens[o]?.ligada === false) { res[o] = { pulado: true }; continue; }
@@ -98,7 +100,7 @@ export async function sincronizar(origens = ['NEXUMCELL', 'NEXUM_RH', 'DATACON']
           if (!it.matricula) vinculos.push({ id: it.id, matricula: ix.matricula });
           continue;
         }
-        const m = await novaMatricula(), s = await hashSenha(SENHA_INICIAL);
+        const m = await novaMatricula(), s = await hashSenhaTrancada(); // sem senha conhecida até a liberação (aí vai a senha de primeiro acesso)
         await C.clientes().doc(m).set({ ...base, matricula: m, valorMensal: r2(it.valor), diaVencimento: Math.min(28, Math.max(1, Number(it.diaVencimento) || cfg.cobranca.diaPadrao)), senhaHash: s.hash, senhaSal: s.sal, senhaTrocada: false,
           situacaoAcesso: 'PENDENTE', cobrar: true, criadoEm: agora(), criadoPor: por, versaoSessao: 0 });
         await idx.set({ matricula: m, origem: o, origemId: String(it.id) });
@@ -110,6 +112,7 @@ export async function sincronizar(origens = ['NEXUMCELL', 'NEXUM_RH', 'DATACON']
       res[o] = { total: itens.length, novos, atualizados };
     } catch (e) { res[o] = { erro: e.message }; }
   }
+  if (!semAuto) res.liberacaoAuto = await liberarAutomaticos(por).catch((e) => ({ erro: e.message }));
   await C.estado().set({ sincronizadoEm: agora(), sincronizacao: res }, { merge: true });
   if (por !== 'Rotina automática') await registrar('Sincronização de clientes', JSON.stringify(res), por);
   return res;

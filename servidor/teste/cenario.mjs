@@ -7,33 +7,37 @@ async function api(rota, d = {}, tok) { const r = await fetch(B + rota, { method
 const dono = (r, d) => api('/api/dono/' + r, d, DONO);
 
 await dono('config', { salvar: { origens: { NEXUMCELL: { url: 'https://cell.test/api/nexum-pay' }, DATACON: { url: 'https://datacon.test/nexumPay' } }, empresa: { razao: 'NEXUM Tecnologia Ltda', cnpj: '12345678000199', endereco: 'Av. Brasil, 100 · Centro', email: 'contato@nexum.test' } } });
+// a liberação automática começa ligada; aqui ela é desligada para testar a liberação à mão (e ligada mais abaixo)
+await dono('liberacaoAuto', { ligada: false });
+async function senhaDoEmail(para) { const l = (await (await fetch(B + '/__log')).json()).filter((x) => x[0] === 'brevo' && /acesso ao Nexum Pay/.test(x[1]) && x[3].includes(para)); const h = l.at(-1)?.[4] || ''; const m = h.match(/primeiro acesso<\/div><div[^>]*>([^<]+)</); return m ? m[1] : ''; }
 const s = await dono('sincronizar'); ok(s.NEXUMCELL?.novos === 2 && s.DATACON?.novos === 1 && s.NEXUM_RH?.novos === 2, 'sincronizou 5 clientes ' + JSON.stringify(s));
 const s2 = await dono('sincronizar'); ok(s2.NEXUMCELL?.novos === 0, 'segunda sincronização não duplica');
 let cl = (await dono('clientes')).itens; ok(cl.length === 5 && cl.every((c) => /^M\d{7}$/.test(c.matricula) && c.situacaoAcesso === 'PENDENTE'), 'todos com matrícula e pendentes');
 const cel = cl.find((c) => c.nome === 'Foz Celulares'), rh = cl.find((c) => c.origem === 'NEXUM_RH' && c.nome.startsWith('Clínica'));
 ok(rh.valorMensal === 299, 'valor do NEXUM RH pelo plano: ' + rh.valorMensal);
 
-// cliente pendente: entra, mas só vê o suporte
-let e = await api('/api/entrar', { matricula: cel.matricula, senha: '123456' }); ok(e.precisaTrocar && !e.liberado, 'entra com 123456, precisa trocar, não liberado');
-try { await api('/api/pagar', { id: 'x' }, 'Bearer ' + e.token); ok(false, 'pendente não paga'); } catch (er) { ok(er.status === 403, 'pendente bloqueado nas faturas'); }
-let sp = await api('/api/suporte', {}, 'Bearer ' + e.token); ok(sp.chamado.protocolo && sp.menu.length === 7, 'suporte abre com protocolo ' + sp.chamado.protocolo);
-sp = await api('/api/suporte', { acao: 'enviar', opcao: 'acesso' }, 'Bearer ' + e.token); ok(/libera/.test(sp.chamado.msgs.at(-1).t), 'robô responde liberação');
-if (cel.doc) { const ed = await api('/api/entrar', { matricula: cel.doc, senha: '123456' }); ok(ed.cliente.matricula === cel.matricula, 'entra com o CPF/CNPJ ' + cel.doc); }
-else ok(false, 'cliente de teste sem CPF/CNPJ');
+// cliente pendente: não tem senha conhecida (nem 123456) até a liberação
+try { await api('/api/entrar', { matricula: cel.matricula, senha: '123456' }); ok(false, 'pendente entrou com 123456'); } catch (er) { ok(er.status === 401, 'pendente não entra com 123456'); }
 try { await api('/api/entrar', { matricula: '11122233344', senha: '123456' }); ok(false, 'CPF desconhecido entra'); } catch (er) { ok(er.status === 401, 'CPF desconhecido não entra'); }
 try { await api('/api/entrar', { matricula: cel.matricula, senha: '999999' }); } catch (er) { ok(er.status === 401 && /restante/.test(er.message), 'senha errada: ' + er.message); }
 
 // dono libera e passa a cobrança da NexumCell e do DATACON para o Nexum Pay
 const lib = await dono('acesso', { acao: 'liberar', matriculas: [cel.matricula, rh.matricula] }); ok(lib.itens.length === 2 && lib.itens[0].envio.email.ok, 'liberou 2 com e-mail');
+const SP = await senhaDoEmail(cel.email); ok(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/.test(SP) && SP !== '123456', 'e-mail traz senha de primeiro acesso aleatória: ' + SP);
+ok(!JSON.stringify((await dono('cliente', { matricula: cel.matricula })).cliente).includes(SP), 'senha não aparece na ficha do dono');
+const avRh = [...((await (await fetch(B + '/__banco?p=avisosPlataforma')).json()))]; ok(avRh.length === 1 && avRh[0].empresas[0] === 't_rh1' && avRh[0].soAdmin && !JSON.stringify(avRh[0]).includes(SP), 'aviso no NEXUM RH só para a empresa, sem senha');
+try { await api('/api/entrar', { matricula: cel.matricula, senha: '123456' }); ok(false, 'liberado entrou com 123456'); } catch (er) { ok(er.status === 401, '123456 não entra mais'); }
+const SPrh = await senhaDoEmail('rh@bemviver.test'); ok(SPrh && SPrh !== SP, 'cada empresa tem a sua senha');
 await dono('modoOrigem', { origem: 'NEXUMCELL', cobrar: true }); await dono('modoOrigem', { origem: 'DATACON', cobrar: true });
 const g = await dono('gerarMes', {}); ok(g.criadas === 5, 'gerou as mensalidades do mês: ' + JSON.stringify(g));
 const g2 = await dono('gerarMes', {}); ok(g2.criadas === 0 && g2.ja === 5, 'não duplica mensalidade');
 
 // cliente liberado: troca a senha, vê faturas, paga
-e = await api('/api/entrar', { matricula: cel.matricula, senha: '123456' }); let T = 'Bearer ' + e.token;
+const e2 = await api('/api/entrar', { matricula: cel.doc, senha: SP }); ok(e2.cliente.matricula === cel.matricula, 'entra com o CPF/CNPJ ' + cel.doc);
+let e = await api('/api/entrar', { matricula: cel.matricula, senha: SP }); let T = 'Bearer ' + e.token; ok(e.precisaTrocar && e.liberado, 'entra com a senha de primeiro acesso e precisa criar a sua');
 try { await api('/api/eu', {}, T).then((x) => ok(x.precisaTrocar && !x.faturas, 'eu: pede troca antes das faturas')); } catch (er) { ok(false, er.message); }
-try { await api('/api/trocarSenha', { atual: '123456', nova: '123456' }, T); ok(false, 'aceitou 123456'); } catch (er) { ok(true, 'recusa nova senha = 123456'); }
-const ts = await api('/api/trocarSenha', { atual: '123456', nova: 'NexumForte9' }, T); T = 'Bearer ' + ts.token;
+try { await api('/api/trocarSenha', { atual: SP, nova: SP }, T); ok(false, 'aceitou a mesma senha'); } catch (er) { ok(true, 'recusa nova senha = senha de primeiro acesso'); }
+const ts = await api('/api/trocarSenha', { atual: SP, nova: 'NexumForte9' }, T); T = 'Bearer ' + ts.token;
 try { await api('/api/eu', {}, 'Bearer ' + e.token); ok(false, 'token antigo vale'); } catch (er) { ok(er.status === 401, 'token antigo derrubado após troca de senha'); }
 let eu = await api('/api/eu', {}, T); ok(eu.faturas.length === 1 && eu.faturas[0].asaas?.linhaDigitavel, 'fatura com boleto e PIX: ' + eu.faturas[0].id);
 const car = await api('/api/carne', {}, T); ok(car.parcelas.length === 1 && car.parcelas[0].asaas.codigoBarras.length === 44, 'carnê com código de barras');
@@ -59,6 +63,7 @@ pg = await api('/api/debitoAutomatico', { modo: 'OFF' }, T); ok(pg.debitoAuto ==
 pg = await api('/api/cartaoRemover', {}, T); ok(pg.cartao === null, 'cartão removido');
 
 // IA e atendente
+let sp = await api('/api/suporte', {}, T); ok(sp.chamado.protocolo && sp.menu.length === 7, 'suporte abre com protocolo ' + sp.chamado.protocolo);
 sp = await api('/api/suporte', { acao: 'enviar', texto: 'quando vence minha fatura?' }, T); ok(/PIX/.test(sp.chamado.msgs.at(-1).t), 'IA respondeu');
 sp = await api('/api/suporte', { acao: 'enviar', opcao: 'humano' }, T); ok(sp.chamado.status === 'FILA', 'foi para a fila do atendente');
 const chs = (await dono('chamados')).itens; ok(chs.some((c) => c.status === 'FILA'), 'dono vê o atendimento na fila');
@@ -96,4 +101,47 @@ const n = await dono('notificacoes', {}); ok(n.itens.some((x) => x.tipo === 'PAG
 const integ = await dono('integracoes'); ok(integ.asaas.saldo === 1234.56 && integ.origens.NEXUMCELL.ok && integ.origens.DATACON.ok, 'integrações ok');
 try { await api('/api/dono/painel', {}, 'Bearer dono:outra@pessoa.test'); ok(false, 'outro e-mail entrou'); } catch (er) { ok(er.status === 403, 'e-mail não autorizado barrado'); }
 const nv = await dono('salvarCliente', { nome: 'Cliente Avulso', doc: '66777888000136', email: 'a@b.test', valorMensal: 120, diaVencimento: 12, liberar: true }); ok(/^M\d{7}$/.test(nv.matricula), 'cliente avulso cadastrado ' + nv.matricula);
+
+// Painel do Dono do NEXUM RH: status e liberação por empresa; RH vê a matrícula e a senha no sistema
+const rhTok = (email, uid) => 'Bearer dono:' + email + '|' + uid;
+const st1 = await dono('rhStatus', { tenantId: 't_rh1' }); ok(st1.matricula === rh.matricula && st1.situacaoAcesso === 'LIBERADO', 'status do NEXUM PAY da empresa no Painel do Dono');
+let ap = await api('/api/rh/acessoPay', {}, rhTok('adm@bemviver.test', 'rh1adm')); ok(ap.liberado && ap.matricula === rh.matricula && ap.senha === SPrh, 'administrador do RH vê matrícula e senha de primeiro acesso');
+try { await api('/api/rh/acessoPay', {}, rhTok('func@autopecas.test', 'rh2func')); ok(false, 'funcionário viu'); } catch (er) { ok(er.status === 403, 'quem não é administrador do RH não vê a senha'); }
+try { await api('/api/rh/acessoPay', {}, 'Bearer lixo'); ok(false, 'sem login viu'); } catch (er) { ok(er.status === 401, 'sem login não vê'); }
+const lr = await dono('liberarRh', { tenantId: 't_rh1' }); ok(lr.ok && lr.matricula === rh.matricula && lr.email, 'Painel do Dono libera de novo (nova senha) ' + JSON.stringify(lr));
+const SPrh2 = await senhaDoEmail('rh@bemviver.test'); ok(SPrh2 && SPrh2 !== SPrh, 'nova liberação gera senha nova');
+try { await api('/api/entrar', { matricula: rh.matricula, senha: SPrh }); ok(false, 'senha antiga ainda entra'); } catch (er) { ok(er.status === 401, 'senha antiga deixa de valer'); }
+ap = await api('/api/rh/acessoPay', {}, rhTok('adm@bemviver.test', 'rh1adm')); ok(ap.senha === SPrh2, 'RH vê a senha nova');
+const avs = await (await fetch(B + '/__banco?p=avisosPlataforma')).json(); ok(avs.filter((a) => a.nexumPayTid === 't_rh1' && a.ativo !== false).length === 1, 'só um aviso ativo por empresa');
+// senha de primeiro acesso vencida
+await fetch(B + '/__mexer?p=pay_clientes/' + rh.matricula, { method: 'POST', body: JSON.stringify({ provisoriaExpira: Date.now() - 1000 }) });
+try { await api('/api/entrar', { matricula: rh.matricula, senha: SPrh2 }); ok(false, 'vencida entrou'); } catch (er) { ok(er.status === 401 && /venceu/.test(er.message), 'senha de primeiro acesso vencida não entra'); }
+ap = await api('/api/rh/acessoPay', {}, rhTok('adm@bemviver.test', 'rh1adm')); ok(!ap.senha, 'RH não vê senha vencida');
+const ree = await dono('acesso', { acao: 'reenviar', matriculas: [rh.matricula] }); const SPrh3 = await senhaDoEmail('rh@bemviver.test'); ok(SPrh3 && SPrh3 !== SPrh2, 'reenviar com senha vencida gera outra');
+const ee = await api('/api/entrar', { matricula: rh.matricula, senha: SPrh3 }); ok(ee.precisaTrocar, 'entra com a senha reenviada');
+
+// liberação automática por vínculo
+const t2 = (await dono('clientes')).itens.find((c) => c.origem === 'NEXUM_RH' && c.nome.startsWith('Auto'));
+ok(t2.situacaoAcesso === 'PENDENTE', 'empresa 2 do RH ainda pendente com a automática desligada');
+await dono('liberacaoAuto', { ligada: true });
+const la = await dono('liberacaoAuto', { conferir: true }); ok(la.ligada && la.resultado, 'conferiu vínculos: ' + JSON.stringify(la.resultado));
+const t2b = await dono('cliente', { matricula: t2.matricula }); ok(t2b.cliente.situacaoAcesso === 'LIBERADO' && /NEXUM RH/.test(t2b.cliente.liberadoAuto?.vinculo || ''), 'liberada na hora pelo vínculo: ' + t2b.cliente.liberadoAuto?.vinculo);
+const SPa = await senhaDoEmail('contato@autopecas.test'); ok(SPa, 'e-mail com matrícula e senha enviado');
+ok((await senhaDoEmail('adm@autopecas.test')) === SPa, 'administrador do RH também recebe');
+ap = await api('/api/rh/acessoPay', {}, rhTok('adm@autopecas.test', 'rh2adm')); ok(ap.senha === SPa, 'RH da empresa 2 vê a senha no sistema');
+const logs = await (await fetch(B + '/__banco?p=pay_log')).json(); ok(logs.some((l) => /automaticamente/.test(l.acao || l.o || JSON.stringify(l))), 'registro de liberação automática');
+await dono('liberacaoAuto', { ligada: false }); const la2 = await dono('liberacaoAuto', { conferir: true }); ok(la2.ligada === false, 'desligada não libera');
+
+// indicadores (só leitura) e linha do tempo da ficha
+const ind = await dono('indicadores', {}); ok(ind.mrr > 0 && ind.serie.length === 12 && ind.origens.length >= 3 && ind.adocao.liberados >= 3 && typeof ind.taxaInadimplencia === 'number', 'indicadores: MRR ' + ind.mrr + ', inadimplência ' + ind.taxaInadimplencia + '%, pontualidade ' + ind.pontualidade + '%');
+ok(Object.keys(ind.formas).length >= 1, 'formas de pagamento dos últimos 90 dias: ' + JSON.stringify(ind.formas));
+const fh = await dono('cliente', { matricula: rh.matricula }); ok(fh.historico.some((h) => /Acesso liberado/.test(h.acao)), 'ficha com histórico de ações: ' + fh.historico.length);
+// conta antiga liberada que ainda usava 123456: a senha pública não entra e uma senha nova vai por e-mail
+{ const sal = 'salantigo'; const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('123456'), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(sal), iterations: 100000 }, k, 256);
+  const hh = [...new Uint8Array(bits)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  await fetch(B + '/__mexer?p=pay_clientes/' + rh.matricula, { method: 'POST', body: JSON.stringify({ senhaHash: hh, senhaSal: sal, senhaTrocada: false, provisoriaN: 0, provisoriaExpira: 0, falhas: 0, bloqueadoAte: 0 }) });
+  try { await api('/api/entrar', { matricula: rh.matricula, senha: '123456' }); ok(false, 'conta antiga entrou com 123456'); } catch (er) { ok(er.status === 401 && /não vale mais/.test(er.message), 'conta antiga não entra com 123456: ' + er.message); }
+  const nova = await senhaDoEmail('rh@bemviver.test'); const ent = await api('/api/entrar', { matricula: rh.matricula, senha: nova }); ok(ent.token && ent.precisaTrocar, 'senha nova do e-mail entra e pede para trocar');
+  try { await api('/api/entrar', { matricula: rh.matricula, senha: '123456' }); ok(false, '123456 entrou de novo'); } catch (er) { ok(er.status === 401 && !/não vale mais/.test(er.message), '123456 continua sem entrar e não manda outro e-mail'); } }
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO OK');

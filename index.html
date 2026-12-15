@@ -265,7 +265,7 @@ function telaEntrar(aviso = '') {
       <label class="campo">${I.lock}<input id="se" type="password" autocomplete="current-password" placeholder="Senha de acesso" required><button type="button" id="olho" aria-label="Mostrar senha">${I.eye}</button></label>
       <div class="linha2"><label><input type="checkbox" id="lb" checked> Lembrar neste aparelho</label><a href="#" id="esq">Esqueci a senha</a></div>
       <button class="bt bloco" id="ent">Entrar ${I.seta}</button></form>
-    <p class="dica" style="margin-top:16px">Entre com a matrícula (a letra M e 7 números) ou com o CPF/CNPJ cadastrado. Primeiro acesso? Use a senha inicial <b>123456</b>. Em seguida o app pede para você criar a sua senha.</p>
+    <p class="dica" style="margin-top:16px">Entre com a matrícula (a letra M e 7 números) ou com o CPF/CNPJ cadastrado. Primeiro acesso? Use a senha de primeiro acesso que chegou no seu e-mail quando a NEXUM liberou o seu acesso. Em seguida o app pede para você criar a sua senha.</p>
     <p class="seg-txt">Pagamentos processados pelo Asaas, instituição autorizada pelo Banco Central.</p>`);
   animarCartao();
   const mat = $('#mat'); mat.oninput = () => { mat.value = formatarLogin(mat.value); };
@@ -283,15 +283,15 @@ function telaEsqueci(mat = '') {
     <form id="f2" class="oculto" style="margin-top:14px"><label class="campo">${I.lock}<input id="cod" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" required></label>
       <label class="campo">${I.lock}<input id="nv" type="password" placeholder="Nova senha (mínimo 6 caracteres)" required></label><button class="bt bloco">Salvar a nova senha</button></form>
     <p style="text-align:center;margin-top:16px"><a href="#" id="vol">Voltar para a entrada</a></p>
-    <p class="dica" style="text-align:center">Não tem mais acesso ao e-mail? Entre com a senha inicial ou peça ajuda ao suporte NEXUM.</p>`);
+    <p class="dica" style="text-align:center">Não tem mais acesso ao e-mail? Peça ajuda ao suporte NEXUM.</p>`);
   $('#vol').onclick = (e) => { e.preventDefault(); telaEntrar(); };
   $('#mat').oninput = (e) => { e.target.value = formatarLogin(e.target.value); };
   $('#f1').onsubmit = async (e) => { e.preventDefault(); try { const r = await api('esqueci', { matricula: $('#mat').value.toUpperCase() }); $('#m').innerHTML = `<div class="msg ok">${r.email ? `Código enviado para ${esc(r.email)}.` : 'Se a matrícula ou o CPF/CNPJ estiver cadastrado, o código chega no e-mail da empresa.'} Ele vale por 15 minutos.</div>`; $('#f2').classList.remove('oculto'); } catch (er) { $('#m').innerHTML = `<div class="msg">${esc(er.message)}</div>`; } };
   $('#f2').onsubmit = async (e) => { e.preventDefault(); try { await api('redefinir', { matricula: $('#mat').value.toUpperCase(), codigo: $('#cod').value, nova: $('#nv').value }); telaEntrar(); $('#m').innerHTML = '<div class="msg ok">Senha criada! Entre com a nova senha.</div>'; } catch (er) { $('#m').innerHTML = `<div class="msg">${esc(er.message)}</div>`; } };
 }
 function telaCriarSenha() {
-  $('#raiz').innerHTML = moldura(`<h2>Crie a sua senha</h2><p class="sub">Por segurança, troque a senha inicial (123456) por uma senha só sua.</p><div id="m"></div>
-    <form id="f"><label class="campo">${I.lock}<input id="at" type="password" placeholder="Senha atual (123456)" required value=""></label>
+  $('#raiz').innerHTML = moldura(`<h2>Crie a sua senha</h2><p class="sub">Por segurança, troque a senha de primeiro acesso por uma senha só sua.</p><div id="m"></div>
+    <form id="f"><label class="campo">${I.lock}<input id="at" type="password" placeholder="Senha de primeiro acesso" required value=""></label>
       <label class="campo">${I.lock}<input id="n1" type="password" placeholder="Nova senha (6 a 32 caracteres)" required></label>
       <label class="campo">${I.lock}<input id="n2" type="password" placeholder="Repita a nova senha" required></label>
       <button class="bt bloco">Salvar e continuar ${I.seta}</button></form><p style="text-align:center;margin-top:14px"><a href="#" id="sai">Sair</a></p>`);
