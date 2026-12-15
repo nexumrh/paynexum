@@ -87,6 +87,14 @@ h1,h2,h3{font-family:Poppins,Inter,sans-serif;margin:0}
 main{padding:28px 34px 110px;max-width:1080px;width:100%}
 .topo{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
 .topo h1{font-size:25px}.topo p{margin:2px 0 0;color:var(--mut)}
+.emps{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.emp{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card,#0E1E44);border:1px solid #ffffff14;border-radius:16px;padding:14px;color:inherit;font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
+.emp:hover:not(:disabled){border-color:#1F7BFF;transform:translateY(-1px)}.emp:disabled{opacity:.6;cursor:default}
+.emp .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#12306E;color:#BFD6FF;flex:none}.emp .ic svg{width:20px;height:20px}
+.emp .m{flex:1;min-width:0}.emp .m b{display:block}.emp .m small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emp .v{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.tag-sis{display:inline-block;font-size:11px;font-weight:700;color:#BFD6FF;background:#12306E;border-radius:6px;padding:1px 6px;margin-right:6px}
+.emp-seg{margin-bottom:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;background:#12306E;color:#BFD6FF}
 .chip.ok{background:#0F3A24;color:#86EFAC}.chip.bad{background:#4A1620;color:#FCA5A5}.chip.warn{background:#4A3510;color:#FDE68A}
 .card{background:linear-gradient(180deg,#0C1D48,#0A1840);border:1px solid #17306A;border-radius:var(--r);padding:20px}
@@ -110,6 +118,7 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
 .atalhos{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .atalho{background:#0B1B45;border:1px solid #17306A;border-radius:16px;padding:16px 10px;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
 .atalho span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#12306E;color:#8EC2FF}.atalho:hover{border-color:var(--azul)}
+.sec-t .s{color:var(--mut);font-size:13px}
 .sec-t{display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px}.sec-t h3{font-size:17px}
 /* modal / folha */
 .fundo-m{position:fixed;inset:0;background:#01061Acc;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
@@ -309,12 +318,12 @@ function animarCartao() {
 function telaEntrar(aviso = '') {
   clearInterval(S.pollT);
   $('#raiz').innerHTML = moldura(`<h2>Bem-vindo!</h2><p class="sub">Entre na sua conta</p>
-    ${aviso ? `<div class="msg">${esc(aviso)}</div>` : ''}${S.abrirFid ? `<div class="msg ok">Entre com a sua matrícula para ativar o Plano Fidelidade com desconto.</div>` : ''}<div id="m"></div>
-    <form id="f"><label class="campo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M4 18h16"/></svg><input id="mat" autocomplete="username" placeholder="Matrícula ou CPF/CNPJ" maxlength="18" required autocapitalize="characters"></label>
+    ${aviso ? `<div class="msg">${esc(aviso)}</div>` : ''}${S.abrirFid ? `<div class="msg ok">Entre com o CNPJ da empresa para ativar o Plano Fidelidade com desconto.</div>` : ''}<div id="m"></div>
+    <form id="f"><label class="campo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M4 18h16"/></svg><input id="mat" autocomplete="username" placeholder="CNPJ da empresa" inputmode="text" maxlength="18" required autocapitalize="characters"></label>
       <label class="campo">${I.lock}<input id="se" type="password" autocomplete="current-password" placeholder="Senha de acesso" required><button type="button" id="olho" aria-label="Mostrar senha">${I.eye}</button></label>
       <div class="linha2"><label><input type="checkbox" id="lb" checked> Lembrar neste aparelho</label><a href="#" id="esq">Esqueci a senha</a></div>
       <button class="bt bloco" id="ent">Entrar ${I.seta}</button></form>
-    <p class="dica" style="margin-top:16px">Entre com a matrícula (a letra M e 7 números) ou com o CPF/CNPJ cadastrado. Primeiro acesso? Use a senha de primeiro acesso que chegou no seu e-mail quando a NEXUM liberou o seu acesso. Em seguida o app pede para você criar a sua senha.</p>
+    <p class="dica" style="margin-top:16px">Entre com o CNPJ da empresa. Se a empresa tem mais de um sistema NEXUM no mesmo CNPJ (NEXUM RH, NexumCell, DATACON), todos aparecem juntos e você paga a fatura de cada um. Primeiro acesso? Use a senha de primeiro acesso que chegou no seu e-mail quando a NEXUM liberou o seu acesso. Em seguida o app pede para você criar a sua senha. Também dá para entrar com a matrícula (a letra M e 7 números).</p>
     <p class="seg-txt">Pagamentos processados pelo Asaas, instituição autorizada pelo Banco Central.</p>`);
   animarCartao();
   const mat = $('#mat'); mat.oninput = () => { mat.value = formatarLogin(mat.value); };
@@ -328,7 +337,7 @@ function telaEntrar(aviso = '') {
 }
 function telaEsqueci(mat = '') {
   $('#raiz').innerHTML = moldura(`<h2>Criar uma nova senha</h2><p class="sub">Mandamos um código para o e-mail cadastrado da sua empresa.</p><div id="m"></div>
-    <form id="f1"><label class="campo">${I.id}<input id="mat" placeholder="Matrícula ou CPF/CNPJ" value="${esc(mat)}" maxlength="18" required></label><button class="bt bloco">Enviar o código</button></form>
+    <form id="f1"><label class="campo">${I.id}<input id="mat" placeholder="CNPJ da empresa ou matrícula" value="${esc(mat)}" maxlength="18" required></label><button class="bt bloco">Enviar o código</button></form>
     <form id="f2" class="oculto" style="margin-top:14px"><label class="campo">${I.lock}<input id="cod" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" required></label>
       <label class="campo">${I.lock}<input id="nv" type="password" placeholder="Nova senha (mínimo 6 caracteres)" required></label><button class="bt bloco">Salvar a nova senha</button></form>
     <p style="text-align:center;margin-top:16px"><a href="#" id="vol">Voltar para a entrada</a></p>
@@ -392,10 +401,25 @@ function situacaoFat(f) {
   const d = dias(f.vencimento, hoje());
   return d < 0 ? [`Vencida há ${-d} dia${d === -1 ? '' : 's'}`, 'bad', 'r'] : d === 0 ? ['Vence hoje', 'warn', ''] : d <= 5 ? [`Vence em ${d} dia${d === 1 ? '' : 's'}`, 'warn', ''] : ['Em aberto', '', ''];
 }
+const multi = () => (S.dados?.empresas || []).length > 1;
+const sisDe = (f) => f.sistema || S.dados.cliente.sistema;
+const ICO_ORG = { NEXUM_RH: 'id', NEXUMCELL: 'fone', DATACON: 'extrato' };
+function blocoEmpresas() {
+  const l = S.dados.empresas || [];
+  if (l.length < 2) return '';
+  return `<div class="sec-t"><h3>Empresas neste CNPJ</h3><span class="s">${l.length} contratações · ${esc(docFmt(S.dados.cliente.doc))}</span></div>
+    <div class="emps">${l.map((e) => `<button class="emp" data-emp="${esc(e.matricula)}" ${e.liberado ? '' : 'disabled'}><span class="ic">${I[ICO_ORG[e.origem]] || I.id}</span><span class="m"><b>${esc(e.sistema)}</b><small>${esc(e.nome)}${e.plano ? ' · ' + esc(e.plano) : ''}</small></span>
+      <span class="v">${!e.liberado ? '<span class="chip warn">Aguardando liberação</span>' : e.aberto ? `<b>${brl(e.aberto)}</b><span class="chip ${e.atrasadas ? 'bad' : ''}">${e.atrasadas ? e.atrasadas + ' em atraso' : 'em aberto'}</span>` : '<span class="chip ok">Em dia</span>'}</span></button>`).join('')}</div>`;
+}
+function filtroEmpresas(alvo, sel) {
+  const l = (S.dados.empresas || []).filter((e) => e.liberado);
+  if (l.length < 2) return '';
+  return `<div class="seg emp-seg">${[['', 'Todas'], ...l.map((e) => [e.matricula, e.sistema])].map(([k, n]) => `<button class="${(sel || '') === k ? 'on' : ''}" data-${alvo}="${esc(k)}">${esc(n)}</button>`).join('')}</div>`;
+}
 function linhaFat(f) {
   const [st, cl, dt] = situacaoFat(f), v = f.situacao === 'PAGA' ? f.valorPago ?? f.valor : f.valor;
   return `<button class="fat" data-fat="${esc(f.id)}"><span class="dt ${dt}"><b>${f.vencimento.slice(8, 10)}</b><small>${MES[+f.vencimento.slice(5, 7) - 1]}</small></span>
-    <span class="m"><b>${esc(f.competencia ? 'Mensalidade · ' + nomeComp(f.competencia) : f.descricao)}</b><small>${f.situacao === 'PAGA' ? `Paga em ${dataBr(f.pagoData)}${f.forma ? ' · ' + esc(f.forma) : ''}${f.nfse?.situacao === 'AUTORIZADA' ? ` · nota fiscal${f.nfse.numero ? ' nº ' + esc(f.nfse.numero) : ''}` : f.nfse?.situacao === 'EMISSAO' ? ' · nota fiscal em emissão' : ''}` : `Vencimento ${dataBr(f.vencimento)}`}</small></span>
+    <span class="m"><b>${esc(f.competencia ? 'Mensalidade · ' + nomeComp(f.competencia) : f.descricao)}</b><small>${multi() ? `<span class="tag-sis">${esc(sisDe(f))}</span>` : ''}${f.situacao === 'PAGA' ? `Paga em ${dataBr(f.pagoData)}${f.forma ? ' · ' + esc(f.forma) : ''}${f.nfse?.situacao === 'AUTORIZADA' ? ` · nota fiscal${f.nfse.numero ? ' nº ' + esc(f.nfse.numero) : ''}` : f.nfse?.situacao === 'EMISSAO' ? ' · nota fiscal em emissão' : ''}` : `Vencimento ${dataBr(f.vencimento)}`}</small></span>
     <span class="v"><b>${brl(v)}</b><span class="chip ${cl}">${st}</span></span></button>`;
 }
 function ligarFaturas(el) { $$('[data-fat]', el).forEach((b) => (b.onclick = () => abrirFatura(S.dados.faturas.find((x) => x.id === b.dataset.fat)))); }
@@ -403,15 +427,17 @@ function ligarFaturas(el) { $$('[data-fat]', el).forEach((b) => (b.onclick = () 
 function pgInicio() {
   const d = S.dados, c = d.cliente, r = d.resumo || {}, p = r.proxima, nome = (c.responsavel || c.nome).split(' ')[0];
   const ab = d.faturas.filter((f) => f.situacao === 'ABERTA').sort((a, b) => a.vencimento.localeCompare(b.vencimento));
-  $('#pg').innerHTML = `<div class="topo"><div><h1>Olá, ${esc(nome)}!</h1><p>${esc(c.nome)} · <span class="chip">${esc(c.sistema)}</span></p></div><span class="chip ${r.atrasadas ? 'bad' : 'ok'}">${r.atrasadas ? `${r.atrasadas} em atraso` : 'Tudo em dia'}</span></div>
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Olá, ${esc(nome)}!</h1><p>${esc(c.nome)} · ${multi() ? `<span class="chip">${d.empresas.length} sistemas NEXUM</span>` : `<span class="chip">${esc(c.sistema)}</span>`}</p></div><span class="chip ${r.atrasadas ? 'bad' : 'ok'}">${r.atrasadas ? `${r.atrasadas} em atraso` : 'Tudo em dia'}</span></div>
     <div class="grade g2"><div class="card destaque">${p ? `<small>${r.atrasadas ? 'FATURA EM ATRASO' : 'PRÓXIMA FATURA'}</small><div class="v">${brl(p.valor)}</div>
-        <div class="d">${esc(p.competencia ? 'Mensalidade de ' + nomeComp(p.competencia) : p.descricao)} · vence ${dataBr(p.vencimento)}${r.diasProxima < 0 ? ` (há ${-r.diasProxima} dias)` : r.diasProxima === 0 ? ' (hoje)' : ` (em ${r.diasProxima} dias)`}</div>
+        <div class="d">${multi() ? esc(sisDe(p)) + ' · ' : ''}${esc(p.competencia ? 'Mensalidade de ' + nomeComp(p.competencia) : p.descricao)} · vence ${dataBr(p.vencimento)}${r.diasProxima < 0 ? ` (há ${-r.diasProxima} dias)` : r.diasProxima === 0 ? ' (hoje)' : ` (em ${r.diasProxima} dias)`}</div>
         <div class="acoes"><button class="bt" id="pagarP">${I.pix} Pagar agora</button><button class="bt sec" id="verF">Ver faturas</button></div>`
       : `<small>SUAS MENSALIDADES</small><div class="v" style="display:flex;align-items:center;gap:10px">Tudo pago ${I.check.replace('class="ico"', 'width="34" height="34"')}</div><div class="d">Nenhuma fatura em aberto. Obrigado por estar em dia!</div><div class="acoes"><button class="bt sec" id="verF">Ver histórico</button></div>`}</div>
       <div class="grade" style="grid-template-columns:1fr 1fr"><div class="card kpi"><small>Em aberto</small><b>${brl(r.aberto)}</b><span class="s">${ab.length} fatura(s)</span></div>
         <div class="card kpi"><small>Pago em ${hoje().slice(0, 4)}</small><b>${brl(r.pagoAno)}</b><span class="s">mensalidades</span></div>
-        <div class="card kpi"><small>Mensalidade</small><b>${brl(c.valorMensal)}</b><span class="s">todo dia ${c.diaVencimento}</span></div>
-        <div class="card kpi"><small>Matrícula</small><b style="font-size:19px">${esc(c.matricula)}</b><span class="s">${esc(c.plano || c.sistema)}</span></div></div></div>
+        ${multi() ? `<div class="card kpi"><small>Contratações</small><b>${d.empresas.length}</b><span class="s">no mesmo CNPJ</span></div>
+        <div class="card kpi"><small>CNPJ</small><b style="font-size:16px">${esc(docFmt(c.doc))}</b><span class="s">entre sempre com ele</span></div>` : `<div class="card kpi"><small>Mensalidade</small><b>${brl(c.valorMensal)}</b><span class="s">todo dia ${c.diaVencimento}</span></div>
+        <div class="card kpi"><small>Matrícula</small><b style="font-size:19px">${esc(c.matricula)}</b><span class="s">${esc(c.plano || c.sistema)}</span></div>`}</div></div>
+    ${blocoEmpresas()}
     <div id="fidCard"></div>
     <div class="sec-t"><h3>Atalhos</h3></div>
     <div class="atalhos"><button class="atalho" data-ir="faturas"><span>${I.pix}</span>Pagar com PIX</button><button class="atalho" data-ir="carne"><span>${I.carne}</span>Carnê</button><button class="atalho" data-ir="recibos"><span>${I.baixar}</span>Recibos</button><button class="atalho" data-ir="notas"><span>${I.nota}</span>Notas fiscais</button><button class="atalho" data-ir="suporte"><span>${I.chat}</span>Suporte</button></div>
@@ -419,19 +445,22 @@ function pgInicio() {
     <div class="card lista" style="padding:6px 14px">${[...ab.slice(0, 4), ...d.faturas.filter((f) => f.situacao === 'PAGA').sort((x, y) => String(y.pagoData).localeCompare(String(x.pagoData))).slice(0, 2)].map(linhaFat).join('') || '<div class="vazio">Nenhuma fatura ainda. As mensalidades aparecem aqui assim que forem geradas.</div>'}</div>`;
   ligarFaturas($('#pg'));
   if ($('#pagarP')) $('#pagarP').onclick = () => abrirFatura(p);
+  $$('[data-emp]').forEach((b) => (b.onclick = () => { S.emp = b.dataset.emp; S.seg = 'aberto'; S.aba = 'faturas'; render(); }));
   $('#verF').onclick = () => { S.aba = 'faturas'; render(); };
   $$('[data-ir]').forEach((b) => (b.onclick = () => { const x = b.dataset.ir; if (x === 'recibos' || x === 'notas') { S.seg = x === 'notas' ? 'notas' : 'pagas'; S.aba = 'faturas'; } else S.aba = x; render(); }));
   cardFidelidade();
 }
 function pgFaturas() {
-  const fs = S.dados.faturas, vis = fs.filter((f) => (S.seg === 'aberto' ? f.situacao === 'ABERTA' : S.seg === 'pagas' ? f.situacao === 'PAGA' : S.seg === 'notas' ? f.situacao === 'PAGA' && !!f.nfse : true));
+  if (S.emp && !(S.dados.empresas || []).some((e) => e.matricula === S.emp && e.liberado)) S.emp = '';
+  const fs = S.dados.faturas.filter((f) => !S.emp || f.matricula === S.emp), vis = fs.filter((f) => (S.seg === 'aberto' ? f.situacao === 'ABERTA' : S.seg === 'pagas' ? f.situacao === 'PAGA' : S.seg === 'notas' ? f.situacao === 'PAGA' && !!f.nfse : true));
   if (S.seg === 'pagas' || S.seg === 'notas') vis.sort((a, b) => String(b.pagoData).localeCompare(String(a.pagoData)));
   if (S.seg === 'aberto') vis.sort((a, b) => a.vencimento.localeCompare(b.vencimento));
   $('#pg').innerHTML = `<div class="topo"><div><h1>Faturas</h1><p>Toque numa fatura para pagar, baixar o recibo ou ver a nota fiscal.</p></div><div class="extrato-bt"><button class="bt sec" id="ext">${I.extrato} Extrato de pagamentos</button></div></div>
-    <div class="seg">${[['aberto', 'Em aberto'], ['pagas', 'Pagas'], ['notas', 'Notas fiscais'], ['todas', 'Todas']].map(([k, n]) => `<button class="${S.seg === k ? 'on' : ''}" data-seg="${k}">${n}</button>`).join('')}</div>
+    ${filtroEmpresas('fe', S.emp)}<div class="seg">${[['aberto', 'Em aberto'], ['pagas', 'Pagas'], ['notas', 'Notas fiscais'], ['todas', 'Todas']].map(([k, n]) => `<button class="${S.seg === k ? 'on' : ''}" data-seg="${k}">${n}</button>`).join('')}</div>
     <div class="card lista" style="padding:6px 14px">${vis.map(linhaFat).join('') || `<div class="vazio">${S.seg === 'aberto' ? 'Nenhuma fatura em aberto. Tudo em dia.' : S.seg === 'pagas' ? 'Nenhuma fatura paga ainda.' : S.seg === 'notas' ? 'Nenhuma nota fiscal ainda. A nota aparece aqui depois que a parcela é paga e a nota é emitida.' : 'Nenhuma fatura.'}</div>`}</div>`;
   $('#ext').onclick = () => extrato();
   $$('[data-seg]').forEach((b) => (b.onclick = () => { S.seg = b.dataset.seg; pgFaturas(); }));
+  $$('[data-fe]').forEach((b) => (b.onclick = () => { S.emp = b.dataset.fe; pgFaturas(); }));
   ligarFaturas($('#pg'));
 }
 
@@ -453,7 +482,7 @@ async function abrirFatura(f) {
   if (!f) return;
   const tit = f.competencia ? 'Mensalidade · ' + nomeComp(f.competencia) : f.descricao, [st, cl] = situacaoFat(f);
   if (f.situacao === 'PAGA') {
-    const m = folha(`<div class="cab"><div><h3>${esc(tit)}</h3><p>${esc(S.dados.cliente.sistema)} · recibo ${esc(f.recibo || '')}</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo">
+    const m = folha(`<div class="cab"><div><h3>${esc(tit)}</h3><p>${esc(sisDe(f))} · recibo ${esc(f.recibo || '')}</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo">
       <div style="text-align:center;padding:8px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:#0F3A24;color:#86EFAC;display:grid;place-items:center;margin:0 auto 10px">${I.check.replace('class="ico"', 'width="32" height="32"')}</div><h3 style="font-size:26px">${brl(f.valorPago ?? f.valor)}</h3><p style="color:var(--mut);margin:4px 0 0">Pago em ${dataBr(f.pagoData)}</p></div>
       <div class="info"><div><small>Forma</small><b>${esc(f.forma || 'Asaas')}</b></div><div><small>Vencimento</small><b>${dataBr(f.vencimento)}</b></div><div><small>Valor da fatura</small><b>${brl(f.valor)}</b></div><div><small>Recibo</small><b>${esc(f.recibo || '—')}</b></div></div>
       <button class="bt bloco" id="rec">${I.baixar} Baixar o recibo em PDF</button>${blocoNota(f)}</div>`);
@@ -461,7 +490,7 @@ async function abrirFatura(f) {
     $('#rec', m).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Gerando…'; try { const r = await api('recibo', { id: f.id }); baixarB64(r.base64, r.nome); } catch (er) { toast(er.message); } b.disabled = false; b.innerHTML = I.baixar + ' Baixar o recibo em PDF'; };
     return;
   }
-  const m = folha(`<div class="cab"><div><h3>${esc(tit)}</h3><p>${esc(S.dados.cliente.sistema)} · vencimento ${dataBr(f.vencimento)} · <span class="chip ${cl}">${st}</span></p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo" id="pc"><div class="carregando" style="min-height:220px"><div><div class="giro"></div>Preparando o pagamento…</div></div></div>`);
+  const m = folha(`<div class="cab"><div><h3>${esc(tit)}</h3><p>${esc(sisDe(f))} · vencimento ${dataBr(f.vencimento)} · <span class="chip ${cl}">${st}</span></p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo" id="pc"><div class="carregando" style="min-height:220px"><div><div class="giro"></div>Preparando o pagamento…</div></div></div>`);
   let x = f;
   try { if (!f.asaas?.pixCopiaCola && !f.asaas?.linhaDigitavel) x = (await api('pagar', { id: f.id })).fatura; } catch (er) { $('#pc', m).innerHTML = `<div class="msg">${esc(er.message)}</div><button class="bt sec bloco" data-sup>${I.chat} Falar com o suporte</button>`; $('[data-sup]', m).onclick = () => { m.remove(); S.aba = 'suporte'; render(); }; return; }
   const a = x.asaas || {}; let aba = a.pixCopiaCola ? 'pix' : a.linhaDigitavel ? 'boleto' : 'cartao';
@@ -473,7 +502,7 @@ async function abrirFatura(f) {
       : aba === 'boleto' ? (a.linhaDigitavel ? `<p style="color:var(--mut);margin:0 0 4px">Linha digitável</p><div class="copia"><span>${esc(ldFmt(a.linhaDigitavel))}</span></div>${a.codigoBarras ? `<div class="barras">${barrasSvg(a.codigoBarras)}</div>` : ''}
         <div class="grade" style="grid-template-columns:1fr 1fr;gap:10px"><button class="bt" data-cp="ld">${I.copiar} Copiar código</button>${a.bankSlipUrl ? `<a class="bt sec" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(a.bankSlipUrl)}">${I.baixar} Boleto em PDF</a>` : ''}</div><div class="aviso">${I.relogio}<span>O boleto compensa em até 2 dias úteis. Se tiver pressa, pague com PIX.</span></div>` : '<div class="vazio">Boleto indisponível. Use o PIX.</div>')
       : '<div id="abaCart"><div class="carregando" style="min-height:120px"><div class="giro"></div></div></div>'}
-      <p class="seg-txt">${I.escudo} Pagamento processado pelo Asaas · matrícula ${esc(S.dados.cliente.matricula)}</p>`;
+      <p class="seg-txt">${I.escudo} Pagamento processado pelo Asaas · matrícula ${esc(f.matricula || S.dados.cliente.matricula)}</p>`;
     $$('[data-ab]', m).forEach((b) => (b.onclick = () => { aba = b.dataset.ab; desenhar(); }));
     if (aba === 'cartao' && $('#abaCart', m)) abaCartaoFatura(f, x, $('#abaCart', m), () => m.remove());
     $$('[data-cp]', m).forEach((b) => (b.onclick = () => copiar(b.dataset.cp === 'pix' ? a.pixCopiaCola : String(a.linhaDigitavel).replace(/\D/g, ''), b.dataset.cp === 'pix' ? 'Código PIX copiado!' : 'Linha digitável copiada!')));
@@ -506,7 +535,7 @@ function extrato() {
     <div id="exr"></div><div class="grade" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button class="bt" id="exi">${I.imp} Imprimir ou salvar PDF</button><button class="bt sec" id="exc">${I.baixar} Baixar planilha (CSV)</button></div></div>`);
   let ano = anos[0];
   const linhas = () => pagas.filter((f) => String(f.pagoData).slice(0, 4) === ano).sort((a, b) => String(a.pagoData).localeCompare(String(b.pagoData)));
-  const nomeF = (f) => (f.competencia ? 'Mensalidade ' + nomeComp(f.competencia) : f.descricao);
+  const nomeF = (f) => (multi() ? sisDe(f) + ' · ' : '') + (f.competencia ? 'Mensalidade ' + nomeComp(f.competencia) : f.descricao);
   const desenhar = () => { const l = linhas(), tot = l.reduce((s, f) => s + (f.valorPago ?? f.valor), 0);
     $('#exr', m).innerHTML = `<div class="info"><div><small>Parcelas pagas</small><b>${l.length}</b></div><div><small>Total pago</small><b>${brl(tot)}</b></div></div>` + l.map((f) => `<div class="fat" style="cursor:default"><span class="m"><b>${esc(nomeF(f))}</b><small>Paga em ${dataBr(f.pagoData)} · recibo ${esc(f.recibo || '')}${f.nfse?.situacao === 'AUTORIZADA' ? ' · nota ' + esc(f.nfse.numero || 'emitida') : ''}</small></span><span class="v"><b>${brl(f.valorPago ?? f.valor)}</b></span></div>`).join(''); };
   $$('[data-ano]', m).forEach((b) => (b.onclick = () => { ano = b.dataset.ano; $$('[data-ano]', m).forEach((x) => x.classList.toggle('on', x === b)); desenhar(); }));
@@ -514,7 +543,7 @@ function extrato() {
     const csv = '\ufeff' + c.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\r\n'), u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = `extrato-nexum-pay-${ano}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   $('#exi', m).onclick = () => { const l = linhas(), c = S.dados.cliente, tot = l.reduce((s, f) => s + (f.valorPago ?? f.valor), 0), w = window.open('', '_blank'); if (!w) return toast('Permita a janela para imprimir.');
     w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Extrato ${ano} · ${esc(c.nome)}</title><style>body{font:13px Arial,sans-serif;color:#0F172A;margin:32px}h1{font-size:20px;margin:0}p{color:#475569;margin:4px 0 18px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #E2E8F0}th{background:#F1F5F9;font-size:12px}td.n,th.n{text-align:right}tfoot td{font-weight:700}</style></head><body>
-      <h1>Extrato de pagamentos ${ano} · Nexum Pay</h1><p>${esc(c.nome)} · CPF/CNPJ ${esc(docFmt(c.doc) || '')} · matrícula ${esc(c.matricula)} · ${esc(c.sistema)}</p>
+      <h1>Extrato de pagamentos ${ano} · Nexum Pay</h1><p>${esc(c.nome)} · CPF/CNPJ ${esc(docFmt(c.doc) || '')} · ${multi() ? esc(S.dados.empresas.filter((e) => e.liberado).map((e) => e.sistema).join(', ')) : 'matrícula ' + esc(c.matricula) + ' · ' + esc(c.sistema)}</p>
       <table><thead><tr><th>Referência</th><th>Vencimento</th><th>Pago em</th><th>Forma</th><th>Recibo</th><th>Nota fiscal</th><th class="n">Valor pago</th></tr></thead><tbody>${l.map((f) => `<tr><td>${esc(nomeF(f))}</td><td>${dataBr(f.vencimento)}</td><td>${dataBr(f.pagoData)}</td><td>${esc(f.forma || '')}</td><td>${esc(f.recibo || '')}</td><td>${f.nfse?.situacao === 'AUTORIZADA' ? esc(f.nfse.numero || 'emitida') : ''}</td><td class="n">${brl(f.valorPago ?? f.valor)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="6">Total (${l.length} parcela${l.length === 1 ? '' : 's'})</td><td class="n">${brl(tot)}</td></tr></tfoot></table><p style="margin-top:18px">Gerado em ${new Date().toLocaleString('pt-BR')}.</p><script>print()<\/script></body></html>`); w.document.close(); };
   desenhar();
@@ -602,8 +631,9 @@ async function abrirFidelidade(pre = '') {
 
 /* ---------- carnê ---------- */
 async function pgCarne() {
-  $('#pg').innerHTML = `<div class="topo"><div><h1>Carnê</h1><p>Cada parcela com o código de barras do boleto e o QR Code do PIX.</p></div><button class="bt" id="imprimir" disabled>${I.imp} Imprimir carnê</button></div><div id="cn"><div class="carregando" style="min-height:260px"><div><div class="giro"></div>Montando o seu carnê…</div></div></div>`;
-  let r; try { r = await api('carne'); } catch (e) { $('#cn').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Carnê</h1><p>Cada parcela com o código de barras do boleto e o QR Code do PIX.</p></div><button class="bt" id="imprimir" disabled>${I.imp} Imprimir carnê</button></div>${filtroEmpresas('ce', S.empCarne || ((S.dados.empresas || []).length > 1 ? S.dados.cliente.matricula : '')).replace(/<button class="[^"]*" data-ce="">Todas<\/button>/, '')}<div id="cn"><div class="carregando" style="min-height:260px"><div><div class="giro"></div>Montando o seu carnê…</div></div></div>`;
+  $$('[data-ce]').forEach((b) => (b.onclick = () => { S.empCarne = b.dataset.ce; pgCarne(); }));
+  let r; try { r = await api('carne', S.empCarne ? { matricula: S.empCarne } : {}); } catch (e) { $('#cn').innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
   if (!r.parcelas.length) { $('#cn').innerHTML = '<div class="card vazio">Nenhuma parcela em aberto para o carnê. Quando as próximas mensalidades forem geradas, elas aparecem aqui.</div>'; return; }
   const c = r.cliente, e = r.empresa;
   $('#cn').innerHTML = r.parcelas.map((p, i) => { const a = p.asaas || {}; return `<div class="lamina"><div class="canh"><span class="lbl">Recibo do pagador</span><b>Parcela ${i + 1}/${r.parcelas.length}</b><div class="lbl" style="margin-top:6px">Vencimento</div><div class="val">${dataBr(p.vencimento)}</div><div class="lbl">Valor</div><div class="val">${brl(p.valor)}</div><div class="lbl">Matrícula</div><div>${esc(c.matricula)}</div></div>
@@ -776,7 +806,10 @@ function formCartao(op) {
 /** Aba "Cartão" dentro da fatura em aberto. */
 async function abaCartaoFatura(f, x, el, fechar) {
   if (!S.pag) { try { S.pag = await api('pagamentos'); } catch (e) { S.pag = {}; } }
-  const k = S.pag.cartao, a = x.asaas || {};
+  // fatura de outra contratação do mesmo CNPJ: o cartão salvo é o daquela contratação
+  const outra = f.matricula && f.matricula !== S.dados.cliente.matricula;
+  let pg = S.pag; if (outra) { try { pg = await api('pagamentos', { matricula: f.matricula }); } catch (e) { pg = {}; } }
+  const k = pg.cartao, a = x.asaas || {};
   el.innerHTML = `${k ? `${cartaoVisual(k)}<button class="bt ok bloco" id="pgSalvo">Pagar ${brl(x.valor)} no ${esc(nomeBand(k.bandeira))} final ${esc(k.ultimos4)}</button>` : ''}
     <button class="bt ${k ? 'sec' : ''} bloco" style="margin-top:10px" id="pgNovo">${I.cartao} ${k ? 'Usar outro cartão de crédito' : 'Pagar com cartão de crédito'}</button>
     ${a.invoiceUrl ? `<a class="bt sec bloco" style="margin-top:10px;text-decoration:none" target="_blank" rel="noopener" href="${esc(a.invoiceUrl)}">${I.cartao} Cartão de débito</a>` : ''}
@@ -784,12 +817,12 @@ async function abaCartaoFatura(f, x, el, fechar) {
   const pronto = async (r) => { if (r.paga) { toast('Pagamento aprovado!'); fechar(); await recarregar(); render(); } else toast('Pagamento em análise pela operadora. Você recebe a confirmação por e-mail.'); };
   if ($('#pgSalvo', el)) $('#pgSalvo', el).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Processando…'; try { await pronto(await api('pagarCartao', { id: f.id, salvo: true })); } catch (er) { toast(er.message); b.disabled = false; b.textContent = `Pagar ${brl(x.valor)} no ${nomeBand(k.bandeira)} final ${k.ultimos4}`; } };
   $('#pgNovo', el).onclick = () => formCartao({ titulo: 'Pagar com cartão de crédito', botao: `Pagar ${brl(x.valor)}`, mostrarSalvar: true,
-    aoEnviar: async (dados, mm) => { const r = await api('pagarCartao', { id: f.id, ...dados }); mm.remove(); S.pag = r.pagamento || S.pag; await pronto(r); } });
+    aoEnviar: async (dados, mm) => { const r = await api('pagarCartao', { id: f.id, ...dados }); mm.remove(); if (!outra) S.pag = r.pagamento || S.pag; await pronto(r); } });
 }
 
 /** Página "Pagamento": débito automático e cartão salvo. */
 async function pgPagamento() {
-  $('#pg').innerHTML = `<div class="topo"><div><h1>Pagamento</h1><p>Débito automático e cartão salvo.</p></div></div><div class="carregando" style="min-height:200px"><div class="giro"></div></div>`;
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Pagamento</h1><p>Débito automático e cartão salvo${multi() ? ' do ' + esc(S.dados.cliente.sistema) + '. As faturas dos outros sistemas do CNPJ você paga em Faturas, com PIX, boleto ou cartão' : ''}.</p></div></div><div class="carregando" style="min-height:200px"><div class="giro"></div></div>`;
   try { S.pag = await api('pagamentos'); } catch (e) { $('#pg').innerHTML += `<div class="msg">${esc(e.message)}</div>`; return; }
   const p = S.pag, k = p.cartao, da = p.debitoAuto?.modo || '', pa = p.pixAuto;
   const estado = da === 'CARTAO' ? `<span class="chip" style="background:#0F3A24;color:#86EFAC">Ligado no cartão ${esc(nomeBand(k?.bandeira))} final ${esc(k?.ultimos4 || '')}</span>`
@@ -797,7 +830,7 @@ async function pgPagamento() {
     : da === 'PIX' && pa?.status === 'PENDENTE' ? '<span class="chip" style="background:#3A2A06;color:#FCD34D">Aguardando a sua autorização no banco</span>' : '<span class="chip">Desligado</span>';
   const opc = (id, ic, tit, txt, on, dis) => `<button class="card" data-mod="${id}" ${dis ? 'disabled' : ''} style="text-align:left;display:flex;gap:14px;align-items:flex-start;width:100%;color:var(--txt);font:inherit;cursor:${dis ? 'default' : 'pointer'};${on ? 'border-color:var(--azul);box-shadow:0 0 0 2px #1F7BFF55' : ''};${dis ? 'opacity:.55' : ''}">
     <span style="width:42px;height:42px;border-radius:12px;background:#12306E;color:#8EC2FF;display:grid;place-items:center;flex:none">${ic}</span><span style="flex:1"><b style="display:block;font-size:15.5px">${tit}</b><small style="color:var(--mut);font-size:13.5px;line-height:1.45">${txt}</small></span>${on ? `<span style="color:var(--ok)">${I.check}</span>` : ''}</button>`;
-  $('#pg').innerHTML = `<div class="topo"><div><h1>Pagamento</h1><p>Débito automático e cartão salvo.</p></div></div>
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Pagamento</h1><p>Débito automático e cartão salvo${multi() ? ' do ' + esc(S.dados.cliente.sistema) + '. As faturas dos outros sistemas do CNPJ você paga em Faturas, com PIX, boleto ou cartão' : ''}.</p></div></div>
     <div class="grade g2">
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h3>Débito automático</h3>${estado}</div>
         <p class="dica" style="margin:0 0 14px">A mensalidade é paga sozinha no vencimento. Você recebe o recibo por e-mail e pode desligar quando quiser.</p>
@@ -849,14 +882,17 @@ function testeFaturas() {
   if (T.faturas) return T.faturas;
   const aviso = { status: 'PENDING', statusNome: 'Exemplo', invoiceUrl: '', bankSlipUrl: '', linhaDigitavel: '00000.00000 00000.000000 00000.000000 0 00000000000000 (exemplo, não pague)', codigoBarras: '', pixCopiaCola: 'EXEMPLO-DE-TESTE-NAO-E-UM-PIX', pixImg: '' };
   const f = (id, dias, sit) => ({ id, competencia: testeIso(dias).slice(0, 7), descricao: 'Mensalidade de exemplo', tipo: 'MENSALIDADE', origem: 'TESTE', valor: 99.9, vencimento: testeIso(dias), situacao: sit, pagoData: sit === 'PAGA' ? testeIso(dias) : null, valorPago: sit === 'PAGA' ? 99.9 : null, forma: sit === 'PAGA' ? 'PIX' : '', recibo: sit === 'PAGA' ? 'TESTE-' + id : '', asaas: sit === 'ABERTA' ? aviso : null, nfse: null, debitoAuto: null, cartaoAuto: null });
-  T.faturas = [f('t3', 20, 'ABERTA'), f('t2', -10, 'PAGA'), f('t1', -40, 'PAGA')];
+  T.faturas = [f('t3', 20, 'ABERTA'), f('t2', -10, 'PAGA'), f('t1', -40, 'PAGA'), f('t4', 12, 'ABERTA'), f('t5', -18, 'PAGA')];
+  // duas contratações no mesmo CNPJ (exemplo): NEXUM RH e NexumCell
+  T.faturas.forEach((x, i) => Object.assign(x, i < 3 ? { matricula: MAT_TESTE, sistema: 'NEXUM RH (exemplo)', empresaNome: 'Empresa de Teste' } : { matricula: 'M8756301', sistema: 'NexumCell (exemplo)', empresaNome: 'Empresa de Teste', valor: 149.9, valorPago: x.situacao === 'PAGA' ? 149.9 : null }));
   T.faturas[1].nfse = { situacao: 'EMISSAO', numero: '', pdfUrl: '', temArquivo: false }; T.faturas[2].nfse = { situacao: 'AUTORIZADA', numero: '000123', pdfUrl: '', temArquivo: true, emitidaEm: Date.now() - 38 * 864e5 };
   return T.faturas;
 }
 function testeEu() {
   const fs = testeFaturas(), ab = fs.filter((f) => f.situacao === 'ABERTA').sort((a, b) => a.vencimento.localeCompare(b.vencimento)), hj = testeIso(0);
-  return { cliente: { matricula: MAT_TESTE, nome: 'Empresa de Teste', razao: 'Empresa de Teste (exemplo)', doc: '', email: 'teste@exemplo.com', telefone: '', responsavel: 'Teste', origem: 'TESTE', sistema: 'NEXUM PAY (modo de teste)', plano: 'Teste', valorMensal: 99.9, diaVencimento: 10, situacaoAcesso: 'LIBERADO', senhaTrocada: true, liberadoEm: null },
+  return { cliente: { matricula: MAT_TESTE, nome: 'Empresa de Teste', razao: 'Empresa de Teste (exemplo)', doc: '12345678000190', email: 'teste@exemplo.com', telefone: '', responsavel: 'Teste', origem: 'NEXUM_RH', sistema: 'NEXUM RH (exemplo)', plano: 'Teste', valorMensal: 99.9, diaVencimento: 10, situacaoAcesso: 'LIBERADO', senhaTrocada: true, liberadoEm: null },
     precisaTrocar: false, liberado: true, suporte: { naoLidas: 0, status: T.chat?.status || null }, empresa: { nome: 'NEXUM', telefone: '', email: '' }, asaas: true, faturas: fs,
+    empresas: [[MAT_TESTE, 'NEXUM_RH', 'NEXUM RH (exemplo)'], ['M8756301', 'NEXUMCELL', 'NexumCell (exemplo)']].map(([m, o, sis]) => { const a = ab.filter((x) => x.matricula === m); return { matricula: m, nome: 'Empresa de Teste', origem: o, sistema: sis, plano: 'Exemplo', situacaoAcesso: 'LIBERADO', liberado: true, aberto: a.reduce((t, x) => t + x.valor, 0), atrasadas: a.filter((x) => x.vencimento < hj).length }; }),
     resumo: { aberto: ab.reduce((s, f) => s + f.valor, 0), atrasadas: ab.filter((f) => f.vencimento < hj).length, pagoAno: fs.filter((f) => f.situacao === 'PAGA').reduce((s, f) => s + f.valorPago, 0), proxima: ab[0] || null, diasProxima: ab[0] ? Math.round((new Date(ab[0].vencimento) - new Date(hj)) / 864e5) : null } };
 }
 function testeChat(novo) {
@@ -871,7 +907,7 @@ async function apiTeste(rota, d = {}) {
     case 'eu': return testeEu();
     case 'pagamentos': return T.pag;
     case 'pagar': return { fatura: testeFaturas().find((x) => x.id === d.id) };
-    case 'carne': return { parcelas: testeFaturas().filter((f) => f.situacao === 'ABERTA'), cliente: testeEu().cliente, empresa: { nome: 'NEXUM', telefone: '', email: '' } };
+    case 'carne': return { parcelas: testeFaturas().filter((f) => f.situacao === 'ABERTA' && f.matricula === (d.matricula || MAT_TESTE)), cliente: { ...testeEu().cliente, ...(d.matricula && d.matricula !== MAT_TESTE ? { matricula: d.matricula, sistema: 'NexumCell (exemplo)' } : {}) }, empresa: { nome: 'NEXUM', telefone: '', email: '' } };
     case 'nota': throw new Error('No modo de teste a nota fiscal não é gerada. Com uma matrícula real a nota aparece aqui depois do pagamento.');
     case 'recibo': throw new Error('No modo de teste o recibo em PDF não é gerado. Com uma matrícula real o recibo sai normalmente.');
     case 'pagarCartao': pagar(d.id); return { status: 'CONFIRMED', paga: true, pagamento: T.pag };

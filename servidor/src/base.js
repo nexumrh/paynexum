@@ -144,9 +144,9 @@ export async function lerSessao(tok) {
 /** Cliente logado (Authorization: Bearer <token da sessão>). liberado=false → só o suporte. */
 export async function exigirCliente(req, { soLiberado = true } = {}) {
   const s = await lerSessao((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''));
-  if (!s || s.tipo !== 'cliente') throw erro('Sua sessão terminou. Entre de novo com a sua matrícula.', 401, 'sessao');
+  if (!s || s.tipo !== 'cliente') throw erro('Sua sessão terminou. Entre de novo com o CNPJ da empresa.', 401, 'sessao');
   const snap = await C.clientes().doc(s.m).get(), c = snap.data();
-  if (!c || (c.versaoSessao || 0) !== (s.v || 0)) throw erro('Sua sessão terminou. Entre de novo com a sua matrícula.', 401, 'sessao');
+  if (!c || (c.versaoSessao || 0) !== (s.v || 0)) throw erro('Sua sessão terminou. Entre de novo com o CNPJ da empresa.', 401, 'sessao');
   if (soLiberado && c.situacaoAcesso !== 'LIBERADO') throw erro(c.situacaoAcesso === 'BLOQUEADO' ? 'Seu acesso está bloqueado. Fale com o suporte.' : 'Seu acesso ainda não foi liberado. Fale com o suporte.', 403, 'acesso');
   if (soLiberado && !c.senhaTrocada) throw erro('Crie a sua senha para continuar.', 403, 'trocarSenha');
   return { matricula: snap.id, ...c };

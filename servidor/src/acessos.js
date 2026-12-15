@@ -61,12 +61,15 @@ export async function conferirVinculo(c) {
 }
 
 // ---------------------------------------------------------------- envio
+const docOkE = (x) => [11, 14].includes(String(x || '').length);
 /** Manda a matrícula e a senha de primeiro acesso. canais: 'email' e/ou 'whatsapp'. */
 export async function enviarAcesso(c, m, senha, validade, canais = ['email']) {
   const cfg = await config(), v = { nome: (c.responsavel || c.nome || '').split(' ')[0], matricula: m, senha, validade: dataBr(new Date(validade - 3 * 3600e3).toISOString()), link: APP_URL() }, out = {};
   if (canais.includes('email')) {
-    const para = await destinatarios(c), html = htmlEmail({ titulo: 'Acesso liberado', destaque: [['Matrícula', m], ['Senha de primeiro acesso', senha], ['Vale até', v.validade]],
-      corpo: `Olá${v.nome ? ', ' + v.nome : ''}!\n\nO acesso da ${c.nome} ao Nexum Pay foi liberado. No Nexum Pay você acompanha e paga as mensalidades do ${ORIGENS[c.origem]?.nome || 'seu sistema NEXUM'} com PIX, boleto ou cartão, imprime o carnê e baixa os recibos.\n\nEntre com a matrícula e a senha de primeiro acesso acima. Ela vale por ${PROVISORIA_DIAS} dias e só para o primeiro acesso: logo em seguida o app pede para você criar a sua senha.\n\nSe a senha vencer, use "Esqueci a senha" na tela de entrada.`, link: APP_URL(), botao: 'Entrar no Nexum Pay' });
+    const para = await destinatarios(c), html = htmlEmail({ titulo: 'Acesso liberado', destaque: [...(docOkE(c.doc) ? [[String(c.doc).length === 14 ? 'CNPJ' : 'CPF', docFmt(c.doc)]] : []), ['Matrícula', m], ['Senha de primeiro acesso', senha], ['Vale até', v.validade]],
+      corpo: `Olá${v.nome ? ', ' + v.nome : ''}!\n\nO acesso da ${c.nome} ao Nexum Pay foi liberado. No Nexum Pay você acompanha e paga as mensalidades do ${ORIGENS[c.origem]?.nome || 'seu sistema NEXUM'} com PIX, boleto ou cartão, imprime o carnê e baixa os recibos.\n\nEntre com o CNPJ da empresa (ou a matrícula) e a senha de primeiro acesso acima. Se a empresa já usa o Nexum Pay com outro sistema NEXUM, pode entrar com o CNPJ e a senha de sempre: esta contratação aparece junto.
+
+A senha de primeiro acesso vale por ${PROVISORIA_DIAS} dias e só para o primeiro acesso: logo em seguida o app pede para você criar a sua senha.\n\nSe a senha vencer, use "Esqueci a senha" na tela de entrada.`, link: APP_URL(), botao: 'Entrar no Nexum Pay' });
     if (!para.length) out.email = { ok: false, motivo: 'sem e-mail cadastrado' };
     else { const rs = []; for (const e of para) rs.push(await enviarEmail(e, 'Seu acesso ao Nexum Pay foi liberado', html).catch((x) => ({ ok: false, motivo: x.message }))); out.email = { ok: rs.some((r) => r?.ok), para, motivo: rs.find((r) => !r?.ok)?.motivo || '' }; }
   }
