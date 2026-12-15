@@ -56,6 +56,7 @@ const ctx = { waitUntil: (p) => p.catch?.(() => null) };
 http.createServer(async (rq, rs) => {
   let b = ''; rq.on('data', (c) => (b += c)); await new Promise((r) => rq.on('end', r));
   if (rq.url === '/__log') { rs.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); return rs.end(JSON.stringify(LOG)); }
+  if (rq.url.startsWith('/__doc/')) { rs.writeHead(200, { 'content-type': 'application/json' }); return rs.end(JSON.stringify(BANCO.get(rq.url.slice(7)) || null)); }
   if (rq.url === '/__rotinas') { await worker.scheduled({ cron: '0 * * * *' }, env, ctx); rs.writeHead(200, { 'access-control-allow-origin': '*' }); return rs.end('ok'); }
   if (rq.url.startsWith('/__pagar/')) { const id = rq.url.split('/').pop(); const p = PAGS.get(id); if (p) { p.status = 'RECEIVED'; p.paymentDate = new Date().toISOString().slice(0, 10); } rs.writeHead(200); return rs.end(p ? 'pago' : 'sem'); }
   const r = await worker.fetch(new Request('http://localhost:8787' + rq.url, { method: rq.method, headers: rq.headers, body: ['GET', 'HEAD'].includes(rq.method) ? undefined : b }), env, ctx);

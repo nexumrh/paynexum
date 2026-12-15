@@ -156,6 +156,19 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
   .fundo-m{align-items:flex-end;padding:0}.folha{border-radius:24px 24px 0 0;max-height:94dvh}
   .lamina{grid-template-columns:1fr}.lamina .canh{display:none}
 }
+.fid-of,.fid-on{display:flex;align-items:center;gap:14px;margin-top:16px}.fid-of{background:linear-gradient(135deg,#0F3A24,#0B2A3E);border-color:#1F6B47}
+.fid-of .m,.fid-on .m{flex:1;min-width:0}.fid-of .m b,.fid-on .m b{display:block;font-size:15.5px}.fid-of .m small,.fid-on .m small{color:#B9CBEA;font-size:13px}
+.fid-ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#14532D;color:#86EFAC;flex:none}.fid-on .fid-ic{background:#12306E;color:#8EC2FF}
+.fid-planos{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+.fid-p{display:flex;align-items:center;gap:12px;background:#071435;border:1px solid #1D3A80;border-radius:14px;padding:12px 14px;cursor:pointer}.fid-p:has(input:checked){border-color:#22C55E;box-shadow:0 0 0 3px #22C55E26}
+.fid-p input{accent-color:#22C55E;width:18px;height:18px;flex:none}.fid-p>span:nth-of-type(1){flex:1;min-width:0}.fid-p b{display:block}.fid-p small{color:var(--mut);font-size:12px}.fid-p i.chip{font-style:normal;margin-left:6px;padding:1px 8px;font-size:10.5px}
+.fid-p .pr{text-align:right}.fid-p .pr s{display:block;color:#7F93C2;font-size:12.5px}.fid-p .pr b{font:700 18px Poppins;color:#86EFAC}
+.fid-t{font-size:14.5px;margin:16px 0 8px}
+.contrato{background:#fff;color:#0F172A;border-radius:12px;padding:14px 16px;max-height:260px;overflow:auto;font:13px/1.55 Georgia,'Times New Roman',serif}.contrato h2{font:700 14px Arial,sans-serif;text-align:center;margin:0 0 2px}.contrato .ct{text-align:center;color:#64748B;font-size:11.5px;margin-bottom:10px}.contrato p{margin:0 0 8px;text-align:justify}
+.assin{position:relative;background:#fff;border-radius:12px;margin-bottom:12px}.assin canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair}
+.assin #fCanDica{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#94A3B8;font-size:13.5px;pointer-events:none}.assin .bt{position:absolute;right:6px;bottom:4px;color:#1663F0}
+.fid-ok{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:#C9D7F5;margin:6px 0 14px}.fid-ok input{width:18px;height:18px;accent-color:#22C55E;flex:none;margin-top:1px}
+@media (max-width:900px){.fid-of,.fid-on{flex-wrap:wrap}.fid-of .bt,.fid-on .bt{width:100%}}
 .carregando{display:grid;place-items:center;min-height:60vh;color:var(--mut)}
 .giro{width:34px;height:34px;border:3px solid #1E3570;border-top-color:var(--azul);border-radius:50%;animation:g 1s linear infinite;margin:0 auto 10px}@keyframes g{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#0F2559;border:1px solid #2A4A92;color:#fff;padding:12px 18px;border-radius:14px;z-index:90;box-shadow:0 14px 40px #0009;font-weight:600;max-width:90vw}
@@ -181,7 +194,7 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
 const FB = { apiKey: 'AIzaSyDdcLJdO2qnmiGsR1EsKFu-uJfs4FRNvA4', projectId: 'nexum-30044' };
 const Q = new URLSearchParams(location.search);
 let API = (Q.get('api') || localStorage.getItem('npay:api') || '').replace(/\/+$/, '');
-const S = { token: localStorage.getItem('npay:t') || sessionStorage.getItem('npay:t') || '', dados: null, aba: 'inicio', seg: 'aberto', chat: null, menu: [], pollT: null, abrirFatura: Q.get('f') || '' };
+const S = { token: localStorage.getItem('npay:t') || sessionStorage.getItem('npay:t') || '', dados: null, aba: 'inicio', seg: 'aberto', chat: null, menu: [], pollT: null, abrirFatura: Q.get('f') || '', abrirFid: Q.has('fidelidade') ? { plano: Q.get('plano') || '' } : null, fidV: null };
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -211,6 +224,8 @@ const I = {
   sair: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
   enviar: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12 20 4l-6 16-3-7z"/></svg>',
   relogio: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  selo: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m12 6.2.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 8.3l2-.3z"/><path d="m8.5 14 -1.5 7 5-2.6 5 2.6-1.5-7"/></svg>',
+  xis: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   check: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',
 };
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
@@ -260,7 +275,7 @@ function animarCartao() {
 function telaEntrar(aviso = '') {
   clearInterval(S.pollT);
   $('#raiz').innerHTML = moldura(`<h2>Bem-vindo!</h2><p class="sub">Entre na sua conta</p>
-    ${aviso ? `<div class="msg">${esc(aviso)}</div>` : ''}<div id="m"></div>
+    ${aviso ? `<div class="msg">${esc(aviso)}</div>` : ''}${S.abrirFid ? `<div class="msg ok">Entre com a sua matrícula para ativar o Plano Fidelidade com desconto.</div>` : ''}<div id="m"></div>
     <form id="f"><label class="campo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M4 18h16"/></svg><input id="mat" autocomplete="username" placeholder="Matrícula ou CPF/CNPJ" maxlength="18" required autocapitalize="characters"></label>
       <label class="campo">${I.lock}<input id="se" type="password" autocomplete="current-password" placeholder="Senha de acesso" required><button type="button" id="olho" aria-label="Mostrar senha">${I.eye}</button></label>
       <div class="linha2"><label><input type="checkbox" id="lb" checked> Lembrar neste aparelho</label><a href="#" id="esq">Esqueci a senha</a></div>
@@ -323,6 +338,7 @@ async function iniciar() {
   if (!S.dados.liberado) { S.aba = 'suporte'; }
   render();
   if (S.abrirFatura && S.dados.liberado) { const f = (S.dados.faturas || []).find((x) => x.id === S.abrirFatura); S.abrirFatura = ''; if (f) abrirFatura(f); }
+  else if (S.abrirFid && S.dados.liberado) { const pl = S.abrirFid.plano; S.abrirFid = null; history.replaceState(null, '', location.pathname); abrirFidelidade(pl); }
 }
 const ABAS = [['inicio', 'Início', I.casa], ['faturas', 'Faturas', I.fatura], ['pagamento', 'Pagamento', I.cartao], ['carne', 'Carnê', I.carne], ['suporte', 'Suporte', I.chat], ['perfil', 'Perfil', I.user]];
 function render() {
@@ -362,6 +378,7 @@ function pgInicio() {
         <div class="card kpi"><small>Pago em ${hoje().slice(0, 4)}</small><b>${brl(r.pagoAno)}</b><span class="s">mensalidades</span></div>
         <div class="card kpi"><small>Mensalidade</small><b>${brl(c.valorMensal)}</b><span class="s">todo dia ${c.diaVencimento}</span></div>
         <div class="card kpi"><small>Matrícula</small><b style="font-size:19px">${esc(c.matricula)}</b><span class="s">${esc(c.plano || c.sistema)}</span></div></div></div>
+    <div id="fidCard"></div>
     <div class="sec-t"><h3>Atalhos</h3></div>
     <div class="atalhos"><button class="atalho" data-ir="faturas"><span>${I.pix}</span>Pagar com PIX</button><button class="atalho" data-ir="carne"><span>${I.carne}</span>Carnê</button><button class="atalho" data-ir="recibos"><span>${I.baixar}</span>Recibos</button><button class="atalho" data-ir="suporte"><span>${I.chat}</span>Suporte</button></div>
     <div class="sec-t"><h3>Próximas e últimas pagas</h3><button class="bt txt" data-ir="faturas">Ver todas</button></div>
@@ -370,6 +387,7 @@ function pgInicio() {
   if ($('#pagarP')) $('#pagarP').onclick = () => abrirFatura(p);
   $('#verF').onclick = () => { S.aba = 'faturas'; render(); };
   $$('[data-ir]').forEach((b) => (b.onclick = () => { const x = b.dataset.ir; if (x === 'recibos') { S.seg = 'pagas'; S.aba = 'faturas'; } else S.aba = x; render(); }));
+  cardFidelidade();
 }
 function pgFaturas() {
   const fs = S.dados.faturas, vis = fs.filter((f) => (S.seg === 'aberto' ? f.situacao === 'ABERTA' : S.seg === 'pagas' ? f.situacao === 'PAGA' : true));
@@ -426,6 +444,85 @@ async function abrirFatura(f) {
   desenhar();
 }
 function baixarB64(b64, nome) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })), a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
+
+/* ---------- Plano Fidelidade: preço com desconto, contrato e assinatura no app ---------- */
+async function cardFidelidade() {
+  const el = $('#fidCard'); if (!el) return;
+  let v; try { v = S.fidV || (S.fidV = await api('fidelidade')); } catch (e) { return; }
+  if (!$('#fidCard')) return;
+  if (v.ativa && v.fidelidade) {
+    const f = v.fidelidade;
+    el.innerHTML = `<div class="card fid-on"><span class="fid-ic">${I.selo}</span><div class="m"><b>Plano Fidelidade ativo${f.planoNome && f.tipo === 'planos' ? ' · ' + esc(f.planoNome) : ''}</b><small>Mês ${v.mes} de ${f.meses} · desconto de ${brl(f.descontoMensal)} por mês até ${dataBr(f.fim)}</small></div><button class="bt sec peq" id="fidVer">Ver</button></div>`;
+    $('#fidVer').onclick = () => verFidelidadeAtiva(v);
+    return;
+  }
+  const of = v.oferta; if (!of) { el.innerHTML = ''; return; }
+  const melhor = of.planos.find((p) => p.k === of.atual) || of.planos[0];
+  el.innerHTML = `<div class="card fid-of"><span class="fid-ic">${I.selo}</span><div class="m"><b>Plano Fidelidade: pague ${brl(melhor.fiel)} por mês</b><small>${of.tipo === 'percentual' ? `${String(of.descontoPct).replace('.', ',')}% de desconto` : `${brl(melhor.desconto)} a menos por mês`} ficando ${of.meses} meses com o ${esc(of.sistema)}. Hoje você paga ${brl(melhor.cheio)}.</small></div><button class="bt peq" id="fidAbrir">Quero o desconto ${I.seta}</button></div>`;
+  $('#fidAbrir').onclick = () => abrirFidelidade();
+}
+function verFidelidadeAtiva(v) {
+  const f = v.fidelidade;
+  folha(`<div class="cab"><div><h3>Plano Fidelidade ativo</h3><p>${esc(v.sistema)} · assinado em ${dataBr(f.assinadaEm)}</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo">
+    <div class="info"><div><small>Mensalidade</small><b>${brl(f.mensal)}</b></div><div><small>Sem fidelidade</small><b><s>${brl(f.cheio)}</s></b></div><div><small>Desconto</small><b>${brl(f.descontoMensal)}/mês</b></div><div><small>Prazo</small><b>${dataBr(f.inicio)} a ${dataBr(f.fim)}</b></div></div>
+    <div class="aviso">${I.selo}<span>Você está no mês <b>${v.mes} de ${f.meses}</b> e já economizou <b>${brl(v.economia)}</b>. O contrato assinado foi enviado para o e-mail da empresa. Se precisar de uma cópia, peça no suporte.</span></div></div>`);
+}
+async function abrirFidelidade(pre = '') {
+  const m = folha(`<div class="cab"><div><h3>Plano Fidelidade</h3><p>Desconto na mensalidade em troca de permanência</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo" id="fc"><div class="carregando" style="min-height:200px"><div><div class="giro"></div>Carregando os preços…</div></div></div>`);
+  let v; try { v = S.fidV = await api('fidelidade'); } catch (er) { $('#fc', m).innerHTML = `<div class="msg">${esc(er.message)}</div>`; return; }
+  if (v.ativa) { m.remove(); return verFidelidadeAtiva(v); }
+  const of = v.oferta;
+  if (!of) { $('#fc', m).innerHTML = `<div class="vazio">${I.selo}<p>O Plano Fidelidade ainda não está disponível para a sua conta do ${esc(v.sistema)}. Fale com o suporte para saber mais.</p></div>`; return; }
+  let esc1 = of.planos.find((p) => p.k === pre) || of.planos.find((p) => p.k === of.atual) || of.planos[0], tracos = 0;
+  const box = $("#fc", m);
+  box.innerHTML = `<p class="dica" style="margin:0 0 10px">${of.tipo === 'planos' ? 'Escolha o plano. O preço com desconto vale por ' : 'O desconto vale por '}<b>${of.meses} meses</b>. Depois a mensalidade volta ao preço normal, sem você precisar fazer nada.</p>
+    <div class="fid-planos">${of.planos.map((p) => `<label class="fid-p"><input type="radio" name="fp" value="${esc(p.k)}" ${p.k === esc1.k ? 'checked' : ''}><span><b>${esc(of.tipo === 'planos' ? p.nome : 'Sua mensalidade')}</b>${p.k === of.atual && of.tipo === 'planos' ? '<i class="chip">seu plano</i>' : ''}<small>${p.limite && p.limite < 99999 ? `até ${p.limite} funcionários` : p.limite ? 'funcionários ilimitados' : esc(v.sistema)}</small></span><span class="pr"><s>${brl(p.cheio)}</s><b>${brl(p.fiel)}</b><small>por mês</small></span></label>`).join('')}</div>
+    <div class="aviso">${I.escudo}<span id="fidRes"></span></div>
+    <h4 class="fid-t">Contrato</h4><div class="contrato" id="fidCt"></div>
+    <h4 class="fid-t">Quem assina pela empresa</h4>
+    <label class="campo">${I.user}<input id="fNome" placeholder="Nome completo" maxlength="100" autocomplete="name" value="${esc(S.dados.cliente.responsavel || '')}"></label>
+    <label class="campo">${I.id}<input id="fCpf" placeholder="CPF de quem assina" inputmode="numeric" maxlength="14"></label>
+    <div class="assin"><canvas id="fCan" aria-label="Quadro da assinatura"></canvas><span id="fCanDica">Assine aqui com o dedo ou o mouse</span><button type="button" class="bt txt peq" id="fLimpa">Limpar</button></div>
+    <label class="fid-ok"><input type="checkbox" id="fAce"> <span>Li o contrato e aceito o Plano Fidelidade nas condições acima, em nome da empresa.</span></label>
+    <div id="fMsg"></div>
+    <button class="bt ok bloco" id="fAss">${I.check} Assinar e ativar o desconto</button>
+    <p class="seg-txt">A assinatura registra data, hora, IP e aparelho. O contrato assinado vai em PDF para ${esc(S.dados.cliente.email || 'o e-mail da empresa')}.</p>`;
+  const resumo = () => { $('#fidRes', m).innerHTML = `Com o Plano Fidelidade você paga <b>${brl(esc1.fiel)}</b> por mês em vez de ${brl(esc1.cheio)}: economia de <b>${brl(esc1.desconto * of.meses)}</b> em ${of.meses} meses. Se sair antes, a multa é só o desconto que faltaria até o fim (cláusula 3ª).`; $('#fidCt', m).innerHTML = v.contratos?.[esc1.k] || ''; };
+  resumo();
+  $$('[name=fp]', m).forEach((r) => (r.onchange = () => { esc1 = of.planos.find((p) => p.k === r.value); resumo(); }));
+  $('#fCpf', m).oninput = (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 11); e.target.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2'); };
+  // quadro da assinatura
+  const cv = $('#fCan', m), ctx = cv.getContext('2d'), dpr = Math.max(1, window.devicePixelRatio || 1);
+  const prep = () => { const r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0B1B45'; tracos = 0; $('#fCanDica', m).style.display = ''; };
+  requestAnimationFrame(prep);
+  let des = false, ult = null;
+  const pt = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.onpointerdown = (e) => { des = true; ult = pt(e); cv.setPointerCapture(e.pointerId); $('#fCanDica', m).style.display = 'none'; };
+  cv.onpointermove = (e) => { if (!des) return; const p = pt(e); ctx.beginPath(); ctx.moveTo(ult[0], ult[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); ult = p; tracos++; };
+  cv.onpointerup = cv.onpointercancel = () => { des = false; };
+  $('#fLimpa', m).onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); prep(); };
+  $('#fAss', m).onclick = async (e) => {
+    const b = e.currentTarget, msg = (t) => { $('#fMsg', m).innerHTML = `<div class="msg">${esc(t)}</div>`; };
+    $('#fMsg', m).innerHTML = '';
+    if ($('#fNome', m).value.trim().split(/\s+/).length < 2) return msg('Escreva o nome completo de quem assina.');
+    if ($('#fCpf', m).value.replace(/\D/g, '').length !== 11) return msg('Confira o CPF de quem assina.');
+    if (tracos < 12) return msg('Desenhe a assinatura no quadro.');
+    if (!$('#fAce', m).checked) return msg('Marque que leu e aceita o contrato.');
+    b.disabled = true; b.textContent = 'Assinando…';
+    try {
+      const r = await api('fidelidade', { acao: 'aderir', plano: esc1.k, nome: $('#fNome', m).value.trim(), cpf: $('#fCpf', m).value, assinatura: cv.toDataURL('image/png'), aceito: true });
+      S.fidV = null;
+      $('.cab h3', m).textContent = 'Plano Fidelidade ativo';
+      box.innerHTML = `<div style="text-align:center;padding:10px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:#0F3A24;color:#86EFAC;display:grid;place-items:center;margin:0 auto 10px">${I.check.replace('class="ico"', 'width="32" height="32"')}</div>
+        <h3 style="font-size:22px">Desconto ativado</h3><p style="color:var(--mut)">Sua mensalidade agora é <b style="color:var(--txt)">${brl(r.fidelidade.mensal)}</b> até ${dataBr(r.fidelidade.fim)}.</p></div>
+        <div class="aviso">${I.fatura}<span>${r.faturasAjustadas ? `A fatura em aberto deste mês já foi atualizada com o desconto.` : 'As próximas faturas já vêm com o desconto.'} ${r.email ? `O contrato assinado foi enviado em PDF para <b>${esc(r.email)}</b>.` : 'O contrato ficou guardado. Se quiser uma cópia por e-mail, peça no suporte.'}</span></div>
+        <button class="bt bloco" id="fOk">Continuar</button>`;
+      $('#fOk', m).onclick = () => m.remove();
+      try { S.dados = await api('eu'); } catch (er) { }
+      render();
+    } catch (er) { msg(er.message); b.disabled = false; b.innerHTML = I.check + ' Assinar e ativar o desconto'; }
+  };
+}
 
 /* ---------- carnê ---------- */
 async function pgCarne() {
@@ -648,6 +745,11 @@ async function apiTeste(rota, d = {}) {
     case 'cartaoRemover': T.pag.cartao = null; T.pag.debitoAuto = null; return T.pag;
     case 'debitoAutomatico': if (d.modo === 'CARTAO' && !T.pag.cartao) throw new Error('Cadastre um cartão primeiro.'); T.pag.debitoAuto = d.modo === 'OFF' ? null : { modo: d.modo === 'PIX' ? 'PIX' : 'CARTAO', desde: Date.now() }; return T.pag;
     case 'trocarSenha': return { token: TOKEN_TESTE, ok: true };
+    case 'fidelidade': {
+      const cheio = 99.9, fiel = 89.91, of = { origem: 'TESTE', sistema: 'NEXUM PAY (modo de teste)', tipo: 'percentual', meses: 12, descontoPct: 10, atual: 'atual', planos: [{ k: 'atual', nome: 'Teste', cheio, fiel, desconto: 9.99 }] };
+      if (d.acao === 'aderir') throw new Error('No modo de teste a fidelidade não é assinada. Com uma matrícula real o desconto vale na hora e o contrato vai por e-mail.');
+      return { ativa: false, sistema: of.sistema, oferta: of, contratos: { atual: '<h2>CONTRATO DE ADESÃO AO PLANO FIDELIDADE (EXEMPLO)</h2><div class="ct">Modo de teste</div><p>Com uma matrícula real aparece aqui o contrato completo, com o seu desconto, o prazo e a multa proporcional.</p>' } };
+    }
     case 'suporte': {
       if (d.acao === 'avaliar') return { ok: true };
       const ch = testeChat(d.acao === 'novo');

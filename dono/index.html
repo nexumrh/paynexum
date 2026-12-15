@@ -456,5 +456,6 @@ async function pgConfig() {
   $('#tst').onclick = (e) => acao(e.currentTarget, () => api('testarMensagem', { email: $('#te').value.trim(), telefone: $('#tt').value.trim() }), (r) => Object.entries(r).map(([k, v]) => `${k}: ${v.ok ? 'ok' : v.motivo}`).join(' · ') || 'Informe um e-mail ou WhatsApp.');
 }
 </script>
+<script src="fidelidade.js?v=20261215a"></script>
 </body>
 </html>

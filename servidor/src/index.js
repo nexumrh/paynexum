@@ -6,6 +6,8 @@
 import { C, db, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
 import { ROTAS_CLIENTE } from './cliente.js';
 import { ROTAS_DONO } from './dono.js';
+import { ROTAS_CLIENTE_FID, ROTAS_DONO_FID } from './fidelidade.js';
+Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID); Object.assign(ROTAS_DONO, ROTAS_DONO_FID);
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
 import { sincronizar, integracaoEntrada } from './integracoes.js';
 import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';

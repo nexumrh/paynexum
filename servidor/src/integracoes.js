@@ -1,5 +1,6 @@
 // Integração com os sistemas NEXUM: NexumCell e DATACON (pelos servidores deles, com assinatura HMAC)
 // e NEXUM RH (mesmo Firebase do Nexum Pay, direto no banco).
+import { valorComFidelidade } from './fidelidade.js';
 import { db, env, erro, C, config, agora, hoje, addDias, texto, soD, r2, novaMatricula, hashSenha, SENHA_INICIAL, notificarDono, registrar, ORIGENS } from './base.js';
 
 // endereços dos servidores: Portal do Dono → Configurações → Integrações (ou variáveis NEXUMCELL_URL / DATACON_URL)
@@ -92,14 +93,16 @@ export async function sincronizar(origens = ['NEXUMCELL', 'NEXUM_RH', 'DATACON']
         if (ix?.matricula) {
           const ref = C.clientes().doc(ix.matricula), c = (await ref.get()).data() || {};
           const upd = { ...base };
-          if (!c.valorManual && Number(it.valor) > 0) upd.valorMensal = r2(it.valor);
+          if (Number(it.valor) > 0) upd.valorOrigem = r2(it.valor);
+          // Plano Fidelidade: enquanto durar, a mensalidade vem com o desconto (depois volta sozinha ao valor do sistema)
+          if (!c.valorManual && Number(it.valor) > 0) upd.valorMensal = valorComFidelidade(c, it.valor);
           if (!c.diaManual && Number(it.diaVencimento) >= 1) upd.diaVencimento = Math.min(28, Number(it.diaVencimento));
           await ref.set(upd, { merge: true }); atualizados++;
           if (!it.matricula) vinculos.push({ id: it.id, matricula: ix.matricula });
           continue;
         }
         const m = await novaMatricula(), s = await hashSenha(SENHA_INICIAL);
-        await C.clientes().doc(m).set({ ...base, matricula: m, valorMensal: r2(it.valor), diaVencimento: Math.min(28, Math.max(1, Number(it.diaVencimento) || cfg.cobranca.diaPadrao)), senhaHash: s.hash, senhaSal: s.sal, senhaTrocada: false,
+        await C.clientes().doc(m).set({ ...base, matricula: m, valorMensal: r2(it.valor), valorOrigem: r2(it.valor), diaVencimento: Math.min(28, Math.max(1, Number(it.diaVencimento) || cfg.cobranca.diaPadrao)), senhaHash: s.hash, senhaSal: s.sal, senhaTrocada: false,
           situacaoAcesso: 'PENDENTE', cobrar: true, criadoEm: agora(), criadoPor: por, versaoSessao: 0 });
         await idx.set({ matricula: m, origem: o, origemId: String(it.id) });
         vinculos.push({ id: it.id, matricula: m }); novos++;
