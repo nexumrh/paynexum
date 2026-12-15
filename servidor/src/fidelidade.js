@@ -13,6 +13,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 export const RH_PLANOS = { essencial: { nome: 'Ponto Essencial', limite: 10, cheio: 99 }, profissional: { nome: 'Profissional', limite: 50, cheio: 299 }, empresa: { nome: 'Empresa', limite: 99999, cheio: 499 } };
 export const RH_FID_PADRAO = { meses: 12, precos: { essencial: 89, profissional: 269, empresa: 449 } }; // o mesmo padrão do Painel do Dono do NEXUM RH
 const ORIGENS_PCT = ['NEXUMCELL', 'DATACON'];
+const PCT_PADRAO = { ligada: true, descontoPct: 10, meses: 12 };
 const MESES_OK = (n) => Math.min(36, Math.max(3, Math.floor(Number(n) || 12)));
 
 async function cfgRh() {
@@ -24,7 +25,8 @@ async function cfgRh() {
   return { meses: MESES_OK(d.meses || RH_FID_PADRAO.meses), planos, ligada: d.ligada !== false };
 }
 export async function cfgPct(origem) {
-  const f = ((await config()).fidelidade || {})[origem] || {}, pct = r2(f.descontoPct);
+  // padrão definido pela Wevellen em 15/12/2026: 10% por 12 meses na NexumCell e no DATACON (o Portal do Dono pode mudar ou desligar)
+  const f = ((await config()).fidelidade || {})[origem] || PCT_PADRAO, pct = r2(f.descontoPct);
   return { ligada: f.ligada === true && pct > 0 && pct < 100, descontoPct: pct, meses: MESES_OK(f.meses || 12) };
 }
 

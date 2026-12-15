@@ -29,7 +29,8 @@ async function entrar(m) { const em = cl.find((c) => c.matricula === m).email, s
 // tabela pública (o NEXUM RH mostra antes de levar ao Nexum Pay)
 const pr = await api('/api/fidelidadePrecos', { origem: 'NEXUM_RH' });
 ok(pr.meses === 12 && pr.planos.map((p) => p.fiel).join() === '89,269,449' && pr.planos[1].cheio === 299, 'preços públicos do RH: ' + pr.planos.map((p) => `${p.k} ${p.cheio}→${p.fiel}`).join(', '));
-const pc = await api('/api/fidelidadePrecos', { origem: 'NEXUMCELL' }); ok(pc.disponivel === false, 'NexumCell sem desconto definido: fidelidade fora do ar');
+const pc = await api('/api/fidelidadePrecos', { origem: 'NEXUMCELL' }); ok(pc.descontoPct === 10 && pc.meses === 12, 'NexumCell já com 10% por 12 meses (padrão): ' + JSON.stringify(pc).slice(0, 120));
+const pd = await api('/api/fidelidadePrecos', { origem: 'DATACON' }); ok(pd.descontoPct === 10 && pd.meses === 12, 'DATACON já com 10% por 12 meses (padrão)');
 
 // cliente do RH
 const T = await entrar(rh.matricula);
@@ -70,6 +71,7 @@ ok(vc.oferta?.tipo === 'percentual' && vc.oferta.planos[0].cheio === 79.99 && vc
 const ac = await api('/api/fidelidade', { acao: 'aderir', nome: 'Carla Mendes', cpf: '52998224725', assinatura: ASS, aceito: true }, T2);
 ok(ac.ok && ac.fidelidade.mensal === 71.99, 'cliente NexumCell aderiu');
 await dono('sincronizar'); const celD = (await dono('clientes')).itens.find((c) => c.matricula === cel.matricula); ok(celD.valorMensal === 71.99, 'sincronização mantém 10% de desconto: ' + celD.valorMensal);
-const T3 = await entrar(dc.matricula), vd = await api('/api/fidelidade', {}, T3); ok(vd.oferta === null, 'DATACON sem desconto definido: sem oferta');
+const T3 = await entrar(dc.matricula), vd0 = await api('/api/fidelidade', {}, T3); ok(vd0.oferta && vd0.oferta.descontoPct === 10, 'DATACON oferece 10%: ' + JSON.stringify(vd0.oferta).slice(0, 140));
+await dono('fidelidade', { salvar: { DATACON: { ligada: false, descontoPct: 10, meses: 12 } } }); const vd = await api('/api/fidelidade', {}, T3); ok(vd.oferta === null, 'DATACON desligado pelo dono: sem oferta');
 const ctr = await dono('fidelidadeContrato', { tok: ac.fidelidade.tok }); fs.writeFileSync('/tmp/contrato-fid.html', ctr.html);
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO OK');
