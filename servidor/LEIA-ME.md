@@ -45,7 +45,7 @@ Mesmo sem webhook, a rotina de hora em hora confere os pagamentos no Asaas.
 ## 5. Primeiro acesso
 Abra pay.nexumdp.com.br/dono/, entre com o login do NEXUM, cole o endereço do Worker (fica salvo para o app dos clientes também),
 vá em **Integrações e configurações**, preencha os endereços, os dados da empresa e clique em **Sincronizar agora**.
-Cada empresa ganha uma matrícula (M + 7 números) e a senha inicial 123456, aguardando a sua liberação.
+Cada empresa ganha uma matrícula (M + 7 números), aguardando a liberação. Na liberação (à mão ou automática pelo vínculo) o Nexum Pay cria uma senha de primeiro acesso só daquela empresa, que vale 7 dias, e manda por e-mail. Empresas do NEXUM RH também recebem um aviso no sistema, onde o administrador vê a matrícula e a senha.
 
 ## Teste local
 `node teste/build-teste.mjs && node teste/servir.mjs` e, em outro terminal, `node teste/cenario.mjs` (banco em memória e Asaas/Brevo/IA simulados).

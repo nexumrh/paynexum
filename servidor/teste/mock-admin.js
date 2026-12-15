@@ -34,7 +34,7 @@ const firestore = {
   batch() { const ops = []; return { set: (r, d, o) => ops.push(() => r.set(d, o)), update: (r, d) => ops.push(() => r.update(d)), delete: (r) => ops.push(() => r.delete()), commit: async () => { for (const o of ops) await o(); } }; },
   async runTransaction(fn) { const ops = []; const t = { get: (r) => r.get(), set: (r, d, o) => { ops.push(() => r.set(d, o)); return t; }, update: (r, d) => { ops.push(() => r.update(d)); return t; }, delete: (r) => { ops.push(() => r.delete()); return t; } }; const res = await fn(t); for (const o of ops) await o(); return res; },
 };
-async function verifyIdToken(tok) { if (!String(tok).startsWith('dono:')) throw new Error('inválido'); const email = tok.slice(5); return { uid: 'u1', sub: 'u1', email, name: 'Dono Teste' }; }
+async function verifyIdToken(tok) { if (!String(tok).startsWith('dono:')) throw new Error('inválido'); const [email, uid = 'u1'] = tok.slice(5).split('|'); return { uid, sub: uid, email, name: 'Dono Teste', auth_time: 1000 }; }
 const admin = { firestore: () => firestore, auth: () => ({ verifyIdToken }) };
 export default admin;
 export const _interno = { conta: () => ({ private_key: 'chave-de-teste', project_id: 'teste' }) };

@@ -1,10 +1,11 @@
 // Rotas do Portal do Dono do Nexum Pay.
-import { db, C, env, erro, config, limparCacheConfig, CONFIG_PADRAO, agora, hoje, addDias, difDias, competencia, addMeses, vencimentoDe, r2, brl, texto, soD, emailOk, novaMatricula, hashSenha, SENHA_INICIAL, normMatricula, ehMatricula, registrar, exigirDono, ORIGENS, APP_URL, nomeComp } from './base.js';
+import { db, C, env, erro, config, limparCacheConfig, CONFIG_PADRAO, agora, hoje, addDias, difDias, competencia, addMeses, vencimentoDe, r2, brl, texto, soD, emailOk, novaMatricula, hashSenhaTrancada, emitirProvisoria, provisoriaAtual, normMatricula, ehMatricula, registrar, exigirDono, ORIGENS, APP_URL, nomeComp } from './base.js';
 import { asaasLigado, asaasSandbox, saldoAsaas, gerarBoleto, cancelarBoleto, asaas } from './asaas.js';
 import { criarFatura, gerarMes, gerarCarne, baixar, lembrar, regua, conferirAsaas } from './faturas.js';
 import { enviarEmail, htmlEmail, enviarWhatsapp, preencher, statusWhatsapp, emailLigado, registrarDisparo } from './mensagens.js';
 import { respostaDono } from './suporte.js';
 import { sincronizar, testarOrigem, mudarModo, chamarOrigem } from './integracoes.js';
+import { liberarAcesso, reenviarAcesso, enviarAcesso, liberarAutomaticos, conferirVinculo } from './acessos.js';
 
 const todos = async (col) => (await col.get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 const semSegredo = ({ senhaHash, senhaSal, codigoHash, cartao, pixAuto, ...c }) => ({ ...c,
@@ -18,15 +19,6 @@ function situacaoCliente(c, fs, hj) {
   const diasAtraso = atras.length ? Math.max(...atras.map((f) => difDias(hj, f.vencimento))) : 0;
   const cob = atras.length ? 'ATRASADO' : prox && difDias(prox.vencimento, hj) <= 5 ? 'PROXIMO' : 'EM_DIA';
   return { cobranca: cob, diasAtraso, emAtraso: r2(atras.reduce((s, f) => s + f.valor, 0)), emAberto: r2(ab.reduce((s, f) => s + f.valor, 0)), proximoVenc: prox?.vencimento || null, proximoValor: prox?.valor || null, ultimoPagamento: fs.filter((f) => f.situacao === 'PAGA').map((f) => f.pagoData).sort().pop() || null };
-}
-
-async function enviarAcesso(c, m, canais = ['email']) {
-  const cfg = await config(), v = { nome: (c.responsavel || c.nome || '').split(' ')[0], matricula: m, link: APP_URL() }, out = {};
-  if (canais.includes('email')) out.email = await enviarEmail(c.email, 'Seu acesso ao Nexum Pay foi liberado', htmlEmail({ titulo: 'Acesso liberado', destaque: [['Matrícula', m], ['Senha inicial', SENHA_INICIAL]],
-    corpo: `Olá, ${v.nome}!\n\nO acesso da ${c.nome} ao Nexum Pay foi liberado. No Nexum Pay você acompanha e paga as mensalidades do ${ORIGENS[c.origem]?.nome || 'seu sistema NEXUM'} com PIX, boleto ou cartão, imprime o carnê e baixa os recibos.\n\nEntre com a matrícula e a senha inicial acima. No primeiro acesso, o app pede para você criar a sua senha.`, link: APP_URL(), botao: 'Entrar no Nexum Pay' }));
-  if (canais.includes('whatsapp') && c.telefone) out.whatsapp = await enviarWhatsapp(c.telefone, preencher(cfg.textos.acesso, v), { nome: c.responsavel || c.nome, empresa: c.nome }).catch((e) => ({ ok: false, motivo: e.message }));
-  for (const [canal, r] of Object.entries(out)) await registrarDisparo({ matricula: m, tipo: 'acesso', canal, ok: !!r?.ok, motivo: r?.motivo || r?.canal || '' });
-  return out;
 }
 
 export const ROTAS_DONO = {
@@ -63,10 +55,44 @@ export const ROTAS_DONO = {
 
   async cliente(d) {
     const m = normMatricula(d.matricula), c = (await C.clientes().doc(m).get()).data(); if (!c) throw erro('Cliente não encontrado.', 404);
-    const [fs, disp, chs] = await Promise.all([C.faturas().where('matricula', '==', m).get(), C.disparos().where('matricula', '==', m).get(), C.chamados().where('matricula', '==', m).get()]);
+    const [fs, disp, chs, lg] = await Promise.all([C.faturas().where('matricula', '==', m).get(), C.disparos().where('matricula', '==', m).get(), C.chamados().where('matricula', '==', m).get(), C.log().where('alvo', '==', m).get().catch(() => ({ docs: [] }))]);
     const faturas = fs.docs.map((x) => ({ id: x.id, ...x.data(), asaas: x.data().asaas ? { ...x.data().asaas, pixImg: undefined } : null })).sort((a, b) => b.vencimento.localeCompare(a.vencimento));
     return { cliente: { ...semSegredo(c), matricula: m, senhaInicial: !c.senhaTrocada }, ...situacaoCliente(c, faturas.filter((f) => f.situacao !== 'CANCELADA'), hoje()), faturas,
-      disparos: disp.docs.map((x) => x.data()).sort((a, b) => b.em - a.em).slice(0, 40), chamados: chs.docs.map((x) => ({ id: x.id, protocolo: x.data().protocolo, status: x.data().status, criadoEm: x.data().criadoEm, ultimaMsg: x.data().ultimaMsg })).sort((a, b) => b.criadoEm - a.criadoEm) };
+      disparos: disp.docs.map((x) => x.data()).sort((a, b) => b.em - a.em).slice(0, 40), chamados: chs.docs.map((x) => ({ id: x.id, protocolo: x.data().protocolo, status: x.data().status, criadoEm: x.data().criadoEm, ultimaMsg: x.data().ultimaMsg })).sort((a, b) => b.criadoEm - a.criadoEm),
+      historico: lg.docs.map((x) => { const v = x.data(); return { em: v.em, acao: v.acao, det: v.det, por: v.por }; }).sort((a, b) => b.em - a.em).slice(0, 60) };
+  },
+
+  /** Indicadores do negócio (só leitura): receita recorrente, inadimplência, pontualidade, formas de pagamento, adoção. */
+  async indicadores(d) {
+    const hj = hoje(), comp = /^\d{4}-\d{2}$/.test(d.mes || '') ? d.mes : competencia(hj);
+    const [cls, fs] = await Promise.all([todos(C.clientes()), todos(C.faturas())]);
+    const ativos = cls.filter((c) => c.situacaoAcesso !== 'EXCLUIDO'), validas = fs.filter((f) => f.situacao !== 'CANCELADA');
+    const porMat = new Map(); for (const f of validas) porMat.set(f.matricula, [...(porMat.get(f.matricula) || []), f]);
+    const sit = new Map(ativos.map((c) => [c.id, situacaoCliente(c, porMat.get(c.id) || [], hj)]));
+    const pagantes = ativos.filter((c) => c.cobrar !== false && +c.valorMensal > 0);
+    const mrr = r2(pagantes.reduce((s, c) => s + +c.valorMensal, 0));
+    const emAtraso = r2([...sit.values()].reduce((s, x) => s + x.emAtraso, 0));
+    const forma = (f) => { const t = String(f.forma || '').toLowerCase(); return /pix/.test(t) ? 'PIX' : /cart/.test(t) ? 'Cartão' : /bolet/.test(t) ? 'Boleto' : 'Outros'; };
+    const ini90 = addDias(hj, -90), pagas90 = validas.filter((f) => f.situacao === 'PAGA' && String(f.pagoData || '') >= ini90);
+    const formas = {}; for (const f of pagas90) { const k = forma(f); formas[k] = formas[k] || { qtd: 0, valor: 0 }; formas[k].qtd++; formas[k].valor = r2(formas[k].valor + (f.valorPago || f.valor)); }
+    const pontuais = pagas90.filter((f) => String(f.pagoData || '') <= f.vencimento).length;
+    const fim30 = addDias(hj, 30), previstas = validas.filter((f) => f.situacao === 'ABERTA' && f.vencimento >= hj && f.vencimento <= fim30);
+    const serie = Array.from({ length: 12 }, (_, i) => addMeses(comp, i - 11)).map((m) => {
+      const x = validas.filter((f) => f.vencimento.slice(0, 7) === m), venc = x.filter((f) => f.vencimento < hj);
+      const novos = ativos.filter((c) => c.criadoEm && competencia(new Date(c.criadoEm).toISOString().slice(0, 10)) === m).length;
+      return { mes: m, esperado: r2(x.reduce((s, f) => s + f.valor, 0)), recebido: r2(x.filter((f) => f.situacao === 'PAGA').reduce((s, f) => s + (f.valorPago || f.valor), 0)),
+        inadimplente: r2(venc.filter((f) => f.situacao === 'ABERTA').reduce((s, f) => s + f.valor, 0)), novos };
+    });
+    const origens = Object.keys(ORIGENS).map((o) => { const cs = pagantes.filter((c) => (c.origem || 'AVULSO') === o); return { origem: o, nome: ORIGENS[o].nome, cor: ORIGENS[o].cor, clientes: cs.length, mrr: r2(cs.reduce((s, c) => s + +c.valorMensal, 0)), emAtraso: r2(ativos.filter((c) => (c.origem || 'AVULSO') === o).reduce((s, c) => s + sit.get(c.id).emAtraso, 0)) }; });
+    const atrasados = ativos.filter((c) => sit.get(c.id).emAtraso > 0).map((c) => ({ matricula: c.id, nome: c.nome, origem: c.origem, emAtraso: sit.get(c.id).emAtraso, diasAtraso: sit.get(c.id).diasAtraso, email: c.email || '', telefone: c.telefone || '' })).sort((a, b) => b.emAtraso - a.emAtraso);
+    const lib = ativos.filter((c) => c.situacaoAcesso === 'LIBERADO');
+    return {
+      mes: comp, geradoEm: agora(), mrr, arr: r2(mrr * 12), ticketMedio: pagantes.length ? r2(mrr / pagantes.length) : 0, clientesPagantes: pagantes.length, clientes: ativos.length,
+      emAtraso, taxaInadimplencia: mrr ? Math.round((emAtraso / mrr) * 1000) / 10 : 0, clientesAtrasados: atrasados.length,
+      pontualidade: pagas90.length ? Math.round((pontuais / pagas90.length) * 100) : null, pagas90: pagas90.length, recebido90: r2(pagas90.reduce((s, f) => s + (f.valorPago || f.valor), 0)),
+      previsto30: r2(previstas.reduce((s, f) => s + f.valor, 0)), previstas30: previstas.length, formas, serie, origens, atrasados: atrasados.slice(0, 15),
+      adocao: { liberados: lib.length, senhaCriada: lib.filter((c) => c.senhaTrocada).length, liberadosAuto: lib.filter((c) => c.liberadoAuto).length, pendentes: ativos.filter((c) => c.situacaoAcesso === 'PENDENTE').length, debitoAuto: ativos.filter((c) => c.debitoAuto?.modo).length, ultimoAcesso30: ativos.filter((c) => c.ultimoAcesso && agora() - c.ultimoAcesso < 30 * 864e5).length },
+    };
   },
 
   async salvarCliente(d, req, eu) {
@@ -83,12 +109,12 @@ export const ROTAS_DONO = {
     if (d.inicioCobranca !== undefined) upd.inicioCobranca = /^\d{4}-\d{2}$/.test(d.inicioCobranca) ? d.inicioCobranca : '';
     if (novo) {
       if (!upd.nome) throw erro('Informe o nome da empresa.');
-      const s = await hashSenha(SENHA_INICIAL);
-      Object.assign(upd, { matricula: m, origem: ORIGENS[d.origem] ? d.origem : 'AVULSO', origemId: '', senhaHash: s.hash, senhaSal: s.sal, senhaTrocada: false, situacaoAcesso: d.liberar ? 'LIBERADO' : 'PENDENTE', cobrar: d.cobrar !== false, criadoEm: agora(), criadoPor: eu.nome, versaoSessao: 0, ativoOrigem: true, ...(d.liberar ? { liberadoEm: agora(), liberadoPor: eu.nome } : {}) });
+      const s = await hashSenhaTrancada();
+      Object.assign(upd, { matricula: m, origem: ORIGENS[d.origem] ? d.origem : 'AVULSO', origemId: '', senhaHash: s.hash, senhaSal: s.sal, senhaTrocada: false, situacaoAcesso: 'PENDENTE', cobrar: d.cobrar !== false, criadoEm: agora(), criadoPor: eu.nome, versaoSessao: 0, ativoOrigem: true });
     }
     await ref.set(upd, { merge: true });
     await registrar(novo ? 'Cliente cadastrado' : 'Cliente alterado', `${m} · ${upd.nome || atual?.nome || ''}`, eu.nome, m);
-    if (novo && d.liberar) await enviarAcesso({ ...upd }, m, ['email', 'whatsapp']);
+    if (novo && d.liberar) await liberarAcesso(m, { ...upd }, { por: eu.nome, canais: ['email', 'whatsapp'] });
     return { matricula: m };
   },
 
@@ -97,13 +123,16 @@ export const ROTAS_DONO = {
     const lista = (Array.isArray(d.matriculas) ? d.matriculas : [d.matricula]).map(normMatricula).filter(ehMatricula).slice(0, 200), out = [];
     for (const m of lista) {
       const ref = C.clientes().doc(m), c = (await ref.get()).data(); if (!c) continue;
-      if (d.acao === 'liberar') { await ref.set({ situacaoAcesso: 'LIBERADO', liberadoEm: agora(), liberadoPor: eu.nome }, { merge: true }); out.push({ m, envio: d.enviar === false ? null : await enviarAcesso(c, m, d.canais || ['email', 'whatsapp']) }); }
-      else if (d.acao === 'bloquear') { await ref.set({ situacaoAcesso: 'BLOQUEADO', bloqueadoEm: agora(), bloqueadoPor: eu.nome, motivoBloqueio: texto(d.motivo, 200), versaoSessao: (c.versaoSessao || 0) + 1 }, { merge: true }); out.push({ m }); }
-      else if (d.acao === 'resetar') { const s = await hashSenha(SENHA_INICIAL); await ref.set({ senhaHash: s.hash, senhaSal: s.sal, senhaTrocada: false, versaoSessao: (c.versaoSessao || 0) + 1, falhas: 0, bloqueadoAte: 0 }, { merge: true }); out.push({ m, envio: d.enviar === false ? null : await enviarAcesso(c, m, d.canais || ['email']) }); }
-      else if (d.acao === 'reenviar') out.push({ m, envio: await enviarAcesso(c, m, d.canais || ['email', 'whatsapp']) });
-      else if (d.acao === 'excluir') { await ref.set({ situacaoAcesso: 'EXCLUIDO', cobrar: false, excluidoEm: agora(), excluidoPor: eu.nome, versaoSessao: (c.versaoSessao || 0) + 1 }, { merge: true }); out.push({ m }); }
+      if (d.acao === 'liberar') out.push(await liberarAcesso(m, c, { por: eu.nome, canais: d.canais || ['email', 'whatsapp'], enviar: d.enviar !== false }));
+      else if (d.acao === 'bloquear') { await ref.set({ situacaoAcesso: 'BLOQUEADO', bloqueadoEm: agora(), bloqueadoPor: eu.nome, motivoBloqueio: texto(d.motivo, 200), versaoSessao: (c.versaoSessao || 0) + 1 }, { merge: true }); out.push({ m }); await registrar('Acesso bloqueado', `${m} · ${c.nome}`, eu.nome, m); }
+      // "Gerar nova senha": senha de primeiro acesso nova (a anterior deixa de valer) e reenvio; quem estava bloqueado continua bloqueado
+      else if (d.acao === 'resetar') {
+        if (c.situacaoAcesso === 'LIBERADO') { out.push(await liberarAcesso(m, c, { por: eu.nome, canais: d.canais || ['email'], enviar: d.enviar !== false })); }
+        else { await emitirProvisoria(m, c); out.push({ m, envio: null }); await registrar('Senha de primeiro acesso refeita', `${m} · ${c.nome}`, eu.nome, m); }
+      }
+      else if (d.acao === 'reenviar') out.push(await reenviarAcesso(m, c, d.canais || ['email', 'whatsapp'], eu.nome));
+      else if (d.acao === 'excluir') { await ref.set({ situacaoAcesso: 'EXCLUIDO', cobrar: false, excluidoEm: agora(), excluidoPor: eu.nome, versaoSessao: (c.versaoSessao || 0) + 1 }, { merge: true }); out.push({ m }); await registrar('Cliente excluído', `${m} · ${c.nome}`, eu.nome, m); }
       else throw erro('Ação inválida.');
-      await registrar({ liberar: 'Acesso liberado', bloquear: 'Acesso bloqueado', resetar: 'Senha voltou para 123456', reenviar: 'Acesso reenviado', excluir: 'Cliente excluído' }[d.acao], `${m} · ${c.nome}`, eu.nome, m);
     }
     return { ok: true, itens: out };
   },
@@ -171,7 +200,7 @@ export const ROTAS_DONO = {
   async config(d, req, eu) {
     if (d.salvar) {
       const atual = (await C.config().get()).data() || {}, x = d.salvar, novo = { ...atual };
-      for (const k of ['empresa', 'cobranca', 'regua', 'textos', 'nfse', 'suporte', 'ia', 'origens']) if (x[k] && typeof x[k] === 'object') novo[k] = { ...(atual[k] || {}), ...x[k] };
+      for (const k of ['empresa', 'cobranca', 'regua', 'textos', 'nfse', 'suporte', 'ia', 'origens', 'liberacaoAuto']) if (x[k] && typeof x[k] === 'object') novo[k] = { ...(atual[k] || {}), ...x[k] };
       // origens e manutenção: junta campo a campo de cada sistema (salvar o endereço não pode apagar o "cobrar")
       for (const k of ['origens', 'manutencao']) if (x[k] && typeof x[k] === 'object') novo[k] = Object.fromEntries([...new Set([...Object.keys(atual[k] || {}), ...Object.keys(x[k])])].map((o) => [o, { ...((atual[k] || {})[o] || {}), ...(x[k][o] || {}) }]));
       if (Array.isArray(x.equipe)) novo.equipe = x.equipe.filter((e) => emailOk(e.email)).slice(0, 30).map((e) => ({ email: String(e.email).toLowerCase(), nome: texto(e.nome, 60), papel: ['EQUIPE', 'FINANCEIRO', 'SUPORTE'].includes(e.papel) ? e.papel : 'EQUIPE', ativo: e.ativo !== false }));
@@ -186,6 +215,38 @@ export const ROTAS_DONO = {
   async rodarRegua(d, req, eu) { const r = await regua(); await C.estado().set({ reguaEm: agora(), regua: r }, { merge: true }); await registrar('Cobrança automática rodada à mão', JSON.stringify(r), eu.nome); return r; },
   async conferir() { return conferirAsaas(200); },
   async sincronizar(d, req, eu) { return sincronizar(Array.isArray(d.origens) && d.origens.length ? d.origens : undefined, eu.nome); },
+
+  /** Liberação automática: liga/desliga e confere agora quem está aguardando (sincroniza antes). */
+  async liberacaoAuto(d, req, eu) {
+    if (d.ligada !== undefined) {
+      const atual = (await C.config().get()).data() || {};
+      await C.config().set({ ...atual, liberacaoAuto: { ...(atual.liberacaoAuto || {}), ligada: !!d.ligada, em: agora(), por: eu.nome } }); limparCacheConfig();
+      await registrar(d.ligada ? 'Liberação automática ligada' : 'Liberação automática desligada', '', eu.nome);
+    }
+    let r = null;
+    if (d.conferir) { await sincronizar(undefined, eu.nome, { semAuto: true }); r = await liberarAutomaticos(eu.nome); }
+    return { ligada: (await config(true)).liberacaoAuto.ligada !== false, resultado: r };
+  },
+  /** Painel do Dono do NEXUM RH: situação do NEXUM PAY de uma empresa. */
+  async rhStatus(d) {
+    const tid = texto(d.tenantId, 80); if (!tid) throw erro('Empresa não informada.');
+    const ix = (await C.indice().doc(`NEXUM_RH_${tid.replace(/\//g, '_')}`).get()).data(), m = ix?.matricula, c = m ? (await C.clientes().doc(m).get()).data() : null;
+    if (!c) return { existe: false };
+    return { existe: true, matricula: m, situacaoAcesso: c.situacaoAcesso, senhaCriada: !!c.senhaTrocada, liberadoEm: c.liberadoEm || null, liberadoPor: c.liberadoPor || '', liberadoAuto: c.liberadoAuto || null, provisoriaExpira: c.provisoriaExpira || null, email: c.email || '', autoMotivo: c.autoMotivo || '' };
+  },
+  /** Painel do Dono do NEXUM RH: libera o NEXUM PAY da empresa (cria a matrícula se ainda não tiver), manda e-mail e aviso no RH. */
+  async liberarRh(d, req, eu) {
+    const tid = texto(d.tenantId, 80); if (!tid) throw erro('Empresa não informada.');
+    if (!(await db.collection('tenants').doc(tid).get()).exists) throw erro('Empresa não encontrada no NEXUM RH.', 404);
+    let ix = (await C.indice().doc(`NEXUM_RH_${tid.replace(/\//g, '_')}`).get()).data();
+    if (!ix?.matricula) { await sincronizar(['NEXUM_RH'], eu.nome, { semAuto: true }); ix = (await C.indice().doc(`NEXUM_RH_${tid.replace(/\//g, '_')}`).get()).data(); }
+    if (!ix?.matricula) throw erro('Não foi possível criar a matrícula desta empresa no Nexum Pay. Confira se o NEXUM RH está ligado em Integrações do Nexum Pay.');
+    const m = ix.matricula, c = (await C.clientes().doc(m).get()).data();
+    if (!c || c.situacaoAcesso === 'EXCLUIDO') throw erro('Este cliente foi excluído no Nexum Pay. Reative pelo Portal do Dono do Nexum Pay.');
+    if (c.situacaoAcesso === 'BLOQUEADO' && !d.desbloquear) throw erro('O acesso desta empresa está bloqueado no Nexum Pay. Desbloqueie pelo Portal do Dono do Nexum Pay.', 409, 'bloqueado');
+    const r = await liberarAcesso(m, c, { por: eu.nome, canais: ['email'] });
+    return { ok: true, matricula: m, email: r.envio?.email || null, avisoRh: r.avisoRh, validade: r.validade };
+  },
 
   async integracoes() {
     const cfg = await config(), out = { asaas: { ligado: asaasLigado(), sandbox: asaasSandbox(), webhook: !!env('ASAAS_WEBHOOK_TOKEN') }, email: { ligado: emailLigado(), remetente: env('BREVO_REMETENTE') }, ia: { ligada: !!env('GROQ_API_KEY') }, integracao: { segredo: env('NEXUM_PAY_SEGREDO').length >= 32 }, origens: {} };

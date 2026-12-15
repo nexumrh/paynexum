@@ -23,7 +23,8 @@ const cl = (await dono('clientes')).itens, rh = cl.find((c) => c.nome.startsWith
 await dono('acesso', { acao: 'liberar', matriculas: [rh.matricula, cel.matricula, dc.matricula] });
 await dono('modoOrigem', { origem: 'NEXUMCELL', cobrar: true });
 await dono('gerarMes', {});
-async function entrar(m) { const e = await api('/api/entrar', { matricula: m, senha: '123456' }); const t = await api('/api/trocarSenha', { atual: '123456', nova: 'NexumForte9' }, 'Bearer ' + e.token); return 'Bearer ' + t.token; }
+async function senhaDoEmail(para) { const l = (await (await fetch(B + '/__log')).json()).filter((x) => x[0] === 'brevo' && /acesso ao Nexum Pay/.test(x[1]) && x[3].includes(para)); const h = l.at(-1)?.[4] || ''; const m = h.match(/primeiro acesso<\/div><div[^>]*>([^<]+)</); return m ? m[1] : ''; }
+async function entrar(m) { const em = cl.find((c) => c.matricula === m).email, sp = await senhaDoEmail(em); const e = await api('/api/entrar', { matricula: m, senha: sp }); const t = await api('/api/trocarSenha', { atual: sp, nova: 'NexumForte9' }, 'Bearer ' + e.token); return 'Bearer ' + t.token; }
 
 // tabela pública (o NEXUM RH mostra antes de levar ao Nexum Pay)
 const pr = await api('/api/fidelidadePrecos', { origem: 'NEXUM_RH' });
