@@ -12,6 +12,7 @@ Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID); Object.assign(ROTAS_DONO, ROTAS
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
 import { sincronizar, integracaoEntrada } from './integracoes.js';
 import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';
+import { webhookNota, conferirNotasPendentes } from './notas.js';
 import { webhookPixAuto, pagamentoSemReferencia, debitosAutomaticos } from './pagamentos.js';
 
 function carregarEnv(e) {
@@ -26,6 +27,7 @@ async function webhookAsaas(req) {
   if (!tk || req.headers.get('asaas-access-token') !== tk) return json({ erro: 'token inválido' }, 401);
   const corpo = await req.json().catch(() => ({})), { event, payment } = corpo;
   if (/^PIX_AUTOMATIC/.test(String(event || ''))) return json(await webhookPixAuto(event, corpo)); // autorização do Pix Automático
+  if (/^INVOICE_/.test(String(event || ''))) return json(await webhookNota(corpo.invoice)); // nota fiscal (NFS-e)
   const ref = String(payment?.externalReference || '');
   if (!ref.startsWith('npay:')) {
     // 1º pagamento do Pix Automático (QR da autorização) não tem a nossa referência
@@ -45,6 +47,7 @@ async function webhookAsaas(req) {
 async function rotinas(forcar = false) {
   const r = {}, est = (await C.estado().get()).data() || {}, cfg = await config(true);
   r.asaas = await conferirAsaas().catch((e) => ({ erro: e.message }));
+  r.notas = await conferirNotasPendentes().catch((e) => ({ erro: e.message }));
   if (forcar || agora() - (est.sincronizadoEm || 0) > 55 * 60e3) r.sincronizacao = await sincronizar().catch((e) => ({ erro: e.message }));
   if (forcar || (horaBrt() >= (cfg.regua.hora ?? 9) && est.reguaDia !== hoje())) {
     await C.estado().set({ reguaDia: hoje() }, { merge: true });

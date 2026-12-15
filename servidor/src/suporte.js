@@ -1,12 +1,14 @@
 // Suporte do Nexum Pay (mesmo modelo da NexumCell): assistente com menu e IA responde primeiro;
 // o cliente pode pedir um atendente, e o dono responde pelo portal.
+import { notaPub } from './notas.js';
 import { C, env, erro, config, agora, hoje, difDias, texto, primeiro, brl, dataBr, nomeComp, proximoNumero, notificarDono, ORIGENS, APP_URL } from './base.js';
 
 export const MENU = [
   { id: 'pagar', rotulo: 'Pagar uma fatura (PIX ou boleto)' },
   { id: 'abertas', rotulo: 'Minhas faturas em aberto' },
   { id: 'carne', rotulo: 'Carnê para imprimir' },
-  { id: 'recibo', rotulo: 'Recibo / nota de pagamento' },
+  { id: 'recibo', rotulo: 'Recibo de pagamento' },
+  { id: 'nota', rotulo: 'Nota fiscal' },
   { id: 'acesso', rotulo: 'Liberação do meu acesso' },
   { id: 'senha', rotulo: 'Trocar ou recuperar a senha' },
   { id: 'humano', rotulo: 'Falar com um atendente' },
@@ -22,11 +24,18 @@ async function respostaMenu(op, cli) {
   switch (op) {
     case 'pagar': case 'abertas':
       if (cli.situacaoAcesso !== 'LIBERADO') return 'Assim que o seu acesso for liberado, as suas faturas aparecem aqui. Escolha "Liberação do meu acesso" para pedir.';
-      if (!ab.length) return 'Você não tem nenhuma fatura em aberto. Tudo em dia! ✔';
+      if (!ab.length) return 'Você não tem nenhuma fatura em aberto. Tudo em dia.';
       return `Você tem ${ab.length} fatura(s) em aberto:\n${ab.slice(0, 6).map((f) => `• ${f.competencia ? nomeComp(f.competencia) : f.descricao} — ${brl(f.valor)} — vence ${dataBr(f.vencimento)}${difDias(f.vencimento, hoje()) < 0 ? ' (em atraso)' : ''}`).join('\n')}\n\nPara pagar, toque na fatura em "Faturas" e escolha PIX (cai na hora), boleto ou cartão.`;
+    case 'nota': {
+      if (cli.situacaoAcesso !== 'LIBERADO') return 'As notas fiscais aparecem aqui depois da liberação do acesso.';
+      const pg = fs.filter((f) => f.situacao === 'PAGA').sort((a, b) => String(b.pagoData).localeCompare(String(a.pagoData))).slice(0, 4);
+      if (!pg.length) return 'Você ainda não tem parcelas pagas. A nota fiscal aparece em Faturas → Pagas assim que a parcela é paga e a nota é emitida.';
+      const st = (f) => { const n = notaPub(f); return !n ? 'sem nota ainda' : n.situacao === 'AUTORIZADA' ? `nota ${n.numero ? 'nº ' + n.numero : 'emitida'}` : 'nota em emissão'; };
+      return `Suas últimas parcelas pagas:\n${pg.map((f) => `- ${f.competencia ? nomeComp(f.competencia) : f.descricao}: ${st(f)}`).join('\n')}\n\nPara ver ou baixar, abra Faturas → Pagas e toque na parcela. Quando a nota é emitida, avisamos também por e-mail.`;
+    }
     case 'carne': return cli.situacaoAcesso !== 'LIBERADO' ? 'O carnê fica disponível depois da liberação do acesso.' : 'Abra "Carnê" no menu: cada parcela vem com o código de barras do boleto e o QR Code do PIX. Toque em "Imprimir carnê" para imprimir ou salvar em PDF.';
     case 'recibo': return 'Os recibos ficam em Faturas → Pagas → "Baixar recibo". O recibo em PDF também é enviado para o seu e-mail assim que o pagamento é confirmado.';
-    case 'acesso': return cli.situacaoAcesso === 'LIBERADO' ? 'O seu acesso já está liberado. ✔' : cli.situacaoAcesso === 'BLOQUEADO' ? 'O seu acesso está bloqueado. Vou chamar um atendente para verificar com você.' : 'Recebi o seu pedido de liberação. A equipe NEXUM confere o cadastro e libera o acesso; você recebe a confirmação por e-mail. Se quiser, escreva aqui o CNPJ e o nome do responsável para agilizar.';
+    case 'acesso': return cli.situacaoAcesso === 'LIBERADO' ? 'O seu acesso já está liberado.' : cli.situacaoAcesso === 'BLOQUEADO' ? 'O seu acesso está bloqueado. Vou chamar um atendente para verificar com você.' : 'Recebi o seu pedido de liberação. A equipe NEXUM confere o cadastro e libera o acesso; você recebe a confirmação por e-mail. Se quiser, escreva aqui o CNPJ e o nome do responsável para agilizar.';
     case 'senha': return 'Para trocar a senha: Perfil → "Trocar senha". Esqueceu? Na tela de entrada toque em "Esqueci a senha": mandamos um código para o e-mail cadastrado. Se o e-mail mudou, escreva aqui que um atendente volta a sua senha para a inicial.';
     default: return null;
   }
@@ -56,6 +65,7 @@ function respostaLocal(p) {
   const t = p.toLowerCase();
   if (/pix|boleto|pagar|segunda via|2.? via|c[oó]digo de barras/.test(t)) return 'pagar';
   if (/carn[eê]/.test(t)) return 'carne';
+  if (/nota fiscal|nfs|nf-e|\bnf\b/.test(t)) return 'nota';
   if (/recibo|nota|comprovante/.test(t)) return 'recibo';
   if (/libera|acesso|bloque|entrar|login/.test(t)) return 'acesso';
   if (/senha/.test(t)) return 'senha';

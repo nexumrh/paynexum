@@ -107,7 +107,7 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
 .seg{display:inline-flex;background:#0A1840;border:1px solid var(--linha);border-radius:12px;padding:4px;margin-bottom:14px}
 .seg button{background:none;border:0;color:var(--mut);padding:8px 16px;border-radius:9px;font-weight:600}.seg button.on{background:var(--azul2);color:#fff}
 .vazio{text-align:center;color:var(--mut);padding:34px 10px}
-.atalhos{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.atalhos{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .atalho{background:#0B1B45;border:1px solid #17306A;border-radius:16px;padding:16px 10px;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600;font-size:13.5px}
 .atalho span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#12306E;color:#8EC2FF}.atalho:hover{border-color:var(--azul)}
 .sec-t{display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px}.sec-t h3{font-size:17px}
@@ -115,7 +115,7 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
 .fundo-m{position:fixed;inset:0;background:#01061Acc;backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .folha{background:#0A1840;border:1px solid #1D3A80;border-radius:24px;width:100%;max-width:520px;max-height:92dvh;overflow:auto;box-shadow:0 30px 90px #000a}
 .folha .cab{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 22px 6px}.folha .cab h3{font-size:19px}.folha .cab p{margin:3px 0 0;color:var(--mut);font-size:13.5px}
-.folha .x{background:#12285F;border:0;color:#fff;width:34px;height:34px;border-radius:50%}
+.folha .x{background:#12285F;border:0;color:#fff;width:34px;height:34px;border-radius:50%;display:grid;place-items:center}
 .folha .corpo{padding:10px 22px 22px}
 .abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#071435;border-radius:14px;padding:5px;margin:8px 0 16px}
 .abas button{background:none;border:0;color:var(--mut);padding:10px;border-radius:10px;font-weight:700;display:flex;gap:7px;align-items:center;justify-content:center}.abas button.on{background:var(--azul2);color:#fff}
@@ -135,7 +135,35 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
 .b.equipe{background:#163A2C;border:1px solid #1F5C42}.b small{display:block;font-size:11px;color:#B7C7EA;margin-top:4px}.b .quem{font-size:11.5px;font-weight:700;color:#8EC2FF;margin-bottom:2px}
 .menu-b{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;max-width:90%}.menu-b button{background:#0E2257;border:1px solid #2A4A92;color:#CFE0FF;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600}.menu-b button:hover{border-color:var(--azul);color:#fff}
 .chat-in{display:flex;gap:10px;padding:12px;border-top:1px solid #17306A}.chat-in input{flex:1;background:#071435;border:1px solid var(--linha);border-radius:12px;color:var(--txt);padding:12px 14px;outline:none}
-.estrelas button{background:none;border:0;font-size:24px;color:#FBBF24;padding:2px}
+.estrelas{display:flex;gap:4px;justify-content:center}.estrelas button{background:none;border:0;color:#34507F;padding:2px;transition:transform .15s,color .15s}.estrelas button svg{width:28px;height:28px}.estrelas button.on{color:#FBBF24}.estrelas button:hover{transform:scale(1.12);color:#FCD34D}
+/* suporte */
+.sup{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}.sup-lado{display:flex;flex-direction:column;gap:14px;position:sticky;top:16px}.sup-lado h3{font-size:15.5px;margin-bottom:4px}.sup-lado .s{font-size:12.5px;color:var(--mut);margin:0 0 6px}
+.sup-aviso{margin-bottom:16px;border-color:#3B4A8F}.sup-aviso h2{margin:10px 0 4px;font-size:20px}.sup-aviso p{color:var(--mut);margin:0}
+.chat{background:linear-gradient(180deg,#0B1C47,#081638)}
+.chat-cab{background:#0A1A44cc;backdrop-filter:blur(8px)}.chat-cab .av{position:relative;color:#fff}.chat-cab .av svg{width:22px;height:22px}.chat-nome{flex:1;min-width:0}.chat-nome b{display:block;font:600 15.5px Poppins}.chat-nome small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;border:2px solid #0A1A44;background:#64748B}.pt.on{background:var(--ok)}.pt.fila{background:var(--warn)}.pt.eq{background:var(--ciano)}
+.chat-prot{display:flex;align-items:center;gap:6px;background:#0E2257;border:1px solid #23427F;color:#B9CCF2;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600}.chat-prot svg{width:14px;height:14px}
+.ic-bt{width:38px;height:38px;border-radius:12px;background:#0E2257;border:1px solid #23427F;color:#CFE0FF;display:grid;place-items:center}.ic-bt:hover{border-color:var(--azul)}
+.msgs{gap:4px;padding:18px 18px 10px;scroll-behavior:smooth}.msgs.ver{max-height:60dvh;padding:4px}
+.dia{display:flex;justify-content:center;margin:10px 0 6px}.dia span{font-size:11.5px;font-weight:600;color:#8FA3CF;background:#0E2257;border:1px solid #1B3874;border-radius:999px;padding:3px 12px}
+.lin{display:flex;align-items:flex-end;gap:8px;margin-top:8px;animation:sobe .22s ease-out}.lin.seq{margin-top:2px}.lin.cli{justify-content:flex-end}
+@keyframes sobe{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.mini{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;color:#9CC8FF}.mini svg{width:16px;height:16px}.lin:not(.seq) .mini{background:#12306E}.lin:not(.seq) .mini.equipe{background:#14432F;color:#86EFAC}
+.lin .b{max-width:min(78%,560px);box-shadow:0 6px 18px #0006}.b.cli{background:linear-gradient(135deg,#2479FF,#1663F0)}.b.bot{background:#13295F;border:1px solid #1E3A7A}.lin.seq .b.bot,.lin.seq .b.equipe{border-top-left-radius:6px}.lin.seq .b.cli{border-top-right-radius:6px}
+.b.dig{display:flex;gap:5px;padding:14px 16px}.b.dig i{width:7px;height:7px;border-radius:50%;background:#8EC2FF;animation:pula 1.1s infinite}.b.dig i:nth-child(2){animation-delay:.15s}.b.dig i:nth-child(3){animation-delay:.3s}
+@keyframes pula{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+.menu-b{margin:8px 0 4px 36px}.menu-b button,.rapidas button{display:inline-flex;align-items:center;gap:7px}.menu-b button svg,.rapidas button svg{width:16px;height:16px;color:#8EC2FF}
+.rapidas{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none}.rapidas:empty{display:none}.rapidas::-webkit-scrollbar{display:none}.rapidas button{flex:none;background:#0E2257;border:1px solid #2A4A92;color:#CFE0FF;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600}.rapidas button:hover{border-color:var(--azul);color:#fff}
+.chat-in{align-items:flex-end;background:#081536}.chat-in textarea{flex:1;resize:none;background:#071435;border:1px solid var(--linha);border-radius:14px;color:var(--txt);padding:12px 14px;outline:none;font:inherit;font-size:15px;max-height:140px;line-height:1.4}.chat-in textarea:focus{border-color:var(--azul)}
+.chat-in .enviar{width:46px;height:46px;flex:none;border-radius:50%;border:0;background:linear-gradient(135deg,#2E8BFF,#1663F0);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px #1663F055}.chat-in .enviar:hover{filter:brightness(1.1)}.chat-in.off{display:none}
+.avaliar{align-self:center;text-align:center;background:#0E2257;border:1px solid #1E3A7A;border-radius:18px;padding:14px 18px;margin:12px 0;display:flex;flex-direction:column;gap:8px;align-items:center}.avaliar small{color:var(--mut)}
+.topicos{display:flex;flex-direction:column;gap:6px;margin-top:8px}.topico,.hist-it{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:#0B1B45;border:1px solid #17306A;border-radius:14px;padding:10px 12px;color:var(--txt)}.topico:hover,.hist-it:hover{border-color:var(--azul)}
+.topico>span:first-child,.hist-it>span:first-child{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;background:#12306E;color:#8EC2FF}.topico .m,.hist-it .m{flex:1;min-width:0}.topico b,.hist-it b{display:block;font-size:13.5px}.topico small,.hist-it small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-it{margin-top:6px}.hist-it .nt{display:flex;align-items:center;gap:3px;color:#FBBF24;font-size:12px;font-weight:700}.hist-it .nt svg{width:13px;height:13px}
+/* nota fiscal */
+.nf-box{display:flex;gap:12px;align-items:center;background:#0A1E4A;border:1px solid #1F3F80;border-radius:16px;padding:12px 14px;margin-top:12px}.nf-box .ic{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;background:#12306E;color:#8EC2FF}.nf-box.ok .ic{background:#0F3A24;color:#86EFAC}
+.nf-box .m{flex:1;min-width:0}.nf-box b{display:block}.nf-box small{color:var(--mut);font-size:12.5px}.chip.nf{background:#0F3A24;color:#86EFAC;display:inline-flex;align-items:center;gap:4px}.chip.nf svg{width:12px;height:12px}
+.extrato-bt{display:flex;gap:8px;flex-wrap:wrap}
 /* carnê na tela */
 .lamina{display:grid;grid-template-columns:150px 1fr;background:#fff;color:#0F172A;border-radius:14px;overflow:hidden;margin-bottom:14px}
 .lamina .canh{border-right:2px dashed #CBD5E1;padding:12px;font-size:11px}.lamina .canh b{display:block;font-size:13px}
@@ -151,8 +179,8 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
   .baixo{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:#040B22f2;backdrop-filter:blur(10px);border-top:1px solid #13285C;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:40}
   .baixo button{background:none;border:0;color:#7F93C2;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:6px 0;position:relative}.baixo button.on{color:#fff}.baixo button.on svg{color:var(--ciano)}
   .baixo .bolha{position:absolute;top:2px;right:22%;background:var(--bad);color:#fff;font-size:10px;border-radius:999px;padding:0 5px}
-  .g3,.g2{grid-template-columns:1fr}.atalhos{grid-template-columns:repeat(4,1fr)}.atalho{padding:12px 4px;font-size:11.5px}
-  .destaque .v{font-size:32px}.chat{height:calc(100dvh - 200px)}
+  .g3,.g2{grid-template-columns:1fr}.atalhos{grid-template-columns:repeat(5,1fr);gap:8px}.atalho{padding:12px 4px;font-size:11.5px}
+  .destaque .v{font-size:32px}.chat{height:calc(100dvh - 200px)}.sup{grid-template-columns:1fr}.sup-lado{position:static}.sup-lado .card:first-child{display:none}.chat-prot span{display:none}.chat-prot{padding:8px}.menu-b{margin-left:0}
   .fundo-m{align-items:flex-end;padding:0}.folha{border-radius:24px 24px 0 0;max-height:94dvh}
   .lamina{grid-template-columns:1fr}.lamina .canh{display:none}
 }
@@ -227,6 +255,12 @@ const I = {
   selo: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="m12 6.2.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 8.3l2-.3z"/><path d="m8.5 14 -1.5 7 5-2.6 5 2.6-1.5-7"/></svg>',
   xis: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   check: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>',
+  nota: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16h7M8.5 9h3"/></svg>',
+  fone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.6"/><rect x="17" y="13" width="4" height="6" rx="1.6"/><path d="M19 19c0 1.7-2 2.5-5 2.5"/></svg>',
+  robo: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3.5"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.2h5"/><circle cx="12" cy="3.6" r="1"/></svg>',
+  estrela: '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="m12 3.2 2.7 5.5 6 .9-4.35 4.25 1 6-5.35-2.85-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg>',
+  mais: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  extrato: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
 };
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 async function copiar(t, ok = 'Copiado!') { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } toast(ok); }
@@ -361,7 +395,7 @@ function situacaoFat(f) {
 function linhaFat(f) {
   const [st, cl, dt] = situacaoFat(f), v = f.situacao === 'PAGA' ? f.valorPago ?? f.valor : f.valor;
   return `<button class="fat" data-fat="${esc(f.id)}"><span class="dt ${dt}"><b>${f.vencimento.slice(8, 10)}</b><small>${MES[+f.vencimento.slice(5, 7) - 1]}</small></span>
-    <span class="m"><b>${esc(f.competencia ? 'Mensalidade · ' + nomeComp(f.competencia) : f.descricao)}</b><small>${f.situacao === 'PAGA' ? `Paga em ${dataBr(f.pagoData)}${f.forma ? ' · ' + esc(f.forma) : ''}` : `Vencimento ${dataBr(f.vencimento)}`}</small></span>
+    <span class="m"><b>${esc(f.competencia ? 'Mensalidade · ' + nomeComp(f.competencia) : f.descricao)}</b><small>${f.situacao === 'PAGA' ? `Paga em ${dataBr(f.pagoData)}${f.forma ? ' · ' + esc(f.forma) : ''}${f.nfse?.situacao === 'AUTORIZADA' ? ` · nota fiscal${f.nfse.numero ? ' nº ' + esc(f.nfse.numero) : ''}` : f.nfse?.situacao === 'EMISSAO' ? ' · nota fiscal em emissão' : ''}` : `Vencimento ${dataBr(f.vencimento)}`}</small></span>
     <span class="v"><b>${brl(v)}</b><span class="chip ${cl}">${st}</span></span></button>`;
 }
 function ligarFaturas(el) { $$('[data-fat]', el).forEach((b) => (b.onclick = () => abrirFatura(S.dados.faturas.find((x) => x.id === b.dataset.fat)))); }
@@ -373,28 +407,30 @@ function pgInicio() {
     <div class="grade g2"><div class="card destaque">${p ? `<small>${r.atrasadas ? 'FATURA EM ATRASO' : 'PRÓXIMA FATURA'}</small><div class="v">${brl(p.valor)}</div>
         <div class="d">${esc(p.competencia ? 'Mensalidade de ' + nomeComp(p.competencia) : p.descricao)} · vence ${dataBr(p.vencimento)}${r.diasProxima < 0 ? ` (há ${-r.diasProxima} dias)` : r.diasProxima === 0 ? ' (hoje)' : ` (em ${r.diasProxima} dias)`}</div>
         <div class="acoes"><button class="bt" id="pagarP">${I.pix} Pagar agora</button><button class="bt sec" id="verF">Ver faturas</button></div>`
-      : `<small>SUAS MENSALIDADES</small><div class="v">Tudo pago ✓</div><div class="d">Nenhuma fatura em aberto. Obrigado por estar em dia!</div><div class="acoes"><button class="bt sec" id="verF">Ver histórico</button></div>`}</div>
+      : `<small>SUAS MENSALIDADES</small><div class="v" style="display:flex;align-items:center;gap:10px">Tudo pago ${I.check.replace('class="ico"', 'width="34" height="34"')}</div><div class="d">Nenhuma fatura em aberto. Obrigado por estar em dia!</div><div class="acoes"><button class="bt sec" id="verF">Ver histórico</button></div>`}</div>
       <div class="grade" style="grid-template-columns:1fr 1fr"><div class="card kpi"><small>Em aberto</small><b>${brl(r.aberto)}</b><span class="s">${ab.length} fatura(s)</span></div>
         <div class="card kpi"><small>Pago em ${hoje().slice(0, 4)}</small><b>${brl(r.pagoAno)}</b><span class="s">mensalidades</span></div>
         <div class="card kpi"><small>Mensalidade</small><b>${brl(c.valorMensal)}</b><span class="s">todo dia ${c.diaVencimento}</span></div>
         <div class="card kpi"><small>Matrícula</small><b style="font-size:19px">${esc(c.matricula)}</b><span class="s">${esc(c.plano || c.sistema)}</span></div></div></div>
     <div id="fidCard"></div>
     <div class="sec-t"><h3>Atalhos</h3></div>
-    <div class="atalhos"><button class="atalho" data-ir="faturas"><span>${I.pix}</span>Pagar com PIX</button><button class="atalho" data-ir="carne"><span>${I.carne}</span>Carnê</button><button class="atalho" data-ir="recibos"><span>${I.baixar}</span>Recibos</button><button class="atalho" data-ir="suporte"><span>${I.chat}</span>Suporte</button></div>
+    <div class="atalhos"><button class="atalho" data-ir="faturas"><span>${I.pix}</span>Pagar com PIX</button><button class="atalho" data-ir="carne"><span>${I.carne}</span>Carnê</button><button class="atalho" data-ir="recibos"><span>${I.baixar}</span>Recibos</button><button class="atalho" data-ir="notas"><span>${I.nota}</span>Notas fiscais</button><button class="atalho" data-ir="suporte"><span>${I.chat}</span>Suporte</button></div>
     <div class="sec-t"><h3>Próximas e últimas pagas</h3><button class="bt txt" data-ir="faturas">Ver todas</button></div>
     <div class="card lista" style="padding:6px 14px">${[...ab.slice(0, 4), ...d.faturas.filter((f) => f.situacao === 'PAGA').sort((x, y) => String(y.pagoData).localeCompare(String(x.pagoData))).slice(0, 2)].map(linhaFat).join('') || '<div class="vazio">Nenhuma fatura ainda. As mensalidades aparecem aqui assim que forem geradas.</div>'}</div>`;
   ligarFaturas($('#pg'));
   if ($('#pagarP')) $('#pagarP').onclick = () => abrirFatura(p);
   $('#verF').onclick = () => { S.aba = 'faturas'; render(); };
-  $$('[data-ir]').forEach((b) => (b.onclick = () => { const x = b.dataset.ir; if (x === 'recibos') { S.seg = 'pagas'; S.aba = 'faturas'; } else S.aba = x; render(); }));
+  $$('[data-ir]').forEach((b) => (b.onclick = () => { const x = b.dataset.ir; if (x === 'recibos' || x === 'notas') { S.seg = x === 'notas' ? 'notas' : 'pagas'; S.aba = 'faturas'; } else S.aba = x; render(); }));
   cardFidelidade();
 }
 function pgFaturas() {
-  const fs = S.dados.faturas, vis = fs.filter((f) => (S.seg === 'aberto' ? f.situacao === 'ABERTA' : S.seg === 'pagas' ? f.situacao === 'PAGA' : true));
+  const fs = S.dados.faturas, vis = fs.filter((f) => (S.seg === 'aberto' ? f.situacao === 'ABERTA' : S.seg === 'pagas' ? f.situacao === 'PAGA' : S.seg === 'notas' ? f.situacao === 'PAGA' && !!f.nfse : true));
+  if (S.seg === 'pagas' || S.seg === 'notas') vis.sort((a, b) => String(b.pagoData).localeCompare(String(a.pagoData)));
   if (S.seg === 'aberto') vis.sort((a, b) => a.vencimento.localeCompare(b.vencimento));
-  $('#pg').innerHTML = `<div class="topo"><div><h1>Faturas</h1><p>Toque numa fatura para pagar ou baixar o recibo.</p></div></div>
-    <div class="seg">${[['aberto', 'Em aberto'], ['pagas', 'Pagas'], ['todas', 'Todas']].map(([k, n]) => `<button class="${S.seg === k ? 'on' : ''}" data-seg="${k}">${n}</button>`).join('')}</div>
-    <div class="card lista" style="padding:6px 14px">${vis.map(linhaFat).join('') || `<div class="vazio">${S.seg === 'aberto' ? 'Nenhuma fatura em aberto. Tudo em dia! ✓' : S.seg === 'pagas' ? 'Nenhuma fatura paga ainda.' : 'Nenhuma fatura.'}</div>`}</div>`;
+  $('#pg').innerHTML = `<div class="topo"><div><h1>Faturas</h1><p>Toque numa fatura para pagar, baixar o recibo ou ver a nota fiscal.</p></div><div class="extrato-bt"><button class="bt sec" id="ext">${I.extrato} Extrato de pagamentos</button></div></div>
+    <div class="seg">${[['aberto', 'Em aberto'], ['pagas', 'Pagas'], ['notas', 'Notas fiscais'], ['todas', 'Todas']].map(([k, n]) => `<button class="${S.seg === k ? 'on' : ''}" data-seg="${k}">${n}</button>`).join('')}</div>
+    <div class="card lista" style="padding:6px 14px">${vis.map(linhaFat).join('') || `<div class="vazio">${S.seg === 'aberto' ? 'Nenhuma fatura em aberto. Tudo em dia.' : S.seg === 'pagas' ? 'Nenhuma fatura paga ainda.' : S.seg === 'notas' ? 'Nenhuma nota fiscal ainda. A nota aparece aqui depois que a parcela é paga e a nota é emitida.' : 'Nenhuma fatura.'}</div>`}</div>`;
+  $('#ext').onclick = () => extrato();
   $$('[data-seg]').forEach((b) => (b.onclick = () => { S.seg = b.dataset.seg; pgFaturas(); }));
   ligarFaturas($('#pg'));
 }
@@ -417,14 +453,15 @@ async function abrirFatura(f) {
   if (!f) return;
   const tit = f.competencia ? 'Mensalidade · ' + nomeComp(f.competencia) : f.descricao, [st, cl] = situacaoFat(f);
   if (f.situacao === 'PAGA') {
-    const m = folha(`<div class="cab"><div><h3>${esc(tit)}</h3><p>${esc(S.dados.cliente.sistema)} · recibo ${esc(f.recibo || '')}</p></div><button class="x">✕</button></div><div class="corpo">
+    const m = folha(`<div class="cab"><div><h3>${esc(tit)}</h3><p>${esc(S.dados.cliente.sistema)} · recibo ${esc(f.recibo || '')}</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo">
       <div style="text-align:center;padding:8px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:#0F3A24;color:#86EFAC;display:grid;place-items:center;margin:0 auto 10px">${I.check.replace('class="ico"', 'width="32" height="32"')}</div><h3 style="font-size:26px">${brl(f.valorPago ?? f.valor)}</h3><p style="color:var(--mut);margin:4px 0 0">Pago em ${dataBr(f.pagoData)}</p></div>
       <div class="info"><div><small>Forma</small><b>${esc(f.forma || 'Asaas')}</b></div><div><small>Vencimento</small><b>${dataBr(f.vencimento)}</b></div><div><small>Valor da fatura</small><b>${brl(f.valor)}</b></div><div><small>Recibo</small><b>${esc(f.recibo || '—')}</b></div></div>
-      <button class="bt bloco" id="rec">${I.baixar} Baixar o recibo em PDF</button>${f.nfse?.pdfUrl ? `<a class="bt sec bloco" style="margin-top:10px;text-decoration:none" target="_blank" rel="noopener" href="${esc(f.nfse.pdfUrl)}">${I.fatura} Nota fiscal de serviço (NFS-e ${esc(f.nfse.numero || '')})</a>` : ''}</div>`);
+      <button class="bt bloco" id="rec">${I.baixar} Baixar o recibo em PDF</button>${blocoNota(f)}</div>`);
+    if ($('#nfv', m)) $('#nfv', m).onclick = (e) => verNota(f, e.currentTarget);
     $('#rec', m).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Gerando…'; try { const r = await api('recibo', { id: f.id }); baixarB64(r.base64, r.nome); } catch (er) { toast(er.message); } b.disabled = false; b.innerHTML = I.baixar + ' Baixar o recibo em PDF'; };
     return;
   }
-  const m = folha(`<div class="cab"><div><h3>${esc(tit)}</h3><p>${esc(S.dados.cliente.sistema)} · vencimento ${dataBr(f.vencimento)} · <span class="chip ${cl}">${st}</span></p></div><button class="x">✕</button></div><div class="corpo" id="pc"><div class="carregando" style="min-height:220px"><div><div class="giro"></div>Preparando o pagamento…</div></div></div>`);
+  const m = folha(`<div class="cab"><div><h3>${esc(tit)}</h3><p>${esc(S.dados.cliente.sistema)} · vencimento ${dataBr(f.vencimento)} · <span class="chip ${cl}">${st}</span></p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo" id="pc"><div class="carregando" style="min-height:220px"><div><div class="giro"></div>Preparando o pagamento…</div></div></div>`);
   let x = f;
   try { if (!f.asaas?.pixCopiaCola && !f.asaas?.linhaDigitavel) x = (await api('pagar', { id: f.id })).fatura; } catch (er) { $('#pc', m).innerHTML = `<div class="msg">${esc(er.message)}</div><button class="bt sec bloco" data-sup>${I.chat} Falar com o suporte</button>`; $('[data-sup]', m).onclick = () => { m.remove(); S.aba = 'suporte'; render(); }; return; }
   const a = x.asaas || {}; let aba = a.pixCopiaCola ? 'pix' : a.linhaDigitavel ? 'boleto' : 'cartao';
@@ -441,6 +478,45 @@ async function abrirFatura(f) {
     if (aba === 'cartao' && $('#abaCart', m)) abaCartaoFatura(f, x, $('#abaCart', m), () => m.remove());
     $$('[data-cp]', m).forEach((b) => (b.onclick = () => copiar(b.dataset.cp === 'pix' ? a.pixCopiaCola : String(a.linhaDigitavel).replace(/\D/g, ''), b.dataset.cp === 'pix' ? 'Código PIX copiado!' : 'Linha digitável copiada!')));
   };
+  desenhar();
+}
+function blocoNota(f) {
+  const n = f.nfse; if (!n) return '';
+  if (n.situacao === 'AUTORIZADA') return `<div class="nf-box ok"><span class="ic">${I.nota}</span><span class="m"><b>Nota fiscal de serviço${n.numero ? ' nº ' + esc(n.numero) : ''}</b><small>${n.emitidaEm ? 'Emitida em ' + new Date(n.emitidaEm).toLocaleDateString('pt-BR') : 'Emitida'}</small></span><button class="bt peq" id="nfv">${I.baixar} Ver nota</button></div>`;
+  return `<div class="nf-box"><span class="ic">${I.relogio}</span><span class="m"><b>Nota fiscal em emissão</b><small>Ela aparece aqui assim que sair, e avisamos por e-mail.</small></span><button class="bt sec peq" id="nfv">Atualizar</button></div>`;
+}
+async function verNota(f, b) {
+  const t = b.innerHTML; b.disabled = true; b.textContent = 'Abrindo…';
+  try {
+    const r = await api('nota', { id: f.id });
+    if (r.nota) { f.nfse = r.nota; const x = S.dados.faturas.find((y) => y.id === f.id); if (x) x.nfse = r.nota; }
+    if (r.base64) baixarB64(r.base64, r.nome);
+    else if (r.url) window.open(r.url, '_blank', 'noopener');
+    else { toast('A nota fiscal ainda está em emissão.'); }
+    if (r.nota && r.nota.situacao === 'AUTORIZADA' && t.includes('Atualizar')) { $('.fundo-m')?.remove(); abrirFatura(f); return; }
+  } catch (e) { toast(e.message); }
+  b.disabled = false; b.innerHTML = t;
+}
+/* ---------- extrato de pagamentos (para a contabilidade) ---------- */
+function extrato() {
+  const pagas = S.dados.faturas.filter((f) => f.situacao === 'PAGA'), anos = [...new Set(pagas.map((f) => String(f.pagoData || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  if (!anos.length) return toast('Você ainda não tem pagamentos para o extrato.');
+  const m = folha(`<div class="cab"><div><h3>Extrato de pagamentos</h3><p>Todas as parcelas pagas no ano, com recibo e nota fiscal.</p></div><button class="x">${I.xis}</button></div><div class="corpo">
+    <label class="l" style="color:var(--mut);font-size:13px">Ano</label><div class="seg" style="margin:6px 0 14px">${anos.map((a, i) => `<button class="${i ? '' : 'on'}" data-ano="${a}">${a}</button>`).join('')}</div>
+    <div id="exr"></div><div class="grade" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button class="bt" id="exi">${I.imp} Imprimir ou salvar PDF</button><button class="bt sec" id="exc">${I.baixar} Baixar planilha (CSV)</button></div></div>`);
+  let ano = anos[0];
+  const linhas = () => pagas.filter((f) => String(f.pagoData).slice(0, 4) === ano).sort((a, b) => String(a.pagoData).localeCompare(String(b.pagoData)));
+  const nomeF = (f) => (f.competencia ? 'Mensalidade ' + nomeComp(f.competencia) : f.descricao);
+  const desenhar = () => { const l = linhas(), tot = l.reduce((s, f) => s + (f.valorPago ?? f.valor), 0);
+    $('#exr', m).innerHTML = `<div class="info"><div><small>Parcelas pagas</small><b>${l.length}</b></div><div><small>Total pago</small><b>${brl(tot)}</b></div></div>` + l.map((f) => `<div class="fat" style="cursor:default"><span class="m"><b>${esc(nomeF(f))}</b><small>Paga em ${dataBr(f.pagoData)} · recibo ${esc(f.recibo || '')}${f.nfse?.situacao === 'AUTORIZADA' ? ' · nota ' + esc(f.nfse.numero || 'emitida') : ''}</small></span><span class="v"><b>${brl(f.valorPago ?? f.valor)}</b></span></div>`).join(''); };
+  $$('[data-ano]', m).forEach((b) => (b.onclick = () => { ano = b.dataset.ano; $$('[data-ano]', m).forEach((x) => x.classList.toggle('on', x === b)); desenhar(); }));
+  $('#exc', m).onclick = () => { const l = linhas(), c = [['Referência', 'Vencimento', 'Pago em', 'Forma', 'Valor pago', 'Recibo', 'Nota fiscal'], ...l.map((f) => [nomeF(f), dataBr(f.vencimento), dataBr(f.pagoData), f.forma || '', String((f.valorPago ?? f.valor).toFixed(2)).replace('.', ','), f.recibo || '', f.nfse?.situacao === 'AUTORIZADA' ? f.nfse.numero || 'emitida' : ''])];
+    const csv = '\ufeff' + c.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';')).join('\r\n'), u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = `extrato-nexum-pay-${ano}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+  $('#exi', m).onclick = () => { const l = linhas(), c = S.dados.cliente, tot = l.reduce((s, f) => s + (f.valorPago ?? f.valor), 0), w = window.open('', '_blank'); if (!w) return toast('Permita a janela para imprimir.');
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Extrato ${ano} · ${esc(c.nome)}</title><style>body{font:13px Arial,sans-serif;color:#0F172A;margin:32px}h1{font-size:20px;margin:0}p{color:#475569;margin:4px 0 18px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #E2E8F0}th{background:#F1F5F9;font-size:12px}td.n,th.n{text-align:right}tfoot td{font-weight:700}</style></head><body>
+      <h1>Extrato de pagamentos ${ano} · Nexum Pay</h1><p>${esc(c.nome)} · CPF/CNPJ ${esc(docFmt(c.doc) || '')} · matrícula ${esc(c.matricula)} · ${esc(c.sistema)}</p>
+      <table><thead><tr><th>Referência</th><th>Vencimento</th><th>Pago em</th><th>Forma</th><th>Recibo</th><th>Nota fiscal</th><th class="n">Valor pago</th></tr></thead><tbody>${l.map((f) => `<tr><td>${esc(nomeF(f))}</td><td>${dataBr(f.vencimento)}</td><td>${dataBr(f.pagoData)}</td><td>${esc(f.forma || '')}</td><td>${esc(f.recibo || '')}</td><td>${f.nfse?.situacao === 'AUTORIZADA' ? esc(f.nfse.numero || 'emitida') : ''}</td><td class="n">${brl(f.valorPago ?? f.valor)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td colspan="6">Total (${l.length} parcela${l.length === 1 ? '' : 's'})</td><td class="n">${brl(tot)}</td></tr></tfoot></table><p style="margin-top:18px">Gerado em ${new Date().toLocaleString('pt-BR')}.</p><script>print()<\/script></body></html>`); w.document.close(); };
   desenhar();
 }
 function baixarB64(b64, nome) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })), a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
@@ -550,33 +626,89 @@ function imprimirCarne(r) {
 }
 
 /* ---------- suporte ---------- */
+const TOP_IC = { pagar: 'pix', abertas: 'fatura', carne: 'carne', recibo: 'baixar', nota: 'nota', acesso: 'escudo', senha: 'lock', humano: 'fone' };
+const TOP_DESC = { pagar: 'PIX ou boleto na hora', abertas: 'O que falta pagar', carne: 'Todas as parcelas para imprimir', recibo: 'Comprovante em PDF', nota: 'Nota fiscal das parcelas pagas', acesso: 'Situação do seu acesso', senha: 'Trocar ou recuperar', humano: 'Atendimento da equipe NEXUM' };
+const ST_CHAT = { BOT: ['on', 'Assistente on-line · responde na hora'], FILA: ['fila', 'Chamamos a equipe · aguardando um atendente'], ATENDIMENTO: ['eq', 'Em atendimento com a equipe NEXUM'], ENCERRADO: ['fim', 'Atendimento encerrado'] };
 async function pgSuporte() {
-  const d = S.dados, lib = d.liberado;
-  $('#pg').innerHTML = `${lib ? '' : `<div class="card" style="margin-bottom:16px;border-color:#3B4A8F"><div style="display:flex;gap:14px;align-items:flex-start"><span class="chip ${d.cliente.situacaoAcesso === 'BLOQUEADO' ? 'bad' : 'warn'}">${d.cliente.situacaoAcesso === 'BLOQUEADO' ? 'Acesso bloqueado' : 'Aguardando liberação'}</span></div>
-      <h2 style="margin:10px 0 4px;font-size:20px">${d.cliente.situacaoAcesso === 'BLOQUEADO' ? 'Seu acesso ao Nexum Pay está bloqueado' : 'Seu acesso ainda não foi liberado'}</h2><p style="color:var(--mut);margin:0">Só a equipe NEXUM libera o acesso das empresas. Fale com a gente por aqui: a assistente responde na hora e um atendente confere o seu cadastro.</p></div>`}
-    <div class="card chat"><div class="chat-cab"><div class="av">N</div><div style="flex:1"><b>Suporte Nexum Pay</b><br><small id="chs">Assistente virtual · atendimento humano quando precisar</small></div><button class="bt sec peq" id="novo">Nova conversa</button></div>
-      <div class="msgs" id="msgs"><div class="carregando" style="min-height:120px"><div class="giro"></div></div></div>
-      <form class="chat-in" id="fch"><input id="tx" placeholder="Escreva a sua mensagem…" autocomplete="off" maxlength="1500"><button class="bt peq" aria-label="Enviar">${I.enviar}</button></form></div>`;
-  $('#fch').onsubmit = async (e) => { e.preventDefault(); const t = $('#tx').value.trim(); if (!t) return; $('#tx').value = ''; await enviarChat({ texto: t }); };
-  $('#novo').onclick = async () => { const r = await api('suporte', { acao: 'novo' }); S.chat = r.chat || r.chamado; S.menu = r.menu; desenharChat(); };
-  try { const r = await api('suporte'); S.chat = r.chamado; S.menu = r.menu; desenharChat(); if (S.dados.suporte) S.dados.suporte.naoLidas = 0; $$('.bolha').forEach((b) => b.remove()); } catch (e) { $('#msgs').innerHTML = `<div class="msg">${esc(e.message)}</div>`; }
-  S.pollT = setInterval(async () => { if (document.hidden || S.aba !== 'suporte' || !$('#msgs')) return; try { const r = await api('suporte'); if (JSON.stringify(r.chamado.msgs.length) !== JSON.stringify(S.chat?.msgs?.length) || r.chamado.status !== S.chat?.status) { S.chat = r.chamado; desenharChat(); } } catch (e) { } }, 5000);
+  const d = S.dados, lib = d.liberado, e = d.empresa || {};
+  $('#pg').innerHTML = `${lib ? '' : `<div class="card sup-aviso"><span class="chip ${d.cliente.situacaoAcesso === 'BLOQUEADO' ? 'bad' : 'warn'}">${d.cliente.situacaoAcesso === 'BLOQUEADO' ? 'Acesso bloqueado' : 'Aguardando liberação'}</span>
+      <h2>${d.cliente.situacaoAcesso === 'BLOQUEADO' ? 'Seu acesso ao Nexum Pay está bloqueado' : 'Seu acesso ainda não foi liberado'}</h2><p>Só a equipe NEXUM libera o acesso das empresas. Fale com a gente por aqui: a assistente responde na hora e um atendente confere o seu cadastro.</p></div>`}
+    <div class="sup">
+      <div class="card chat">
+        <div class="chat-cab"><div class="av">${I.fone}<i class="pt" id="chpt"></i></div><div class="chat-nome"><b>Suporte Nexum Pay</b><small id="chs">Carregando…</small></div>
+          <button class="chat-prot" id="prot" title="Copiar o protocolo" hidden></button><button class="ic-bt" id="novo" title="Nova conversa" aria-label="Nova conversa">${I.mais}</button></div>
+        <div class="msgs" id="msgs"><div class="carregando" style="min-height:120px"><div class="giro"></div></div></div>
+        <div class="rapidas" id="rapidas"></div>
+        <form class="chat-in" id="fch"><textarea id="tx" rows="1" placeholder="Escreva a sua mensagem…" maxlength="1500" aria-label="Mensagem"></textarea><button class="enviar" aria-label="Enviar">${I.enviar}</button></form>
+      </div>
+      <aside class="sup-lado">
+        <div class="card"><h3>Ajuda rápida</h3><p class="s">Toque num assunto e a assistente responde na hora.</p><div class="topicos" id="topicos"></div></div>
+        <div class="card"><h3>Atendimentos anteriores</h3><div id="hist"><div class="s">Carregando…</div></div></div>
+        <div class="card sup-contato"><h3>Outros contatos</h3><p class="s">A resposta da equipe fica guardada aqui. Você pode fechar o app e voltar depois.</p>${[e.telefone, e.email].filter(Boolean).map((x) => `<div class="s">${esc(x)}</div>`).join('')}</div>
+      </aside>
+    </div>`;
+  const tx = $('#tx');
+  tx.oninput = () => { tx.style.height = 'auto'; tx.style.height = Math.min(tx.scrollHeight, 140) + 'px'; };
+  tx.onkeydown = (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); $('#fch').requestSubmit ? $('#fch').requestSubmit() : $('#fch').onsubmit(ev); } };
+  $('#fch').onsubmit = async (ev) => { ev.preventDefault(); const t = tx.value.trim(); if (!t) return; tx.value = ''; tx.oninput(); await enviarChat({ texto: t }); };
+  $('#novo').onclick = async () => { if (S.chat && S.chat.status !== 'ENCERRADO' && S.chat.msgs.length > 2 && !confirm('Começar uma conversa nova? A conversa atual é encerrada e fica em Atendimentos anteriores.')) return; const r = await api('suporte', { acao: 'novo' }); S.chat = r.chat || r.chamado; S.menu = r.menu; desenharChat(); carregarHistorico(); };
+  $('#prot').onclick = () => S.chat && copiar(S.chat.protocolo, 'Protocolo copiado!');
+  try { const r = await api('suporte'); S.chat = r.chamado; S.menu = r.menu; desenharChat(); if (S.dados.suporte) S.dados.suporte.naoLidas = 0; $$('.bolha').forEach((b) => b.remove()); } catch (er) { $('#msgs').innerHTML = `<div class="msg">${esc(er.message)}</div>`; }
+  carregarHistorico();
+  S.pollT = setInterval(async () => { if (document.hidden || S.aba !== 'suporte' || !$('#msgs') || S.enviando) return; try { const r = await api('suporte'); if (r.chamado.msgs.length !== S.chat?.msgs?.length || r.chamado.status !== S.chat?.status) { S.chat = r.chamado; desenharChat(); } } catch (er) { } }, 5000);
+}
+async function carregarHistorico() {
+  const el = $('#hist'); if (!el) return;
+  try {
+    const r = await api('suporte', { acao: 'historico' }), l = (r.itens || []).filter((x) => x.id !== S.chat?.id);
+    el.innerHTML = l.length ? l.slice(0, 8).map((x) => `<button class="hist-it" data-h="${esc(x.id)}"><span>${I.chat}</span><span class="m"><b>Protocolo ${esc(x.protocolo)}</b><small>${dataBr(new Date(x.criadoEm).toISOString())} · ${esc(x.ultimaMsg || '')}</small></span>${x.nota ? `<span class="nt">${I.estrela}${x.nota}</span>` : ''}</button>`).join('') : '<div class="s">Nenhum atendimento anterior.</div>';
+    $$('[data-h]', el).forEach((b) => (b.onclick = () => verAtendimento(b.dataset.h)));
+  } catch (er) { el.innerHTML = '<div class="s">Não foi possível carregar agora.</div>'; }
+}
+async function verAtendimento(id) {
+  const m = folha(`<div class="cab"><div><h3>Atendimento anterior</h3><p id="vah">Carregando…</p></div><button class="x">${I.xis}</button></div><div class="corpo"><div class="msgs ver" id="vam"><div class="carregando" style="min-height:120px"><div class="giro"></div></div></div></div>`);
+  try { const r = await api('suporte', { acao: 'ver', id }), c = r.chamado; $('#vah', m).textContent = `Protocolo ${c.protocolo} · ${dataBr(new Date(c.criadoEm).toISOString())}`; $('#vam', m).innerHTML = bolhas(c.msgs); }
+  catch (er) { $('#vam', m).innerHTML = `<div class="msg">${esc(er.message)}</div>`; }
 }
 const horaMsg = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function diaMsg(t) { const d = new Date(t), h = new Date(), o = new Date(Date.now() - 864e5), k = (x) => x.toDateString(); return k(d) === k(h) ? 'Hoje' : k(d) === k(o) ? 'Ontem' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' }); }
+function bolhas(msgs) {
+  let dia = '', ant = '';
+  return msgs.map((m) => {
+    const dd = diaMsg(m.em), sep = dd !== dia ? `<div class="dia"><span>${dd}</span></div>` : ''; if (sep) { dia = dd; ant = ''; }
+    const de = m.de === 'cliente' ? 'cli' : m.de, novo = ant !== de + (m.por || ''); ant = de + (m.por || '');
+    if (m.digitando) return `${sep}<div class="lin bot"><span class="mini">${I.robo}</span><div class="b bot dig"><i></i><i></i><i></i></div></div>`;
+    const quem = de === 'equipe' ? `${esc(m.por || 'Equipe')} · Equipe NEXUM` : de === 'bot' ? 'Assistente Nexum Pay' : '';
+    return `${sep}<div class="lin ${de} ${novo ? '' : 'seq'}">${de !== 'cli' ? `<span class="mini ${de}">${novo ? (de === 'equipe' ? I.fone : I.robo) : ''}</span>` : ''}<div class="b ${de}">${novo && quem ? `<div class="quem">${quem}</div>` : ''}${esc(m.t)}<small>${horaMsg(m.em)}</small></div></div>`;
+  }).join('');
+}
 function desenharChat() {
   const ch = S.chat; if (!ch || !$('#msgs')) return;
-  $('#chs').textContent = `Protocolo ${ch.protocolo} · ${ch.status === 'BOT' ? 'assistente virtual' : ch.status === 'FILA' ? 'aguardando um atendente' : ch.status === 'ATENDIMENTO' ? 'em atendimento com a equipe' : 'atendimento encerrado'}`;
-  const ult = ch.msgs[ch.msgs.length - 1];
-  $('#msgs').innerHTML = ch.msgs.map((m) => `<div class="b ${m.de === 'cliente' ? 'cli' : m.de}">${m.de === 'equipe' ? `<div class="quem">${esc(m.por || 'Equipe NEXUM')} · NEXUM</div>` : m.de === 'bot' ? '<div class="quem">Assistente Nexum Pay</div>' : ''}${esc(m.t)}<small>${horaMsg(m.em)}</small></div>`).join('') +
-    (ch.status === 'BOT' && ult?.de === 'bot' && (ult.menu || ch.msgs.length <= 2) ? `<div class="menu-b">${S.menu.map((o) => `<button data-op="${o.id}">${esc(o.rotulo)}</button>`).join('')}</div>` : '') +
-    (ch.status === 'ENCERRADO' ? `<div class="b bot"><div class="quem">Como foi o atendimento?</div><div class="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button data-nota="${n}">${(ch.nota || 0) >= n ? '★' : '☆'}</button>`).join('')}</div></div>` : '');
+  const [cl, st] = ST_CHAT[ch.status] || ST_CHAT.BOT;
+  $('#chs').textContent = ch.status === 'ATENDIMENTO' && ch.atendente ? `Em atendimento com ${String(ch.atendente).split(' ')[0]} · Equipe NEXUM` : st;
+  $('#chpt').className = 'pt ' + cl;
+  $('#prot').hidden = !ch.protocolo; $('#prot').innerHTML = `${I.copiar}<span>Protocolo ${esc(ch.protocolo || '')}</span>`;
+  const ult = ch.msgs[ch.msgs.length - 1], mostraMenu = ch.status === 'BOT' && ult?.de === 'bot' && !ult.digitando && (ult.menu || ch.msgs.length <= 2);
+  $('#msgs').innerHTML = bolhas(ch.msgs) +
+    (mostraMenu ? `<div class="menu-b">${S.menu.map((o) => `<button data-op="${o.id}">${I[TOP_IC[o.id]] || I.chat}${esc(o.rotulo)}</button>`).join('')}</div>` : '') +
+    (ch.status === 'ENCERRADO' ? `<div class="avaliar"><b>Como foi o atendimento?</b><div class="estrelas">${[1, 2, 3, 4, 5].map((n) => `<button data-nota="${n}" class="${(ch.nota || 0) >= n ? 'on' : ''}" aria-label="${n} de 5">${I.estrela}</button>`).join('')}</div>${ch.nota ? '<small>Obrigado pela avaliação.</small>' : ''}<button class="bt sec peq" id="nova2">${I.mais} Começar nova conversa</button></div>` : '');
+  $('#rapidas').innerHTML = ch.status === 'ENCERRADO' || mostraMenu ? '' : (S.menu || []).filter((o) => o.id !== 'humano' || ch.status === 'BOT').slice(0, 7).map((o) => `<button data-op="${o.id}">${I[TOP_IC[o.id]] || I.chat}${esc(o.rotulo)}</button>`).join('');
+  if ($('#topicos')) $('#topicos').innerHTML = (S.menu || []).map((o) => `<button class="topico" data-op="${o.id}"><span>${I[TOP_IC[o.id]] || I.chat}</span><span class="m"><b>${esc(o.rotulo)}</b><small>${esc(TOP_DESC[o.id] || '')}</small></span></button>`).join('');
   $$('[data-op]').forEach((b) => (b.onclick = () => enviarChat({ opcao: b.dataset.op })));
   $$('[data-nota]').forEach((b) => (b.onclick = async () => { await api('suporte', { acao: 'avaliar', nota: +b.dataset.nota }); S.chat.nota = +b.dataset.nota; desenharChat(); toast('Obrigado pela avaliação!'); }));
+  if ($('#nova2')) $('#nova2').onclick = () => $('#novo').click();
+  $('#fch').classList.toggle('off', ch.status === 'ENCERRADO');
   const el = $('#msgs'); el.scrollTop = el.scrollHeight;
 }
 async function enviarChat(d) {
-  S.chat.msgs.push({ de: 'cliente', t: d.texto || S.menu.find((o) => o.id === d.opcao)?.rotulo || '', em: Date.now() }); S.chat.msgs.push({ de: 'bot', t: 'Digitando…', em: Date.now() }); desenharChat();
-  try { const r = await api('suporte', { acao: 'enviar', ...d }); S.chat = r.chamado; desenharChat(); } catch (e) { S.chat.msgs.pop(); desenharChat(); toast(e.message); }
+  if (!S.chat || S.enviando) return;
+  if (S.chat.status === 'ENCERRADO') { const r = await api('suporte', { acao: 'novo' }); S.chat = r.chamado; S.menu = r.menu; carregarHistorico(); }
+  S.enviando = true;
+  S.chat.msgs.push({ de: 'cliente', t: d.texto || S.menu.find((o) => o.id === d.opcao)?.rotulo || '', em: Date.now() });
+  if (S.chat.status === 'BOT') S.chat.msgs.push({ de: 'bot', t: '', em: Date.now(), digitando: true });
+  desenharChat();
+  try { const r = await api('suporte', { acao: 'enviar', ...d }); S.chat = r.chamado; } catch (e) { S.chat.msgs = S.chat.msgs.filter((m) => !m.digitando); toast(e.message); }
+  S.enviando = false; desenharChat();
 }
 
 /* ---------- perfil ---------- */
@@ -604,7 +736,7 @@ async function recarregar() { try { S.dados = await api('eu'); S.pag = await api
 /** Formulário do cartão (abre por cima). opcoes: {titulo, botao, mostrarSalvar, aoEnviar(dados)} */
 function formCartao(op) {
   const c = S.dados.cliente;
-  const m = folha(`<div class="cab"><div><h3>${esc(op.titulo)}</h3><p>Os dados vão direto para o Asaas, com criptografia. O Nexum Pay não guarda o número nem o código de segurança.</p></div><button class="x">✕</button></div><div class="corpo">
+  const m = folha(`<div class="cab"><div><h3>${esc(op.titulo)}</h3><p>Os dados vão direto para o Asaas, com criptografia. O Nexum Pay não guarda o número nem o código de segurança.</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo">
     <div id="fm"></div>
     <form id="fcart" autocomplete="on">
       <p class="dica" style="margin:0 0 10px">${I.cartao} No celular, toque no número do cartão para usar um cartão já salvo no Google ou no iPhone, ou para ler o cartão com a câmera.</p>
@@ -718,6 +850,7 @@ function testeFaturas() {
   const aviso = { status: 'PENDING', statusNome: 'Exemplo', invoiceUrl: '', bankSlipUrl: '', linhaDigitavel: '00000.00000 00000.000000 00000.000000 0 00000000000000 (exemplo, não pague)', codigoBarras: '', pixCopiaCola: 'EXEMPLO-DE-TESTE-NAO-E-UM-PIX', pixImg: '' };
   const f = (id, dias, sit) => ({ id, competencia: testeIso(dias).slice(0, 7), descricao: 'Mensalidade de exemplo', tipo: 'MENSALIDADE', origem: 'TESTE', valor: 99.9, vencimento: testeIso(dias), situacao: sit, pagoData: sit === 'PAGA' ? testeIso(dias) : null, valorPago: sit === 'PAGA' ? 99.9 : null, forma: sit === 'PAGA' ? 'PIX' : '', recibo: sit === 'PAGA' ? 'TESTE-' + id : '', asaas: sit === 'ABERTA' ? aviso : null, nfse: null, debitoAuto: null, cartaoAuto: null });
   T.faturas = [f('t3', 20, 'ABERTA'), f('t2', -10, 'PAGA'), f('t1', -40, 'PAGA')];
+  T.faturas[1].nfse = { situacao: 'EMISSAO', numero: '', pdfUrl: '', temArquivo: false }; T.faturas[2].nfse = { situacao: 'AUTORIZADA', numero: '000123', pdfUrl: '', temArquivo: true, emitidaEm: Date.now() - 38 * 864e5 };
   return T.faturas;
 }
 function testeEu() {
@@ -730,7 +863,7 @@ function testeChat(novo) {
   if (!T.chat || novo) T.chat = { id: 'teste', protocolo: 'TESTE-' + String(Date.now()).slice(-6), status: 'BOT', criadoEm: Date.now(), msgs: [{ de: 'bot', t: 'Olá! Este é o modo de teste do Nexum Pay. As respostas aqui são de exemplo e nada é enviado para a equipe.', em: Date.now(), menu: true }] };
   return T.chat;
 }
-const MENU_TESTE = [{ id: 'pagar', rotulo: 'Pagar uma fatura (PIX ou boleto)' }, { id: 'abertas', rotulo: 'Minhas faturas em aberto' }, { id: 'carne', rotulo: 'Carnê para imprimir' }, { id: 'humano', rotulo: 'Falar com um atendente' }];
+const MENU_TESTE = [{ id: 'pagar', rotulo: 'Pagar uma fatura (PIX ou boleto)' }, { id: 'abertas', rotulo: 'Minhas faturas em aberto' }, { id: 'carne', rotulo: 'Carnê para imprimir' }, { id: 'nota', rotulo: 'Nota fiscal' }, { id: 'humano', rotulo: 'Falar com um atendente' }];
 async function apiTeste(rota, d = {}) {
   await new Promise((r) => setTimeout(r, 250));
   const pagar = (id) => { const f = testeFaturas().find((x) => x.id === id); if (f && f.situacao === 'ABERTA') Object.assign(f, { situacao: 'PAGA', pagoData: testeIso(0), valorPago: f.valor, forma: 'CARTAO', recibo: 'TESTE-' + id, asaas: null }); return f; };
@@ -739,6 +872,7 @@ async function apiTeste(rota, d = {}) {
     case 'pagamentos': return T.pag;
     case 'pagar': return { fatura: testeFaturas().find((x) => x.id === d.id) };
     case 'carne': return { parcelas: testeFaturas().filter((f) => f.situacao === 'ABERTA'), cliente: testeEu().cliente, empresa: { nome: 'NEXUM', telefone: '', email: '' } };
+    case 'nota': throw new Error('No modo de teste a nota fiscal não é gerada. Com uma matrícula real a nota aparece aqui depois do pagamento.');
     case 'recibo': throw new Error('No modo de teste o recibo em PDF não é gerado. Com uma matrícula real o recibo sai normalmente.');
     case 'pagarCartao': pagar(d.id); return { status: 'CONFIRMED', paga: true, pagamento: T.pag };
     case 'cartaoSalvar': T.pag.cartao = { bandeira: 'TESTE', ultimos4: '0000', validade: '12/2030', titular: 'Cartão de exemplo', salvoEm: Date.now() }; return T.pag;
@@ -752,6 +886,8 @@ async function apiTeste(rota, d = {}) {
     }
     case 'suporte': {
       if (d.acao === 'avaliar') return { ok: true };
+      if (d.acao === 'historico') return { itens: [{ id: 'th1', protocolo: 'TESTE-000001', status: 'ENCERRADO', criadoEm: Date.now() - 6 * 864e5, nota: 5, ultimaMsg: 'Atendimento de exemplo do modo de teste' }] };
+      if (d.acao === 'ver') return { chamado: { protocolo: 'TESTE-000001', status: 'ENCERRADO', criadoEm: Date.now() - 6 * 864e5, msgs: [{ de: 'cliente', t: 'Preciso da segunda via do boleto.', em: Date.now() - 6 * 864e5 }, { de: 'equipe', por: 'Equipe', t: 'Mandei a segunda via para o seu e-mail. Exemplo do modo de teste.', em: Date.now() - 6 * 864e5 + 6e5 }] } };
       const ch = testeChat(d.acao === 'novo');
       if (d.acao === 'enviar') { const t = d.texto || MENU_TESTE.find((o) => o.id === d.opcao)?.rotulo || ''; ch.msgs.push({ de: 'cliente', t, em: Date.now() }, { de: 'bot', t: 'Resposta de exemplo do modo de teste. Com uma matrícula real a assistente responde de verdade e, se precisar, chama a equipe NEXUM.', em: Date.now(), menu: true }); }
       return { chamado: JSON.parse(JSON.stringify(ch)), menu: MENU_TESTE };
@@ -774,7 +910,7 @@ async function apiTeste(rota, d = {}) {
 
 /* ---------- início ---------- */
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw-pay.js').catch(() => { });
-setInterval(() => { if (S.dados && !document.hidden && ['inicio', 'faturas'].includes(S.aba) && !$('.fundo-m')) api('eu').then((d) => { const antes = JSON.stringify(S.dados.faturas?.map((f) => f.situacao)); S.dados = d; if (antes !== JSON.stringify(d.faturas?.map((f) => f.situacao))) { render(); if (d.faturas?.some((f) => f.situacao === 'PAGA')) toast('Pagamento confirmado! ✓'); } }).catch(() => { }); }, 30000);
+setInterval(() => { if (S.dados && !document.hidden && ['inicio', 'faturas'].includes(S.aba) && !$('.fundo-m')) api('eu').then((d) => { const antes = JSON.stringify(S.dados.faturas?.map((f) => f.situacao)); S.dados = d; if (antes !== JSON.stringify(d.faturas?.map((f) => f.situacao))) { render(); if (d.faturas?.some((f) => f.situacao === 'PAGA')) toast('Pagamento confirmado!'); } }).catch(() => { }); }, 30000);
 iniciar();
 </script>
 </body>

@@ -6,11 +6,12 @@ import { enviarEmail, htmlEmail } from './mensagens.js';
 import { chamadoAtual, mensagemCliente, MENU } from './suporte.js';
 import { ROTAS_PAGAMENTO } from './pagamentos.js';
 import { reenviarAcesso } from './acessos.js';
+import { notaPub, conferirNota, arquivoNota } from './notas.js';
 
 const publico = (m, c) => ({ matricula: m, nome: c.nome, razao: c.razao, doc: c.doc, email: c.email, telefone: c.telefone, responsavel: c.responsavel, origem: c.origem, sistema: ORIGENS[c.origem]?.nome || 'NEXUM', plano: c.plano, valorMensal: c.valorMensal, diaVencimento: c.diaVencimento, situacaoAcesso: c.situacaoAcesso, senhaTrocada: !!c.senhaTrocada, liberadoEm: c.liberadoEm || null });
 const faturaPub = (id, f) => ({ id, competencia: f.competencia, descricao: f.descricao, tipo: f.tipo, origem: f.origem, valor: f.valor, vencimento: f.vencimento, situacao: f.situacao, pagoData: f.pagoData || null, valorPago: f.valorPago ?? null, forma: f.forma || '', recibo: f.recibo || '',
   asaas: f.asaas && f.asaas.status !== 'DELETED' ? { status: f.asaas.status, statusNome: f.asaas.statusNome, invoiceUrl: f.asaas.invoiceUrl, bankSlipUrl: f.asaas.bankSlipUrl, linhaDigitavel: f.asaas.linhaDigitavel, codigoBarras: f.asaas.codigoBarras, pixCopiaCola: f.asaas.pixCopiaCola, pixImg: f.asaas.pixImg } : null,
-  nfse: f.nfse?.pdfUrl ? { numero: f.nfse.numero, pdfUrl: f.nfse.pdfUrl } : null, debitoAuto: f.pixAuto?.agendado ? 'PIX' : null, cartaoAuto: f.cartaoAuto ? { tentativas: f.cartaoAuto.tentativas, erro: f.cartaoAuto.erro || '' } : null });
+  nfse: f.situacao === 'PAGA' ? notaPub(f) : null, debitoAuto: f.pixAuto?.agendado ? 'PIX' : null, cartaoAuto: f.cartaoAuto ? { tentativas: f.cartaoAuto.tentativas, erro: f.cartaoAuto.erro || '' } : null });
 const MAX_FALHAS = 5;
 // Entrar com a matrícula (M + 7 números) ou com o CPF/CNPJ cadastrado. Devolve a matrícula ou '' (não revela se existe).
 async function acharLogin(v) {
@@ -125,6 +126,15 @@ export const ROTAS_CLIENTE = {
     return { nome: `Recibo-${f.recibo || id}.pdf`, base64: await reciboPdf({ id, f, cli: c, emp: cfg.empresa, numero: f.recibo || id }) };
   },
 
+  async nota(d, req) {
+    const c = await exigirCliente(req), id = String(d.id || ''), ref = C.faturas().doc(id); let f = (await ref.get()).data();
+    if (!f || f.matricula !== c.matricula || f.situacao !== 'PAGA') throw erro('A nota fiscal fica disponível depois que a fatura é paga.', 404);
+    if (!f.nfse) throw erro('Esta parcela ainda não tem nota fiscal.', 404);
+    try { const nf = await conferirNota(id, f, 5 * 60e3); if (nf) f = { ...f, nfse: nf }; } catch { }
+    const a = await arquivoNota(id, f);
+    return { ...a, nota: notaPub(f) };
+  },
+
   // cartão salvo, pagar no cartão, débito automático (cartão ou Pix Automático) — ver pagamentos.js
   ...Object.fromEntries(Object.keys(ROTAS_PAGAMENTO).map((k) => [k, async (d, req) => ROTAS_PAGAMENTO[k](d, req, await exigirCliente(req))])),
 
@@ -132,6 +142,15 @@ export const ROTAS_CLIENTE = {
     const c = await exigirCliente(req, { soLiberado: false });
     if (d.acao === 'enviar') return { chamado: await mensagemCliente(c, { texto: d.texto, opcao: d.opcao }), menu: MENU };
     if (d.acao === 'avaliar') { const ch = await chamadoAtual(c, false) || (await C.chamados().where('matricula', '==', c.matricula).get()).docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.criadoEm - a.criadoEm)[0]; if (ch) await C.chamados().doc(ch.id).set({ nota: Math.min(5, Math.max(1, Number(d.nota) || 5)) }, { merge: true }); return { ok: true }; }
+    if (d.acao === 'historico') {
+      const l = (await C.chamados().where('matricula', '==', c.matricula).get()).docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => b.criadoEm - a.criadoEm).slice(0, 20);
+      return { itens: l.map((x) => ({ id: x.id, protocolo: x.protocolo, status: x.status, criadoEm: x.criadoEm, encerradoEm: x.encerradoEm || null, nota: x.nota || null, ultimaMsg: texto(x.ultimaMsg || '', 80), mensagens: (x.msgs || []).length })) };
+    }
+    if (d.acao === 'ver') {
+      const x = (await C.chamados().doc(String(d.id || '')).get()).data();
+      if (!x || x.matricula !== c.matricula) throw erro('Atendimento não encontrado.', 404);
+      return { chamado: { protocolo: x.protocolo, status: x.status, criadoEm: x.criadoEm, msgs: (x.msgs || []).map((m) => ({ de: m.de, t: m.t, em: m.em, por: m.por })) } };
+    }
     if (d.acao === 'novo') { const ch = await chamadoAtual(c, false); if (ch) await C.chamados().doc(ch.id).set({ status: 'ENCERRADO', encerradoEm: agora(), encerradoPor: 'Cliente' }, { merge: true }); }
     let ch = await chamadoAtual(c, false);
     if (!ch) {

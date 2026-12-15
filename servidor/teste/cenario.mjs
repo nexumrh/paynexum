@@ -63,7 +63,7 @@ pg = await api('/api/debitoAutomatico', { modo: 'OFF' }, T); ok(pg.debitoAuto ==
 pg = await api('/api/cartaoRemover', {}, T); ok(pg.cartao === null, 'cartão removido');
 
 // IA e atendente
-let sp = await api('/api/suporte', {}, T); ok(sp.chamado.protocolo && sp.menu.length === 7, 'suporte abre com protocolo ' + sp.chamado.protocolo);
+let sp = await api('/api/suporte', {}, T); ok(sp.chamado.protocolo && sp.menu.length === 8, 'suporte abre com protocolo ' + sp.chamado.protocolo);
 sp = await api('/api/suporte', { acao: 'enviar', texto: 'quando vence minha fatura?' }, T); ok(/PIX/.test(sp.chamado.msgs.at(-1).t), 'IA respondeu');
 sp = await api('/api/suporte', { acao: 'enviar', opcao: 'humano' }, T); ok(sp.chamado.status === 'FILA', 'foi para a fila do atendente');
 const chs = (await dono('chamados')).itens; ok(chs.some((c) => c.status === 'FILA'), 'dono vê o atendimento na fila');
@@ -144,4 +144,32 @@ const fh = await dono('cliente', { matricula: rh.matricula }); ok(fh.historico.s
   try { await api('/api/entrar', { matricula: rh.matricula, senha: '123456' }); ok(false, 'conta antiga entrou com 123456'); } catch (er) { ok(er.status === 401 && /não vale mais/.test(er.message), 'conta antiga não entra com 123456: ' + er.message); }
   const nova = await senhaDoEmail('rh@bemviver.test'); const ent = await api('/api/entrar', { matricula: rh.matricula, senha: nova }); ok(ent.token && ent.precisaTrocar, 'senha nova do e-mail entra e pede para trocar');
   try { await api('/api/entrar', { matricula: rh.matricula, senha: '123456' }); ok(false, '123456 entrou de novo'); } catch (er) { ok(er.status === 401 && !/não vale mais/.test(er.message), '123456 continua sem entrar e não manda outro e-mail'); } }
+// nota fiscal da parcela paga: anexada pelo Dono (PDF) e emitida pelo Asaas (webhook)
+{ const pdf = Buffer.from('%PDF-1.4 nota de teste').toString('base64');
+  try { await dono('nota', { id: f0.id, acao: 'anexar', numero: '', pdf }); ok(false, 'nota sem número aceita'); } catch (er) { ok(/número/.test(er.message), 'nota sem número recusada'); }
+  try { await dono('nota', { id: f0.id, acao: 'anexar', numero: '55', link: 'http://x' }); ok(false, 'link sem https aceito'); } catch (er) { ok(/https/.test(er.message), 'link sem https recusado'); }
+  const an = await dono('nota', { id: f0.id, acao: 'anexar', numero: '000055', data: '2026-12-10', pdf, avisar: true });
+  ok(an.nota?.situacao === 'AUTORIZADA' && an.nota.numero === '000055' && an.nota.temArquivo && an.nota.avisado, 'Dono anexou a nota com PDF e o cliente foi avisado');
+  const lg = (await (await fetch(B + '/__log')).json()).filter((x) => x[0] === 'brevo' && /Nota fiscal disponível/.test(x[1])); ok(lg.length >= 1, 'e-mail de nota fiscal disponível');
+  let eu2 = await api('/api/eu', {}, T); const fn = eu2.faturas.find((x) => x.id === f0.id); ok(fn.nfse?.situacao === 'AUTORIZADA' && fn.nfse.numero === '000055' && !('erro' in fn.nfse), 'cliente vê a nota na fatura paga');
+  const bx = await api('/api/nota', { id: f0.id }, T); ok(bx.base64 === pdf && /000055/.test(bx.nome), 'cliente baixa o PDF da nota');
+  // nota do Asaas em emissão e autorizada pelo webhook
+  await fetch(B + '/__mexer?p=pay_faturas/' + f1.id, { method: 'POST', body: JSON.stringify({ nfse: { id: 'inv_77', status: 'SCHEDULED', em: Date.now() } }) });
+  eu2 = await api('/api/eu', {}, T); ok(eu2.faturas.find((x) => x.id === f1.id).nfse?.situacao === 'EMISSAO', 'nota do Asaas aparece em emissão');
+  const wn = await fetch(B + '/webhook/asaas', { method: 'POST', headers: { 'asaas-access-token': 'tok', 'Content-Type': 'application/json' }, body: JSON.stringify({ event: 'INVOICE_AUTHORIZED', invoice: { id: 'inv_77', status: 'AUTHORIZED', number: '777', pdfUrl: 'https://nf.test/777.pdf', xmlUrl: 'https://nf.test/777.xml' } }) });
+  ok(wn.ok && (await wn.json()).nota, 'webhook de nota aceito');
+  eu2 = await api('/api/eu', {}, T); const f1n = eu2.faturas.find((x) => x.id === f1.id).nfse; ok(f1n?.situacao === 'AUTORIZADA' && f1n.numero === '777' && f1n.pdfUrl === 'https://nf.test/777.pdf', 'webhook autorizou a nota do Asaas');
+  const bu = await api('/api/nota', { id: f1.id }, T); ok(bu.url === 'https://nf.test/777.pdf', 'cliente abre o link da nota do Asaas');
+  try { await dono('nota', { id: f1.id, acao: 'remover' }); ok(false, 'removeu nota do Asaas'); } catch (er) { ok(/anexada/.test(er.message), 'nota do Asaas não pode ser removida'); }
+  const ln = await dono('notas', {}); ok(ln.contagem.AUTORIZADA >= 2 && ln.itens.every((x) => x.clienteNome), 'tela Notas fiscais do Dono: ' + JSON.stringify(ln.contagem));
+  const fd = await dono('faturas', { situacao: 'PAGA' }); ok(fd.itens.find((x) => x.id === f0.id)?.nota?.manual, 'faturas do Dono trazem a nota');
+  const rm = await dono('nota', { id: f0.id, acao: 'remover' }); ok(rm.ok && rm.nota === null, 'Dono removeu a nota anexada');
+  eu2 = await api('/api/eu', {}, T); ok(!eu2.faturas.find((x) => x.id === f0.id).nfse, 'cliente não vê mais a nota removida');
+  try { await api('/api/nota', { id: f0.id }, T); ok(false, 'nota removida ainda baixa'); } catch (er) { ok(er.status === 404, 'sem nota, sem download'); }
+  // suporte: opção Nota fiscal, histórico e conversa anterior
+  const sn = await api('/api/suporte', { acao: 'enviar', opcao: 'nota' }, T); const ultm = sn.chamado.msgs.at(-1).t; ok(/777/.test(ultm) && !/[✓✔]/.test(JSON.stringify(sn.chamado.msgs)), 'assistente responde sobre a nota fiscal: ' + ultm.split('\n')[1]);
+  await api('/api/suporte', { acao: 'novo' }, T);
+  const hs = await api('/api/suporte', { acao: 'historico' }, T); ok(hs.itens.length >= 2 && hs.itens.some((x) => x.status === 'ENCERRADO'), 'histórico de atendimentos');
+  const vv = await api('/api/suporte', { acao: 'ver', id: hs.itens.find((x) => x.status === 'ENCERRADO').id }, T); ok(vv.chamado.msgs.length >= 3, 'cliente abre um atendimento anterior');
+  try { await api('/api/suporte', { acao: 'ver', id: 'naoexiste' }, T); ok(false, 'abriu atendimento de outro'); } catch (er) { ok(er.status === 404, 'atendimento de outro cliente não abre'); } }
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO OK');

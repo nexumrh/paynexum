@@ -5,6 +5,7 @@ import { criarFatura, gerarMes, gerarCarne, baixar, lembrar, regua, conferirAsaa
 import { enviarEmail, htmlEmail, enviarWhatsapp, preencher, statusWhatsapp, emailLigado, registrarDisparo } from './mensagens.js';
 import { respostaDono } from './suporte.js';
 import { sincronizar, testarOrigem, mudarModo, chamarOrigem } from './integracoes.js';
+import { notaPub, notaDono, listaNotas } from './notas.js';
 import { liberarAcesso, reenviarAcesso, enviarAcesso, liberarAutomaticos, conferirVinculo } from './acessos.js';
 
 const todos = async (col) => (await col.get()).docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -56,7 +57,7 @@ export const ROTAS_DONO = {
   async cliente(d) {
     const m = normMatricula(d.matricula), c = (await C.clientes().doc(m).get()).data(); if (!c) throw erro('Cliente não encontrado.', 404);
     const [fs, disp, chs, lg] = await Promise.all([C.faturas().where('matricula', '==', m).get(), C.disparos().where('matricula', '==', m).get(), C.chamados().where('matricula', '==', m).get(), C.log().where('alvo', '==', m).get().catch(() => ({ docs: [] }))]);
-    const faturas = fs.docs.map((x) => ({ id: x.id, ...x.data(), asaas: x.data().asaas ? { ...x.data().asaas, pixImg: undefined } : null })).sort((a, b) => b.vencimento.localeCompare(a.vencimento));
+    const faturas = fs.docs.map((x) => ({ id: x.id, ...x.data(), nota: x.data().situacao === 'PAGA' ? notaPub(x.data(), true) : null, asaas: x.data().asaas ? { ...x.data().asaas, pixImg: undefined } : null })).sort((a, b) => b.vencimento.localeCompare(a.vencimento));
     return { cliente: { ...semSegredo(c), matricula: m, senhaInicial: !c.senhaTrocada }, ...situacaoCliente(c, faturas.filter((f) => f.situacao !== 'CANCELADA'), hoje()), faturas,
       disparos: disp.docs.map((x) => x.data()).sort((a, b) => b.em - a.em).slice(0, 40), chamados: chs.docs.map((x) => ({ id: x.id, protocolo: x.data().protocolo, status: x.data().status, criadoEm: x.data().criadoEm, ultimaMsg: x.data().ultimaMsg })).sort((a, b) => b.criadoEm - a.criadoEm),
       historico: lg.docs.map((x) => { const v = x.data(); return { em: v.em, acao: v.acao, det: v.det, por: v.por }; }).sort((a, b) => b.em - a.em).slice(0, 60) };
@@ -142,8 +143,13 @@ export const ROTAS_DONO = {
     if (d.situacao) fs = fs.filter((f) => f.situacao === d.situacao);
     if (/^\d{4}-\d{2}$/.test(d.mes || '')) fs = fs.filter((f) => f.vencimento.slice(0, 7) === d.mes);
     if (d.origem) fs = fs.filter((f) => f.origem === d.origem);
-    return { itens: fs.map((f) => ({ ...f, asaas: f.asaas ? { ...f.asaas, pixImg: undefined } : null })).sort((a, b) => b.vencimento.localeCompare(a.vencimento)).slice(0, 1500) };
+    return { itens: fs.map((f) => ({ ...f, nota: f.situacao === 'PAGA' ? notaPub(f, true) : null, asaas: f.asaas ? { ...f.asaas, pixImg: undefined } : null })).sort((a, b) => b.vencimento.localeCompare(a.vencimento)).slice(0, 1500) };
   },
+
+  /** Nota fiscal de uma fatura paga: ver, baixar, conferir no Asaas (só leitura), anexar à mão, avisar o cliente, remover a anexada. */
+  async nota(d, req, eu) { return notaDono(d, eu); },
+  /** Tela "Notas fiscais": faturas pagas com a situação da nota. */
+  async notas(d) { return listaNotas(d, todos); },
 
   async criarFatura(d, req, eu) {
     const m = normMatricula(d.matricula);
