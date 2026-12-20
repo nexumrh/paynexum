@@ -24,7 +24,7 @@ export const CANC_PADRAO = {
   vigencia: '',          // data em que o contrato 2.0 passou a valer na NexumCell e no DATACON (aceites a partir dela têm a cláusula)
   versaoRh: '2.0',       // versão do contrato do NEXUM RH que tem a cláusula (o cadastro grava tenants/{id}.aceiteTermos.versao)
   suporteEmail: '',      // quem recebe o aviso de cada cancelamento (vazio = os e-mails do dono)
-  contratos: { NEXUM_RH: 'https://rh.nexumdp.com.br/contrato.html', NEXUMCELL: 'https://nexumrh.github.io/gerente/contrato.html', DATACON: 'https://nexumrh.github.io/nexum-hub/datacon/contrato.html' },
+  contratos: { NEXUM_RH: 'https://vendas.nexumdp.com.br/contrato.html', NEXUMCELL: 'https://nexumrh.github.io/gerente/contrato.html', DATACON: 'https://nexumrh.github.io/nexum-hub/datacon/contrato.html' },
 };
 export async function cfgCanc() {
   const c = (await config()).cancelamento || {};
