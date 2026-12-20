@@ -569,7 +569,7 @@ async function cardFidelidade() {
 function verFidelidadeAtiva(v) {
   const f = v.fidelidade;
   folha(`<div class="cab"><div><h3>Plano Fidelidade ativo</h3><p>${esc(v.sistema)} · assinado em ${dataBr(f.assinadaEm)}</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo">
-    <div class="info"><div><small>Mensalidade</small><b>${brl(f.mensal)}</b></div><div><small>Sem fidelidade</small><b><s>${brl(f.cheio)}</s></b></div><div><small>Desconto</small><b>${brl(f.descontoMensal)}/mês</b></div><div><small>Prazo</small><b>${dataBr(f.inicio)} a ${dataBr(f.fim)}</b></div></div>
+    <div class="info"><div><small>Mensalidade</small><b>${brl(f.mensal)}</b></div><div><small>Preço normal</small><b><s>${brl(f.cheio)}</s></b></div><div><small>Desconto</small><b>${brl(f.descontoMensal)}/mês</b></div><div><small>Prazo</small><b>${dataBr(f.inicio)} a ${dataBr(f.fim)}</b></div></div>
     <div class="aviso">${I.selo}<span>Você está no mês <b>${v.mes} de ${f.meses}</b> e já economizou <b>${brl(v.economia)}</b>. O contrato assinado foi enviado para o e-mail da empresa. Se precisar de uma cópia, peça no suporte.</span></div></div>`);
 }
 async function abrirFidelidade(pre = '') {
