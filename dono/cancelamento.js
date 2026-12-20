@@ -129,6 +129,16 @@
     if ($('#ajL', f)) $('#ajL', f).onclick = async (e) => { const r = await acao(e.currentTarget, () => api('marcarContrato', { matricula: m, limpar: true }), 'Voltou à regra automática.'); if (r) { f.remove(); depois(); } };
   }
 
+  // link direto do Painel do Dono do NEXUM RH: /dono/#rh=<código da empresa> abre a ficha dela
+  (function () {
+    const h = /^#rh=([\w-]{2,80})$/.exec(location.hash || ''); if (!h) return;
+    let n = 0; const tentar = async () => {
+      if (typeof S === 'undefined' || !S.eu) { if (++n < 40) setTimeout(tentar, 500); return; }
+      try { const l = (await api('clientes')).itens, c = l.find((x) => x.origem === 'NEXUM_RH' && x.origemId === decodeURIComponent(h[1])); history.replaceState(null, '', location.pathname + location.search + '#clientes'); if (c) ficha(c.matricula); else toast('Esta empresa ainda não está no NEXUM PAY. Rode a sincronização em Integrações e configurações.'); } catch (e) { toast(e.message); }
+    };
+    setTimeout(tentar, 800);
+  })();
+
   // ---------------------------------------------------------------- configurações
   const _cfg = pgConfig;
   pgConfig = async function () {
