@@ -9,6 +9,7 @@ import { ROTAS_CLIENTE } from './cliente.js';
 import { ROTAS_DONO } from './dono.js';
 import { ROTAS_CLIENTE_FID, ROTAS_DONO_FID } from './fidelidade.js';
 import { ROTAS_DONO_CANC, rotaClienteCancelamento, cancelamentoRh, continuarExclusoes } from './cancelamento.js';
+import { mensalidadeRh } from './cobranca-rh.js';
 import { grupoCnpj } from './cliente.js';
 import { exigirCliente } from './base.js';
 Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, { cancelamento: rotaClienteCancelamento(exigirCliente, grupoCnpj) }); Object.assign(ROTAS_DONO, ROTAS_DONO_FID, ROTAS_DONO_CANC);
@@ -87,6 +88,8 @@ export default {
       }
       // NEXUM RH: o administrador da empresa vê a matrícula e a senha de primeiro acesso (login do NEXUM RH)
       if (p === '/api/rh/acessoPay') return json(await acessoParaRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth));
+      // NEXUM RH: aviso da mensalidade na tela inicial (5 dias antes do vencimento) e campanha de pontualidade
+      if (p === '/api/rh/mensalidade') return json(await mensalidadeRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth));
       // NEXUM RH: o administrador vê a multa e cancela o contrato dentro do RH
       if (p === '/api/rh/cancelamento') return json(await cancelamentoRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth, d, request));
       if (p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
