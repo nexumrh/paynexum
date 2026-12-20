@@ -1,5 +1,5 @@
 // Suporte do Nexum Pay (mesmo modelo da NexumCell): assistente com menu e IA responde primeiro;
-// o cliente pode pedir um atendente, e o dono responde pelo portal.
+// o atendente entra só quando a assistente não entende ou depois de 3 pedidos (20/12/2026), e o dono responde pelo portal.
 import { notaPub } from './notas.js';
 import { C, env, erro, config, agora, hoje, difDias, texto, primeiro, brl, dataBr, nomeComp, proximoNumero, notificarDono, ORIGENS, APP_URL } from './base.js';
 
@@ -11,8 +11,10 @@ export const MENU = [
   { id: 'nota', rotulo: 'Nota fiscal' },
   { id: 'acesso', rotulo: 'Liberação do meu acesso' },
   { id: 'senha', rotulo: 'Trocar ou recuperar a senha' },
-  { id: 'humano', rotulo: 'Falar com um atendente' },
 ];
+const ROTULO_HUMANO = 'Falar com um atendente';
+const PEDIDOS_ATENDENTE = 3;
+const TAG_ATENDENTE = /^\s*\[ATENDENTE\]\s*/i;
 const MAX_MSGS = 300;
 const nova = (de, t, extra = {}) => ({ id: crypto.randomUUID().slice(0, 8), de, t: texto(t, 2000), em: agora(), ...extra });
 
@@ -49,7 +51,7 @@ async function respostaIA(cli, historico, pergunta) {
   const ctx = [`Cliente: ${cli.nome} · matrícula ${cli.matricula} · sistema ${ORIGENS[cli.origem]?.nome || 'NEXUM'} · acesso ${cli.situacaoAcesso}`,
     `Mensalidade: ${brl(cli.valorMensal)} · vence todo dia ${cli.diaVencimento}`,
     ...fs.slice(-12).map((f) => `Fatura ${f.competencia || f.descricao}: ${brl(f.valor)} vence ${dataBr(f.vencimento)} · ${f.situacao}${f.situacao === 'PAGA' ? ' em ' + dataBr(f.pagoData) : ''}`)].join('\n');
-  const sistema = `Você é a assistente virtual do NEXUM PAY, o app onde as empresas clientes da NEXUM (NexumCell, NEXUM RH e DATACON) pagam as mensalidades. Responda em português do Brasil, curto (até 4 frases), educado e objetivo. Use só os dados abaixo; nunca invente valores, datas ou prazos. Pagamento: PIX (compensa na hora), boleto (até 2 dias úteis) ou cartão, tudo pelo app em Faturas. Carnê em "Carnê". Recibo em Faturas → Pagas e por e-mail. Liberação de acesso e desbloqueio são feitos pela equipe NEXUM. Se não souber ou o cliente pedir uma pessoa, diga que ele pode tocar em "Falar com um atendente".\n\n${ctx}`;
+  const sistema = `Você é a assistente virtual do NEXUM PAY, o app onde as empresas clientes da NEXUM (NexumCell, NEXUM RH e DATACON) pagam as mensalidades. Responda em português do Brasil, curto (até 4 frases), educado e objetivo. Use só os dados abaixo; nunca invente valores, datas ou prazos. Pagamento: PIX (compensa na hora), boleto (até 2 dias úteis) ou cartão, tudo pelo app em Faturas. Carnê em "Carnê". Recibo em Faturas → Pagas e por e-mail. Liberação de acesso e desbloqueio são feitos pela equipe NEXUM. Não existe botão para falar com atendente: quem chama a equipe é você. Quando não entender a pergunta, não souber responder com segurança ou o problema só puder ser resolvido por uma pessoa da equipe, comece a resposta exatamente com [ATENDENTE] e escreva uma frase curta dizendo que vai chamar a equipe NEXUM. Fora disso, nunca escreva [ATENDENTE].\n\n${ctx}`;
   const msgs = [{ role: 'system', content: sistema }, ...historico.slice(-8).map((m) => ({ role: m.de === 'cliente' ? 'user' : 'assistant', content: m.t })), { role: 'user', content: pergunta }];
   for (const modelo of [cfg.ia.modelo, 'llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant'].filter((x, i, a) => x && a.indexOf(x) === i)) {
     try {
@@ -88,20 +90,34 @@ export async function chamadoAtual(cli, criar = true) {
 /** Mensagem do cliente (texto livre ou opção do menu). */
 export async function mensagemCliente(cli, { texto: t, opcao }) {
   const ch = await chamadoAtual(cli), ref = C.chamados().doc(ch.id), cfg = await config();
-  const rotulo = opcao ? MENU.find((m) => m.id === opcao)?.rotulo : null;
+  const rotulo = opcao ? (opcao === 'humano' ? ROTULO_HUMANO : MENU.find((m) => m.id === opcao)?.rotulo) : null;
   const pergunta = texto(rotulo || t, 2000); if (!pergunta) throw erro('Escreva a sua mensagem.');
   const msgs = [...ch.msgs, nova('cliente', pergunta)]; let status = ch.status;
   if (status === 'BOT' && cfg.suporte.robo) {
     const op = opcao || respostaLocal(pergunta);
-    if (op === 'humano' || (op === 'acesso' && cli.situacaoAcesso === 'BLOQUEADO')) {
-      status = 'FILA'; msgs.push(nova('bot', `Pronto! Chamei a equipe NEXUM. Um atendente responde por aqui em até ${cfg.suporte.prazoHoras} horas (normalmente bem antes). Você pode fechar o app: a resposta fica guardada. Protocolo ${ch.protocolo}.`));
+    const chamar = async (antes) => {
+      status = 'FILA';
+      if (antes) msgs.push(nova('bot', antes));
+      msgs.push(nova('bot', `Pronto! Chamei a equipe NEXUM. Um atendente responde por aqui em até ${cfg.suporte.prazoHoras} horas (normalmente bem antes). Você pode fechar o app: a resposta fica guardada. Protocolo ${ch.protocolo}.`));
       await notificarDono('SUPORTE', `Atendimento: ${cli.nome}`, pergunta, { chamado: ch.id, matricula: cli.matricula });
+    };
+    if (op === 'acesso' && cli.situacaoAcesso === 'BLOQUEADO') await chamar();
+    else if (op === 'humano') {
+      // pedido de atendente: só na 3ª vez no mesmo atendimento
+      const n = msgs.filter((m) => m.de === 'cliente' && (m.t === ROTULO_HUMANO || respostaLocal(m.t) === 'humano')).length;
+      if (n >= PEDIDOS_ATENDENTE) await chamar();
+      else msgs.push(nova('bot', n === 1
+        ? 'Eu consigo resolver quase tudo por aqui, na hora: faturas, PIX, boleto, carnê, recibo, nota fiscal e senha. Me conte o que você precisa ou escolha uma opção abaixo.'
+        : 'Ainda quero tentar te ajudar. Escreva a sua dúvida com um pouco mais de detalhe. Se mesmo assim preferir falar com uma pessoa, escreva "atendente" mais uma vez.', { menu: true }));
     } else {
       let r = op && opcao ? await respostaMenu(op, cli) : null;
       if (!r) r = await respostaIA(cli, ch.msgs, pergunta);
       if (!r && op) r = await respostaMenu(op, cli);
       if (op === 'acesso' && cli.situacaoAcesso === 'PENDENTE') await notificarDono('ACESSO', `Pedido de liberação: ${cli.nome}`, `Matrícula ${cli.matricula} pediu a liberação do acesso pelo suporte.`, { chamado: ch.id, matricula: cli.matricula });
-      msgs.push(nova('bot', r || 'Não entendi bem. Escolha uma das opções abaixo ou toque em "Falar com um atendente".', { menu: !r || !!opcao }));
+      // a assistente não entendeu: chama a equipe
+      if (!r) await chamar('Não entendi bem a sua pergunta, então vou chamar uma pessoa da equipe NEXUM.');
+      else if (TAG_ATENDENTE.test(r)) await chamar(r.replace(TAG_ATENDENTE, '').trim() || null);
+      else msgs.push(nova('bot', r, { menu: !!opcao }));
     }
   } else if (status !== 'BOT') {
     if (status === 'ENCERRADO') status = 'FILA';

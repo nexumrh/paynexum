@@ -63,9 +63,11 @@ pg = await api('/api/debitoAutomatico', { modo: 'OFF' }, T); ok(pg.debitoAuto ==
 pg = await api('/api/cartaoRemover', {}, T); ok(pg.cartao === null, 'cartão removido');
 
 // IA e atendente
-let sp = await api('/api/suporte', {}, T); ok(sp.chamado.protocolo && sp.menu.length === 8, 'suporte abre com protocolo ' + sp.chamado.protocolo);
+let sp = await api('/api/suporte', {}, T); ok(sp.chamado.protocolo && sp.menu.length === 7 && !sp.menu.some((m) => m.id === 'humano'), 'suporte abre com protocolo ' + sp.chamado.protocolo + ' e sem o botão de atendente');
 sp = await api('/api/suporte', { acao: 'enviar', texto: 'quando vence minha fatura?' }, T); ok(/PIX/.test(sp.chamado.msgs.at(-1).t), 'IA respondeu');
-sp = await api('/api/suporte', { acao: 'enviar', opcao: 'humano' }, T); ok(sp.chamado.status === 'FILA', 'foi para a fila do atendente');
+sp = await api('/api/suporte', { acao: 'enviar', texto: 'atendente' }, T); ok(sp.chamado.status === 'BOT', '1º pedido de atendente: a assistente tenta resolver');
+sp = await api('/api/suporte', { acao: 'enviar', texto: 'falar com atendente' }, T); ok(sp.chamado.status === 'BOT', '2º pedido de atendente: ainda com a assistente');
+sp = await api('/api/suporte', { acao: 'enviar', texto: 'atendente' }, T); ok(sp.chamado.status === 'FILA', '3º pedido: foi para a fila do atendente');
 const chs = (await dono('chamados')).itens; ok(chs.some((c) => c.status === 'FILA'), 'dono vê o atendimento na fila');
 await dono('responder', { id: sp.chamado.id, texto: 'Olá! Já verifiquei, está tudo certo.' });
 sp = await api('/api/suporte', {}, T); ok(sp.chamado.msgs.at(-1).de === 'equipe' && sp.chamado.status === 'ATENDIMENTO', 'cliente recebe a resposta do dono');
