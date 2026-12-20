@@ -15,12 +15,13 @@
   const _perfil = pgPerfil;
   pgPerfil = function () {
     _perfil.apply(this, arguments);
-    if (!S.dados?.liberado) return;
+    if (!S.dados?.liberado || (S.perfilSec && S.perfilSec !== 'empresa')) return;
     const c = S.dados.cliente, card = document.createElement('div');
     card.className = 'card'; card.style.marginTop = '16px';
     card.innerHTML = `<h3 style="margin-bottom:6px">Contrato</h3><p class="dica" style="margin:0 0 12px">Contrato de uso do ${esc(c.sistema)}. Para encerrar, veja antes se há multa pelo prazo que falta.</p>
       <button class="bt sec" id="canAbrir" style="color:#FCA5A5;border-color:#7F1D1D">${IX} Cancelar contrato</button>`;
-    $('#pg').appendChild(card);
+    const ult = [...document.querySelectorAll('#pg .pv-bloco')].pop();
+    if (ult) { card.className = 'card pv-bloco'; card.style.marginTop = ''; ult.after(card); } else $('#pg').appendChild(card);
     $('#canAbrir').onclick = () => abrirCancelamento();
   };
 
@@ -60,7 +61,8 @@
   }
   window.abrirCancelamento = abrirCancelamento;
 
-  // link direto: pay.nexumdp.com.br/#cancelar (depois de entrar, abre o Perfil e o cancelamento)
+  // link direto: pay.nexumdp.com.br/#cancelar (depois de entrar, abre o Perfil e o cancelamento).
+  // Este arquivo carrega depois do app-visual-20dez.js, para valer também no visual novo.
   if (location.hash === '#cancelar') sessionStorage.setItem('npay:cancelar', '1');
   const _render = render;
   render = function () {

@@ -949,7 +949,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(() => { if (S.dados && !document.hidden && ['inicio', 'faturas'].includes(S.aba) && !$('.fundo-m')) api('eu').then((d) => { const antes = JSON.stringify(S.dados.faturas?.map((f) => f.situacao)); S.dados = d; if (antes !== JSON.stringify(d.faturas?.map((f) => f.situacao))) { render(); if (d.faturas?.some((f) => f.situacao === 'PAGA')) toast('Pagamento confirmado!'); } }).catch(() => { }); }, 30000);
 iniciar();
 </script>
-<script src="cancelamento-app.js?v=20261220a"></script>
 <script src="app-visual-20dez.js?v=20261220a"></script>
+<script src="cancelamento-app.js?v=20261220b"></script>
 </body>
 </html>
