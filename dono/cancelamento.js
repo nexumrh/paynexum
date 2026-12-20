@@ -28,7 +28,7 @@
     alerta: I('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'),
   };
   const fmtD = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—');
-  const TIPO = { PERMANENCIA: 'Multa pelo prazo que falta', FIDELIDADE: 'Multa do Plano Fidelidade', TESTE: 'Em teste grátis', CUMPRIDO: 'Prazo cumprido', ARREPENDIMENTO: 'Prazo de arrependimento', SEM_MULTA: 'Sem multa', DISPENSADA: 'Multa dispensada' };
+  const TIPO = { PERMANENCIA: 'Multa da fidelidade', FIDELIDADE: 'Multa do Plano Fidelidade', TESTE: 'Em teste grátis', CUMPRIDO: 'Fidelidade cumprida', ARREPENDIMENTO: 'Prazo de arrependimento', SEM_MULTA: 'Sem multa', DISPENSADA: 'Multa dispensada' };
 
   // ---------------------------------------------------------------- ficha da empresa
   const _ficha = ficha;
@@ -55,7 +55,7 @@
           ${k.origem && k.origem.ok === false ? `<div class="ct-aviso">${IC2.alerta}<div><b>O bloqueio no ${esc(p.sistema)} não foi feito.</b> ${esc(String(k.origem.erro || '').replace(/\.+$/, ''))}. Bloqueie à mão no sistema ou atualize o servidor dele.</div></div>` : ''}
           ${k.emailEm ? `<div class="s" style="margin-top:6px">${k.fatura ? 'Termo e boleto enviados' : 'Termo enviado'} por e-mail em ${dh(k.emailEm)} para ${esc((k.emailPara || []).join(', ') || '—')}${k.emailOk ? '' : ' (o envio falhou: confira o e-mail cadastrado)'}.</div>` : ''}
           ${excl ? `<div class="s" style="margin-top:6px"><b>Dados excluídos em ${dh(dados.dadosExcluidosEm)}.</b> Ficaram guardados as faturas, as notas, os recibos, o contrato e o termo.</div>` : ''}`
-        : `<div class="ct-g"><div><small>Contrato</small><b>${ct.permanencia ? `Permanência de ${ct.meses} meses` : 'Sem permanência mínima'}</b></div><div><small>Prazo</small><b>${ct.permanencia ? `${fmtD(ct.inicio)} a ${fmtD(ct.fim)}` : '—'}</b></div><div><small>Se cancelar hoje</small><b style="color:${p.multa > 0 ? 'var(--bad)' : 'var(--ok)'}">${p.multa > 0 ? brl(p.multa) : 'Sem multa'}</b></div><div><small>Situação</small><b>${esc(TIPO[p.tipo] || p.tipo)}</b></div></div>
+        : `<div class="ct-g"><div><small>Contrato</small><b>${ct.permanencia ? `Fidelidade de ${ct.meses} meses` : 'Sem fidelidade'}</b></div><div><small>Prazo</small><b>${ct.permanencia ? `${fmtD(ct.inicio)} a ${fmtD(ct.fim)}` : '—'}</b></div><div><small>Se cancelar hoje</small><b style="color:${p.multa > 0 ? 'var(--bad)' : 'var(--ok)'}">${p.multa > 0 ? brl(p.multa) : 'Sem multa'}</b></div><div><small>Situação</small><b>${esc(TIPO[p.tipo] || p.tipo)}</b></div></div>
           <div class="s">${esc(p.explicacao)}</div><div class="s" style="margin-top:4px">Regra: ${esc(ct.regra)}.</div>`}
         <div class="ct-acoes" style="margin-top:12px">
           ${excl ? '' : '<button class="bt sec peq" data-ct="contrato">' + IC2.mail + 'Enviar contrato</button>'}
@@ -118,9 +118,9 @@
   function modalAjustar(m, p, depois) {
     const ct = p.contrato;
     const f = modal(`<div class="cab"><div><h3>Ajustar contrato</h3><p>${esc(p.empresa)} · ${esc(p.sistema)}</p></div><button class="x" aria-label="Fechar">${I('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
-      <div class="corpo"><p class="s" style="margin-top:0">Use só quando tiver a prova do aceite (por exemplo, um contrato assinado por fora). A multa só pode ser cobrada de quem aceitou um contrato com a cláusula de permanência.</p>
-      <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ajP" value="1" ${ct.permanencia ? 'checked' : ''}> Tem o contrato com permanência de ${ct.meses} meses</label>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="radio" name="ajP" value="0" ${ct.permanencia ? '' : 'checked'}> Não tem permanência (cancela sem multa)</label>
+      <div class="corpo"><p class="s" style="margin-top:0">Use para tirar a fidelidade de uma empresa (por exemplo, um acordo feito à parte) ou para mudar a data em que a fidelidade começou.</p>
+      <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ajP" value="1" ${ct.permanencia ? 'checked' : ''}> Tem fidelidade de ${ct.meses} meses</label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="radio" name="ajP" value="0" ${ct.permanencia ? '' : 'checked'}> Sem fidelidade (cancela sem multa)</label>
       <label class="l" style="margin-top:12px">Início do prazo (opcional)</label><input class="inp" type="date" id="ajI" value="${esc(ct.manual ? ct.inicio : '')}">
       <label class="l" style="margin-top:12px">Observação (onde está a prova do aceite)</label><input class="inp" id="ajO" maxlength="160">
       <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px">${ct.manual ? '<button class="bt sec" id="ajL">Voltar à regra automática</button>' : '<span></span>'}<div style="display:flex;gap:8px"><button class="bt sec" data-volta>Voltar</button><button class="bt" id="ajOk">Salvar</button></div></div></div>`);
@@ -146,12 +146,11 @@
     const { config: c } = await api('config'), k = c.cancelamento || {};
     const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '16px';
     card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="font-size:16px">Cancelamento de contrato</h3><button class="bt peq" id="ccSal">Salvar</button></div>
-      <p class="s">A multa vale só para empresas que aceitaram um contrato com a cláusula de permanência: no NEXUM RH, o contrato ${esc(k.versaoRh || '2.0')} aceito no cadastro; na NexumCell e no DATACON, cadastros feitos a partir da data abaixo. As demais cancelam sem multa (ou com a multa do Plano Fidelidade, se aderiram).</p>
+      <p class="s">Todas as empresas têm fidelidade. Quem cancela depois do teste grátis paga as mensalidades que faltam até o fim da fidelidade (no Plano Fidelidade, até o fim do termo aditivo). Para uma empresa sem fidelidade, use Ajustar contrato na ficha dela.</p>
       <div class="campos"><div><label class="l">Multa (% das mensalidades que faltam)</label><input class="inp" type="number" min="0" max="100" data-cc="pctMulta" value="${k.pctMulta ?? 100}"></div>
       <div><label class="l">Vencimento do boleto da multa (dias)</label><input class="inp" type="number" min="1" max="30" data-cc="vencimentoDias" value="${k.vencimentoDias ?? 5}"></div>
       <div><label class="l">Teste grátis sem multa (dias)</label><input class="inp" type="number" min="0" max="30" data-cc="testeDias" value="${k.testeDias ?? 7}"></div>
-      <div><label class="l">Prazo do contrato (meses)</label><input class="inp" type="number" min="1" max="36" data-cc="permanenciaMeses" value="${k.permanenciaMeses ?? 12}"></div>
-      <div><label class="l">Contrato 2.0 da NexumCell e do DATACON vale desde</label><input class="inp" type="date" data-cc="vigencia" value="${esc(k.vigencia || '')}"></div>
+      <div><label class="l">Fidelidade (meses)</label><input class="inp" type="number" min="1" max="36" data-cc="permanenciaMeses" value="${k.permanenciaMeses ?? 12}"></div>
       <div><label class="l">E-mail do suporte (aviso de cada cancelamento)</label><input class="inp" type="email" data-cc="suporteEmail" value="${esc(k.suporteEmail || '')}" placeholder="vazio = o seu e-mail"></div></div>`;
     $('#pg').appendChild(card);
     $('#ccSal').onclick = (e) => acao(e.currentTarget, () => api('config', { salvar: { cancelamento: Object.fromEntries($$('[data-cc]').map((x) => [x.dataset.cc, x.type === 'number' ? Number(x.value) : x.value.trim()])) } }), 'Regras do cancelamento salvas.');

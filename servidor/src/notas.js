@@ -26,16 +26,25 @@ export function notaPub(f, dono = false) {
   return dono ? { ...base, xmlUrl: nf.xmlUrl || '', erro: nf.erro || '', asaasId: nf.id || '', por: nf.por || '', avisado: !!nf.avisado } : base;
 }
 
-/** E-mail ao cliente: a nota fiscal da parcela paga está disponível. */
+/** E-mail ao cliente: a nota fiscal da parcela paga está disponível.
+ *  Contrato encerrado (multa ou cliente cancelado): o cliente não entra mais no Nexum Pay, então a nota vai no próprio e-mail
+ *  (PDF anexado quando o Dono anexou o arquivo; senão o link da nota no Asaas/prefeitura). */
 async function avisarNota(fid, f) {
   const cfg = await config();
   if (cfg.nfse.avisarCliente === false) return;
   const cli = (await C.clientes().doc(f.matricula).get()).data() || {};
-  const ref = f.competencia ? nomeComp(f.competencia) : f.descricao, nf = f.nfse || {};
+  const ref = f.competencia ? nomeComp(f.competencia) : f.descricao, nf = f.nfse || {}, sis = ORIGENS[f.origem]?.nome || 'NEXUM';
+  const encerrado = f.tipo === 'MULTA' || !!cli.cancelamento?.em;
   let ok = false, motivo = '';
   try {
+    let anexos = [];
+    if (encerrado && nf.arquivo) { const a = (await C.notas().doc(fid).get()).data(); if (a?.b64) anexos = [{ nome: a.nome || 'Nota-fiscal.pdf', base64: a.b64 }]; }
+    const pdfUrl = /^https:\/\//.test(nf.pdfUrl || '') ? nf.pdfUrl : '';
+    const corpo = encerrado
+      ? `Olá!\n\nA nota fiscal de serviço ${f.tipo === 'MULTA' ? 'da multa de encerramento do contrato' : 'do seu pagamento'} do ${sis} já está disponível.${anexos.length ? ' O PDF da nota está anexado a este e-mail.' : pdfUrl ? ' Use o botão abaixo para ver ou baixar a nota.' : ''}\n\nGuarde este e-mail: como o contrato foi encerrado, o acesso ao Nexum Pay não fica mais disponível.`
+      : `Olá!\n\nA nota fiscal de serviço da sua mensalidade do ${sis} já está disponível. Abra o Nexum Pay, entre em Faturas → Pagas e toque na parcela para ver ou baixar a nota.\n\nObrigado por ser cliente NEXUM.`;
     const r = await enviarEmail(cli.email, `Nota fiscal disponível · ${ref}`, htmlEmail({ titulo: 'Nota fiscal disponível', destaque: [['Referência', ref], ['Valor pago', brl(f.valorPago ?? f.valor)], ['Nota fiscal', nf.numero ? 'nº ' + nf.numero : 'emitida']],
-      corpo: `Olá!\n\nA nota fiscal de serviço da sua mensalidade do ${ORIGENS[f.origem]?.nome || 'NEXUM'} já está disponível. Abra o Nexum Pay, entre em Faturas → Pagas e toque na parcela para ver ou baixar a nota.\n\nObrigado por ser cliente NEXUM.`, link: linkApp(), botao: 'Ver a nota no Nexum Pay' }));
+      corpo, ...(encerrado ? (pdfUrl && !anexos.length ? { link: pdfUrl, botao: 'Ver a nota fiscal' } : {}) : { link: linkApp(), botao: 'Ver a nota no Nexum Pay' }) }), anexos);
     ok = !!r.ok; motivo = r.motivo || '';
   } catch (e) { motivo = texto(e.message, 200); }
   await registrarDisparo({ matricula: f.matricula, fatura: fid, tipo: 'nota', canal: 'email', ok, motivo });

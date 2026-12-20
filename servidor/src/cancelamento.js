@@ -50,8 +50,11 @@ export async function contratoDe(m, c, cc) {
     if (vNum(versao) >= 2) base = `aceite do contrato ${versao} no cadastro do ${sistemaDe(c)} em ${dataBr(aceite)}`;
     else if (cc.vigencia && aceite && aceite >= cc.vigencia) base = `cadastro no ${sistemaDe(c)} em ${dataBr(aceite)}, depois que o contrato 2.0 passou a valer (${dataBr(cc.vigencia)})`;
   }
+  // 20/12/2026: nenhum sistema foi vendido ainda, então todo contrato tem a fidelidade de 12 meses
+  // (só não tem quando o dono marca à mão em "Ajustar contrato")
+  if (!base) base = `contrato ${vNum(versao) >= 2 ? versao : '2.0'} do ${sistemaDe(c)}: fidelidade de ${cc.permanenciaMeses} meses`;
   const manual = c.contratoManual || null; // { permanencia: true|false, inicio?, por, em, obs }
-  const permanencia = manual ? manual.permanencia === true : !!base;
+  const permanencia = manual ? manual.permanencia === true : true;
   const origemRegra = manual ? `marcado no Portal do Dono por ${manual.por || 'dono'} em ${dataBr(isoDe(manual.em))}${manual.obs ? ' (' + manual.obs + ')' : ''}` : base;
   // início do prazo: data marcada pelo dono, ou o 1º pagamento de mensalidade, ou o fim do teste grátis
   let inicio = manual?.inicio || '', inicioPagamento = false, credito = 0;
@@ -62,35 +65,37 @@ export async function contratoDe(m, c, cc) {
     // períodos já pagos e ainda não usados abatem a multa: no NEXUM RH pela validade da licença; nos outros, pelas mensalidades futuras já pagas
     if (c.origem !== 'NEXUM_RH') credito = r2(fs.filter((f) => f.vencimento > hoje()).reduce((s, f) => s + (Number(f.valorPago ?? f.valor) || 0), 0));
   }
-  return { permanencia, versao, aceite, inicio, inicioPagamento, pagoAte, credito, fim: permanencia && inicio ? addMesesData(inicio, cc.permanenciaMeses) : '', meses: cc.permanenciaMeses, regra: origemRegra || 'contrato sem permanência mínima (cancela sem multa)', manual: !!manual };
+  return { permanencia, versao, aceite, inicio, inicioPagamento, pagoAte, credito, fim: permanencia && inicio ? addMesesData(inicio, cc.permanenciaMeses) : '', meses: cc.permanenciaMeses, regra: origemRegra || 'contrato sem fidelidade (cancela sem multa)', manual: !!manual };
 }
 
-/** Prévia: quanto fica a multa se cancelar hoje e por quê. */
+/** Mês n depois da data (mesmo dia; no fim do mês, o último dia). */
+const addMes = (iso, n) => { const [a, m, d] = iso.split('-').map(Number), x = new Date(Date.UTC(a, m - 1 + n, d, 12)); if (x.getUTCDate() !== d) x.setUTCDate(0); return x.toISOString().slice(0, 10); };
+/** Mensalidades da fidelidade que ainda não começaram depois de "desde" (as já vencidas continuam devidas à parte). */
+export function mesesRestantes(inicio, meses, desde) { let n = 0; for (let k = 0; k < meses; k++) if (addMes(inicio, k) > desde) n++; return n; }
+
+/** Prévia: quanto fica a multa se cancelar hoje e por quê.
+ *  Multa = mensalidade atual x mensalidades da fidelidade que faltam (x % da configuração), menos o que já foi pago adiantado. */
 export async function previa(m, c, cc) {
   cc = cc || await cfgCanc();
   const ct = await contratoDe(m, c, cc), hj = hoje(), mensal = r2(c.valorMensal || 0);
   const out = { matricula: m, empresa: c.nome, sistema: sistemaDe(c), origem: c.origem, mensal, contrato: ct, multa: 0, diasRestantes: 0, mesesRestantes: 0, pctMulta: Number(cc.pctMulta) || 0, tipo: 'SEM_MULTA', explicacao: '', vencimentoMulta: addDias(hj, cc.vencimentoDias), jaCancelado: !!c.cancelamento?.em };
-  if (ct.permanencia) {
+  const fid = fidAtiva(c, hj) ? c.fidelidade : null; // Plano Fidelidade (termo aditivo): vale o prazo dele
+  if (!ct.permanencia && !fid) { out.explicacao = 'O contrato desta empresa foi marcado sem fidelidade: o cancelamento é sem multa.'; return out; }
+  if (!fid) {
     const fimTeste = ct.aceite ? addDias(ct.aceite, cc.testeDias) : '';
     if (fimTeste && hj < fimTeste && !c.contratoManual?.inicio) { out.tipo = 'TESTE'; out.explicacao = `Ainda dentro dos ${cc.testeDias} dias de teste grátis (até ${dataBr(fimTeste)}): cancela sem multa.`; return out; }
-    if (!ct.fim || hj > ct.fim) { out.tipo = 'CUMPRIDO'; out.explicacao = `O prazo de ${ct.meses} meses terminou em ${dataBr(ct.fim)}: cancela sem multa.`; return out; }
-    if (ct.inicioPagamento && hj < addDias(ct.inicio, cc.testeDias)) { out.tipo = 'ARREPENDIMENTO'; out.explicacao = `Dentro dos ${cc.testeDias} dias do primeiro pagamento (direito de arrependimento, até ${dataBr(addDias(ct.inicio, cc.testeDias))}): cancela sem multa. A devolução do pagamento é feita pelo suporte.`; return out; }
-    const desde = ct.pagoAte && ct.pagoAte > hj ? ct.pagoAte : hj;
-    out.diasRestantes = Math.max(0, difDias(ct.fim, desde)); out.mesesRestantes = Math.ceil(out.diasRestantes / 30);
-    const bruto = r2(mensal * (out.diasRestantes / 30) * (out.pctMulta / 100));
-    out.multa = r2(Math.max(0, bruto - (ct.credito || 0)));
-    out.tipo = out.multa > 0 ? 'PERMANENCIA' : 'SEM_MULTA';
-    out.explicacao = `Contrato de ${ct.meses} meses de ${dataBr(ct.inicio)} a ${dataBr(ct.fim)}. ${desde > hj ? `Já está pago até ${dataBr(desde)}; de lá até o fim faltam` : 'Faltam'} ${out.diasRestantes} dias: ${brl(mensal)} por mês x ${out.diasRestantes} dias / 30${out.pctMulta !== 100 ? ` x ${out.pctMulta}%` : ''} = ${brl(bruto)}${ct.credito ? `, menos ${brl(ct.credito)} de mensalidades futuras já pagas` : ''}${ct.credito ? ` = ${brl(out.multa)}` : ''}.`;
-    return out;
   }
-  if (fidAtiva(c, hj)) {
-    const f = c.fidelidade, [a, mm, d] = f.inicio.split('-').map(Number), [b, n, e] = hj.split('-').map(Number);
-    const mes = Math.min(f.meses, Math.max(1, (b - a) * 12 + (n - mm) + (e >= d ? 1 : 0))), faltam = Math.max(0, f.meses - mes);
-    out.mesesRestantes = faltam; out.multa = r2((Number(f.descontoMensal) || 0) * faltam); out.tipo = out.multa > 0 ? 'FIDELIDADE' : 'SEM_MULTA';
-    out.explicacao = `Plano Fidelidade até ${dataBr(f.fim)} (termo aditivo assinado em ${dataBr(isoDe(f.assinadaEm))}): desconto de ${brl(f.descontoMensal)} por mês x ${faltam} meses que faltam = ${brl(out.multa)}.`;
-    return out;
-  }
-  out.explicacao = 'O contrato desta empresa não tem permanência mínima: o cancelamento é sem multa.';
+  const inicio = fid ? fid.inicio : ct.inicio, meses = fid ? Number(fid.meses) || cc.permanenciaMeses : ct.meses, fim = fid ? fid.fim : ct.fim;
+  if (!fim || hj > fim) { out.tipo = 'CUMPRIDO'; out.explicacao = `A fidelidade de ${meses} meses terminou em ${dataBr(fim)}: cancela sem multa.`; return out; }
+  if (!fid && ct.inicioPagamento && hj < addDias(ct.inicio, cc.testeDias)) { out.tipo = 'ARREPENDIMENTO'; out.explicacao = `Dentro dos ${cc.testeDias} dias do primeiro pagamento (direito de arrependimento, até ${dataBr(addDias(ct.inicio, cc.testeDias))}): cancela sem multa. A devolução do pagamento é feita pelo suporte.`; return out; }
+  const desde = ct.pagoAte && ct.pagoAte > hj ? ct.pagoAte : hj;
+  out.diasRestantes = Math.max(0, difDias(fim, desde));
+  out.mesesRestantes = mesesRestantes(inicio, meses, desde);
+  const bruto = r2(mensal * out.mesesRestantes * (out.pctMulta / 100));
+  out.multa = r2(Math.max(0, bruto - (ct.credito || 0)));
+  out.tipo = out.multa > 0 ? (fid ? 'FIDELIDADE' : 'PERMANENCIA') : 'SEM_MULTA';
+  const plural = (n) => `${n} mensalidade${n === 1 ? '' : 's'}`;
+  out.explicacao = `${fid ? `Plano Fidelidade (termo aditivo assinado em ${dataBr(isoDe(fid.assinadaEm))})` : 'Fidelidade'} de ${meses} meses, de ${dataBr(inicio)} a ${dataBr(fim)}. ${desde > hj ? `Já está pago até ${dataBr(desde)}; depois disso faltam` : 'Faltam'} ${plural(out.mesesRestantes)}: ${brl(mensal)} x ${out.mesesRestantes}${out.pctMulta !== 100 ? ` x ${out.pctMulta}%` : ''} = ${brl(bruto)}${ct.credito ? `, menos ${brl(ct.credito)} de mensalidades futuras já pagas = ${brl(out.multa)}` : ''}.`;
   return out;
 }
 
@@ -178,7 +183,7 @@ export async function termoPdf({ numero, c, m, p, emp, motivo, quem, fatura, qua
   par(`CONTRATANTE: ${c.razao || c.nome}${c.doc ? ', CNPJ/CPF ' + docFmt(c.doc) : ''}, matrícula Nexum Pay ${m}.`);
   const cls = [
     ['DO ENCERRAMENTO', `Fica encerrado nesta data o contrato de uso do ${p.sistema} entre as partes, ${quem === 'cliente' ? 'por pedido da CONTRATANTE' : 'por decisão registrada pela NEXUM'}${motivo ? ` (motivo informado: ${motivo})` : ''}. O acesso ao ${p.sistema} e ao Nexum Pay foi encerrado na mesma data.`],
-    ['DO CONTRATO', `Regra aplicada: ${p.contrato.regra}.${p.contrato.permanencia ? ` Prazo de permanência de ${p.contrato.meses} meses, de ${dataBr(p.contrato.inicio)} a ${dataBr(p.contrato.fim)}.` : ''}`],
+    ['DO CONTRATO', `Regra aplicada: ${p.contrato.regra}.${p.contrato.permanencia ? ` Fidelidade de ${p.contrato.meses} meses, de ${dataBr(p.contrato.inicio)} a ${dataBr(p.contrato.fim)}.` : ''}`],
     ['DA MULTA POR ENCERRAMENTO ANTECIPADO', p.multa > 0 ? `${p.explicacao} O valor de ${brl(p.multa)} será pago por boleto bancário ou PIX emitido pelo Asaas${fatura?.vencimento ? `, com vencimento em ${dataBr(fatura.vencimento)}` : ''}, enviado ao e-mail da CONTRATANTE. Depois do pagamento, a nota fiscal de serviço é enviada ao mesmo e-mail.` : `Não há multa. ${p.explicacao}`],
     ['DOS VALORES JÁ VENCIDOS', 'As mensalidades vencidas e não pagas até esta data continuam devidas, com os acréscimos previstos no contrato. As mensalidades com vencimento futuro foram canceladas.'],
     ['DOS DADOS', 'Os dados da CONTRATANTE no sistema ficam guardados por 90 (noventa) dias para pedido de cópia pelo suporte e depois podem ser excluídos, salvo os que a lei manda guardar (notas fiscais, cobranças, contratos e registros de acesso).'],
@@ -250,7 +255,7 @@ export async function cancelarContrato(m, { motivo = '', por = 'Sistema', quem =
   let fatura = null;
   if (p.multa > 0) {
     fatura = await criarFatura({ matricula: m, valor: p.multa, vencimento: p.vencimentoMulta, tipo: 'MULTA', boleto: true, por,
-      descricao: p.tipo === 'FIDELIDADE' ? `Multa do Plano Fidelidade (${p.mesesRestantes} mês(es) restante(s))` : `Multa por encerramento antecipado do contrato (${p.diasRestantes} dias restantes)` });
+      descricao: `Multa por cancelamento antecipado: ${p.mesesRestantes} mensalidade(s) restante(s) da fidelidade` });
   }
   // 3. termo, acesso ao Nexum Pay e registro
   const numero = await proximoNumero('encerramento', 'TE');
@@ -318,7 +323,7 @@ export async function enviarContrato(m, { por }) {
   const cc = await cfgCanc(), p = await previa(m, c, cc), link = cc.contratos[c.origem] || '';
   if (!link) throw erro('Este cliente não tem sistema de origem com contrato publicado.');
   const corpo = `Olá, ${primeiro(c.responsavel || c.nome)}!\n\nSegue o contrato de uso do ${p.sistema} da ${c.nome}.\n\n` + (p.contrato.permanencia
-    ? `O seu contrato tem prazo de ${p.contrato.meses} meses, de ${dataBr(p.contrato.inicio)} a ${dataBr(p.contrato.fim)}. Se cancelar antes do fim, há multa pelo tempo que faltar, como está no contrato.`
+    ? `O seu contrato tem prazo de ${p.contrato.meses} meses, de ${dataBr(p.contrato.inicio)} a ${dataBr(p.contrato.fim)}. Se cancelar antes do fim, a multa é o valor das mensalidades que faltam, como está no contrato.`
     : 'O seu contrato não tem prazo mínimo: você pode cancelar quando quiser, sem multa.') + `\n\nMensalidade atual: ${brl(p.mensal)}.`;
   const para = await destinatarios(c), html = htmlEmail({ titulo: 'Seu contrato', destaque: [['Empresa', c.nome], ['Sistema', p.sistema], ['Mensalidade', brl(p.mensal)]], corpo, link, botao: 'Ler o contrato' }), rs = [];
   for (const e of para) rs.push(await enviarEmail(e, `Contrato do ${p.sistema} · ${c.nome}`, html).catch((x) => ({ ok: false, motivo: x.message })));
@@ -335,7 +340,7 @@ export async function marcarContrato(m, { permanencia, inicio, obs, limpar }, po
   if (inicio && !/^\d{4}-\d{2}-\d{2}$/.test(inicio)) throw erro('Data de início inválida.');
   const v = { permanencia: permanencia === true, inicio: inicio || '', obs: texto(obs, 160), por, em: agora() };
   await ref.set({ contratoManual: v }, { merge: true });
-  await registrar('Contrato: ajuste manual', `${m} · ${c.nome} · ${v.permanencia ? 'com permanência de 12 meses' : 'sem permanência'}${v.inicio ? ' desde ' + dataBr(v.inicio) : ''}${v.obs ? ' · ' + v.obs : ''}`, por, m);
+  await registrar('Contrato: ajuste manual', `${m} · ${c.nome} · ${v.permanencia ? 'com fidelidade de 12 meses' : 'sem fidelidade'}${v.inicio ? ' desde ' + dataBr(v.inicio) : ''}${v.obs ? ' · ' + v.obs : ''}`, por, m);
   return { ok: true };
 }
 

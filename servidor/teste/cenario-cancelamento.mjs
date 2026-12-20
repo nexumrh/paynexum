@@ -25,11 +25,17 @@ await dono('gerarCarne', { matricula: rh2.matricula, meses: 3 });
 // prévia
 let pv = (await dono('contratoEmpresa', { matricula: rh2.matricula })).previa;
 ok(pv.contrato.permanencia && pv.tipo === 'PERMANENCIA' && pv.contrato.inicio === addD(hoje, -63), 'contrato 2.0 do RH: permanência de 12 meses a partir do fim do teste (' + pv.contrato.inicio + ' a ' + pv.contrato.fim + ')');
-const esperado = Math.round(rh2.valorMensal * (pv.diasRestantes / 30) * 100) / 100;
+const addM = (iso, n) => { const [a, m, d] = iso.split('-').map(Number), x = new Date(Date.UTC(a, m - 1 + n, d, 12)); if (x.getUTCDate() !== d) x.setUTCDate(0); return x.toISOString().slice(0, 10); };
+const desde = pv.contrato.pagoAte > hoje ? pv.contrato.pagoAte : hoje, mesesFaltam = [...Array(12).keys()].filter((k) => addM(pv.contrato.inicio, k) > desde).length;
+const esperado = Math.round(rh2.valorMensal * mesesFaltam * 100) / 100;
 ok(pv.diasRestantes === Math.round((new Date(pv.contrato.fim) - new Date(pv.contrato.pagoAte > hoje ? pv.contrato.pagoAte : hoje)) / 864e5), 'dias já pagos da licença não entram na multa');
-ok(pv.multa === esperado && pv.multa > 0, `multa dos dias que faltam: ${pv.diasRestantes} dias = R$ ${pv.multa}`);
+ok(pv.mesesRestantes === mesesFaltam && pv.multa === esperado && pv.multa > 0, `multa = mensalidades que faltam da fidelidade: ${pv.mesesRestantes} x R$ ${rh2.valorMensal} = R$ ${pv.multa}`);
 const pv1 = (await dono('contratoEmpresa', { matricula: rh1.matricula })).previa;
-ok(pv1.tipo === 'SEM_MULTA' && pv1.multa === 0 && !pv1.contrato.permanencia, 'contrato antigo (sem a cláusula): cancela sem multa');
+ok(pv1.contrato.permanencia, 'toda empresa tem a fidelidade de 12 meses (nenhum sistema foi vendido antes)');
+await dono('marcarContrato', { matricula: rh1.matricula, permanencia: false, obs: 'acordo à parte' });
+const pv1b = (await dono('contratoEmpresa', { matricula: rh1.matricula })).previa;
+ok(pv1b.tipo === 'SEM_MULTA' && pv1b.multa === 0, 'empresa marcada sem fidelidade no Portal do Dono: cancela sem multa');
+await dono('marcarContrato', { matricula: rh1.matricula, limpar: true });
 await mexer('tenants/t_rh1', { aceiteTermos: { versao: '2.0', em: addD(hoje, -3) + 'T12:00:00.000Z' } });
 ok((await dono('contratoEmpresa', { matricula: rh1.matricula })).previa.tipo === 'TESTE', 'contrato 2.0 ainda dentro dos 7 dias de teste: sem multa');
 await mexer('tenants/t_rh1', { aceiteTermos: null });
@@ -62,6 +68,11 @@ await fetch(B + '/webhook/asaas', { method: 'POST', headers: { 'asaas-access-tok
 const pagos = (await log()).slice(L1);
 ok(pagos.some((x) => x[0] === 'brevo' && /Pagamento confirmado/.test(x[1]) && /multa de encerramento/.test(x[4] || '')), 'pagou a multa: recibo por e-mail');
 ok((await doc('tenants/t_rh2')).bloqueado === true && !pagos.some((x) => x[0] === 'origem'), 'pagar a multa não libera o sistema');
+ok(pagos.some((x) => x[0] === 'brevo' && /Pagamento confirmado/.test(x[1]) && /nota fiscal de serviço chega por e-mail/.test(x[4] || '') && !/Ver no Nexum Pay/.test(x[4] || '')), 'recibo da multa diz que a nota chega por e-mail, sem botão do Nexum Pay');
+const L3 = (await log()).length;
+await dono('nota', { id: fm.id, acao: 'anexar', numero: '2026/123', pdf: 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4 nota').toString('base64') });
+const nota = (await log()).slice(L3).find((x) => x[0] === 'brevo' && /Nota fiscal disponível/.test(x[1]));
+ok(nota && nota[2].some((n) => /\.pdf$/.test(n)) && /multa de encerramento/.test(nota[4]) && !/Abra o Nexum Pay/.test(nota[4]), 'nota da multa: PDF anexado no e-mail (o cliente não entra mais no Nexum Pay)');
 
 // dono: DATACON sem multa e NexumCell com servidor antigo
 let rd = await dono('cancelarContrato', { matricula: dc.matricula, confirmacao: 'CANCELAR', semMulta: true, motivo: 'Pedido pelo WhatsApp' });
@@ -69,8 +80,8 @@ ok(rd.ok && rd.multa === 0 && rd.origem.ok, 'DATACON cancelado pelo Portal do Do
 ok((await log()).some((x) => x[0] === 'origem' && x[1].includes('datacon') && x[2] === 'cancelar'), 'DATACON recebeu a ação cancelar');
 const L2 = (await log()).length;
 rd = await dono('cancelarContrato', { matricula: cel.matricula, confirmacao: 'CANCELAR' });
-ok(rd.ok && rd.origem.ok === false, 'NexumCell com servidor antigo: cancela no Nexum Pay e registra que o bloqueio falhou');
-ok((await log()).slice(L2).some((x) => x[0] === 'brevo' && /Cancelamento: /.test(x[1]) && /Bloqueie à mão/.test(x[4] || '')), 'suporte recebe o aviso para bloquear à mão');
+ok(rd.ok && rd.origem.ok === true && (await log()).slice(L2).some((x) => x[0] === 'origem' && x[1].includes('cell') && x[2] === 'cancelar'), 'NexumCell bloqueia sozinha: o servidor recebeu a ação cancelar');
+ok(!(await log()).slice(L2).some((x) => x[0] === 'brevo' && /Bloqueie à mão/.test(x[4] || '')), 'sem aviso de bloquear à mão');
 ok((await falha(() => api('/api/dono/cancelarContrato', { matricula: rh1.matricula, confirmacao: 'CANCELAR' }, 'Bearer dono:sup@teste.com')))?.status === 403, 'equipe do CRM não cancela');
 
 // reenviar, bloquear, desbloquear

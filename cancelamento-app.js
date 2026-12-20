@@ -9,8 +9,8 @@
   const IX = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>';
   const IA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>';
   const teste = () => typeof ehTeste === 'function' && ehTeste();
-  const exemplo = () => ({ previa: { matricula: S.dados.cliente.matricula, empresa: S.dados.cliente.nome, sistema: S.dados.cliente.sistema, mensal: S.dados.cliente.valorMensal || 99.9, multa: 1098.9, tipo: 'PERMANENCIA', diasRestantes: 330, mesesRestantes: 11, vencimentoMulta: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10),
-    contrato: { permanencia: true, meses: 12, inicio: '2026-11-15', fim: '2027-11-14' }, explicacao: 'Exemplo: contrato de 12 meses de 15/11/2026 a 14/11/2027. Faltam 330 dias: R$ 99,90 por mês x 330 dias / 30 = R$ 1.098,90.' }, empresas: [] });
+  const exemplo = () => ({ previa: { matricula: S.dados.cliente.matricula, empresa: S.dados.cliente.nome, sistema: S.dados.cliente.sistema, mensal: S.dados.cliente.valorMensal || 99.9, multa: 1098.9, tipo: 'PERMANENCIA', mesesRestantes: 11, diasRestantes: 330, mesesRestantes: 11, vencimentoMulta: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10),
+    contrato: { permanencia: true, meses: 12, inicio: '2026-11-15', fim: '2027-11-14' }, explicacao: 'Exemplo: fidelidade de 12 meses, de 15/11/2026 a 14/11/2027. Faltam 11 mensalidades: R$ 99,90 x 11 = R$ 1.098,90.' }, empresas: [] });
 
   const _perfil = pgPerfil;
   pgPerfil = function () {
@@ -18,7 +18,7 @@
     if (!S.dados?.liberado || (S.perfilSec && S.perfilSec !== 'empresa')) return;
     const c = S.dados.cliente, card = document.createElement('div');
     card.className = 'card'; card.style.marginTop = '16px';
-    card.innerHTML = `<h3 style="margin-bottom:6px">Contrato</h3><p class="dica" style="margin:0 0 12px">Contrato de uso do ${esc(c.sistema)}. Para encerrar, veja antes se há multa pelo prazo que falta.</p>
+    card.innerHTML = `<h3 style="margin-bottom:6px">Contrato</h3><p class="dica" style="margin:0 0 12px">Contrato de uso do ${esc(c.sistema)}. Para encerrar, veja antes se há multa das mensalidades que faltam da fidelidade.</p>
       <button class="bt sec" id="canAbrir" style="color:#FCA5A5;border-color:#7F1D1D">${IX} Cancelar contrato</button>`;
     const ult = [...document.querySelectorAll('#pg .pv-bloco')].pop();
     if (ult) { card.className = 'card pv-bloco'; card.style.marginTop = ''; ult.after(card); } else $('#pg').appendChild(card);
