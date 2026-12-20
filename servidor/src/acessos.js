@@ -28,7 +28,7 @@ export async function adminsRh(tid) {
 function dataIso(v) { if (!v) return ''; if (typeof v === 'string') return v.slice(0, 10); if (v.toDate) return v.toDate().toISOString().slice(0, 10); if (v instanceof Date) return v.toISOString().slice(0, 10); return ''; }
 
 /** Para onde vai o e-mail do acesso: e-mail do cadastro da empresa + e-mails dos administradores (NEXUM RH). */
-async function destinatarios(c) {
+export async function destinatarios(c) {
   const l = [c.email];
   if (c.origem === 'NEXUM_RH' && c.origemId) for (const a of await adminsRh(c.origemId).catch(() => [])) l.push(a.email);
   return [...new Set(l.map(minus).filter(emailOk))].slice(0, 6);

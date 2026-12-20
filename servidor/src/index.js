@@ -8,7 +8,10 @@ import { C, db, auth, env, json, erro, CORS, agora, hoje, horaBrt, competencia, 
 import { ROTAS_CLIENTE } from './cliente.js';
 import { ROTAS_DONO } from './dono.js';
 import { ROTAS_CLIENTE_FID, ROTAS_DONO_FID } from './fidelidade.js';
-Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID); Object.assign(ROTAS_DONO, ROTAS_DONO_FID);
+import { ROTAS_DONO_CANC, rotaClienteCancelamento, cancelamentoRh, continuarExclusoes } from './cancelamento.js';
+import { grupoCnpj } from './cliente.js';
+import { exigirCliente } from './base.js';
+Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, { cancelamento: rotaClienteCancelamento(exigirCliente, grupoCnpj) }); Object.assign(ROTAS_DONO, ROTAS_DONO_FID, ROTAS_DONO_CANC);
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
 import { sincronizar, integracaoEntrada } from './integracoes.js';
 import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';
@@ -48,6 +51,7 @@ async function rotinas(forcar = false) {
   const r = {}, est = (await C.estado().get()).data() || {}, cfg = await config(true);
   r.asaas = await conferirAsaas().catch((e) => ({ erro: e.message }));
   r.notas = await conferirNotasPendentes().catch((e) => ({ erro: e.message }));
+  r.exclusoes = await continuarExclusoes().catch((e) => ({ erro: e.message }));
   if (forcar || agora() - (est.sincronizadoEm || 0) > 55 * 60e3) r.sincronizacao = await sincronizar().catch((e) => ({ erro: e.message }));
   if (forcar || (horaBrt() >= (cfg.regua.hora ?? 9) && est.reguaDia !== hoje())) {
     await C.estado().set({ reguaDia: hoje() }, { merge: true });
@@ -66,7 +70,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.1.0' });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.0', cancelamento: 'CN-20-dez' });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);
@@ -83,6 +87,8 @@ export default {
       }
       // NEXUM RH: o administrador da empresa vê a matrícula e a senha de primeiro acesso (login do NEXUM RH)
       if (p === '/api/rh/acessoPay') return json(await acessoParaRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth));
+      // NEXUM RH: o administrador vê a multa e cancela o contrato dentro do RH
+      if (p === '/api/rh/cancelamento') return json(await cancelamentoRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth, d));
       if (p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
       if ((m = /^\/api\/(\w+)$/.exec(p)) && (await config()).manutencao.NEXUM_PAY.ativo) { const mt = (await config()).manutencao.NEXUM_PAY; throw erro(mt.mensagem || 'O Nexum Pay está em manutenção. Volte em instantes.', 503, 'manutencao'); }
       if ((m = /^\/api\/(\w+)$/.exec(p))) { const fn = ROTAS_CLIENTE[m[1]]; if (!fn) throw erro('Rota não existe.', 404); return json(await fn(d, request)); }

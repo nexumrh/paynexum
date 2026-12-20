@@ -39,6 +39,8 @@ globalThis.fetch = async (url, op = {}) => {
     if (corpo.acao === 'clientes') return resp({ itens: u.includes('cell') ? EMPRESAS_CELL : EMPRESAS_DC });
     if (corpo.acao === 'teste') return resp({ sistema: u.includes('cell') ? 'NexumCell' : 'DATACON', mensagem: 'Conectado.' });
     if (corpo.acao === 'pagamento') return resp({ ok: true, liberou: true });
+    // servidor antigo da NexumCell: ainda não conhece as ações de cancelamento
+    if (u.includes('cell') && ['cancelar', 'bloquear', 'desbloquear', 'excluir'].includes(corpo.acao)) return resp({ erro: 'Ação inválida.' }, 400);
     return resp({ ok: true });
   }
   return fetchReal(url, op);

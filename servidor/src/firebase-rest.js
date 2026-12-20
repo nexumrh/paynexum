@@ -122,6 +122,12 @@ async function commit(writes, transaction) {
 
 const firestore = {
   collection: (c) => new Consulta(c),
+  // nomes das subcoleções de um documento (usado só na exclusão de dados de uma empresa)
+  async listarSubcolecoes(caminho) {
+    const out = []; let pageToken = '';
+    do { const j = await rest(`${raiz()}/${caminho}:listCollectionIds`, { method: 'POST', body: JSON.stringify({ pageSize: 100, ...(pageToken ? { pageToken } : {}) }) }); out.push(...(j.collectionIds || [])); pageToken = j.nextPageToken || ''; } while (pageToken && out.length < 1000);
+    return out;
+  },
   doc: (p) => { const i = p.lastIndexOf('/'); return new DocRef(p.slice(0, i), p.slice(i + 1)); },
   batch() {
     const ws = [];

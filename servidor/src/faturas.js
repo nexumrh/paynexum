@@ -56,7 +56,7 @@ export async function gerarCarne(matricula, meses, por) {
   return out;
 }
 
-const varsFatura = (cli, f, id) => ({ nome: primeiro(cli.responsavel || cli.nome) || cli.nome, empresa: cli.nome, sistema: ORIGENS[f.origem]?.nome || 'NEXUM', competencia: f.competencia ? nomeComp(f.competencia) : f.descricao, valor: brl(f.valorPago ?? f.valor), vencimento: dataBr(f.vencimento), matricula: f.matricula, link: `${APP_URL()}/?f=${encodeURIComponent(id)}` });
+const varsFatura = (cli, f, id) => ({ nome: primeiro(cli.responsavel || cli.nome) || cli.nome, empresa: cli.nome, sistema: ORIGENS[f.origem]?.nome || 'NEXUM', competencia: f.competencia ? nomeComp(f.competencia) : f.descricao, valor: brl(f.valorPago ?? f.valor), vencimento: dataBr(f.vencimento), matricula: f.matricula, link: f.tipo === 'MULTA' && f.asaas?.invoiceUrl ? f.asaas.invoiceUrl : `${APP_URL()}/?f=${encodeURIComponent(id)}` });
 
 /** Dá baixa na fatura: grava, avisa o dono, manda recibo (PDF) por e-mail e WhatsApp, libera no sistema de origem. */
 export async function baixar(id, { valorPago, forma, data, por = 'Asaas', asaasStatus } = {}) {
@@ -83,11 +83,12 @@ export async function baixar(id, { valorPago, forma, data, por = 'Asaas', asaasS
   try {
     const pdf = await reciboPdf({ id, f, cli: { ...cli, matricula: f.matricula }, emp: cfg.empresa, numero });
     const r = await enviarEmail(cli.email, `Pagamento confirmado · ${v.sistema} · ${v.competencia}`, htmlEmail({ titulo: 'Pagamento confirmado', destaque: [['Valor pago', v.valor], ['Referência', v.competencia], ['Recibo', numero]],
-      corpo: `Olá, ${v.nome}!\n\nRecebemos o pagamento da sua mensalidade do ${v.sistema}. O recibo em PDF está anexado a este e-mail${cfg.nfse.ligada ? ' e a nota fiscal de serviço chega em seguida' : ''}.\n\nObrigado por ser cliente NEXUM.`, link: `${APP_URL()}/`, botao: 'Ver no Nexum Pay' }), [{ nome: `Recibo-${numero}.pdf`, base64: pdf }]);
+      corpo: `Olá, ${v.nome}!\n\nRecebemos o pagamento da ${f.tipo === 'MULTA' ? 'multa de encerramento do contrato' : f.tipo === 'MENSALIDADE' ? 'sua mensalidade' : 'sua cobrança'} do ${v.sistema}. O recibo em PDF está anexado a este e-mail${cfg.nfse.ligada ? ' e a nota fiscal de serviço chega em seguida' : ''}.\n\nObrigado por ser cliente NEXUM.`, link: `${APP_URL()}/`, botao: 'Ver no Nexum Pay' }), [{ nome: `Recibo-${numero}.pdf`, base64: pdf }]);
     await registrarDisparo({ matricula: f.matricula, fatura: id, tipo: 'pago', canal: 'email', ok: r.ok, motivo: r.motivo || '' });
   } catch (e) { await registrarDisparo({ matricula: f.matricula, fatura: id, tipo: 'pago', canal: 'email', ok: false, motivo: texto(e.message, 200) }); }
   if (cfg.regua.whatsapp && cli.telefone) { const w = await enviarWhatsapp(cli.telefone, preencher(cfg.textos.pago, v), { nome: cli.responsavel || cli.nome, empresa: cli.nome }).catch((e) => ({ ok: false, motivo: e.message })); await registrarDisparo({ matricula: f.matricula, fatura: id, tipo: 'pago', canal: 'whatsapp', ok: w.ok, motivo: w.motivo || w.canal || '' }); }
-  await avisarPagamento(f, id);
+  // a multa de um contrato encerrado não libera nada no sistema de origem
+  if (f.tipo !== 'MULTA' && !cli.cancelamento?.em) await avisarPagamento(f, id);
   return { ok: true, recibo: numero };
 }
 
@@ -140,7 +141,7 @@ export async function regua() {
     await lembrar(d.id, { tipo }); enviados++;
   }
   let sistemas = 0;
-  for (const a of atrasos.values()) { if (a.dias >= (cfg.regua.avisarOrigemDias || 1)) { try { if (await avisarAtraso(a.cli, a.dias, a.total, a.qtd)) sistemas++; } catch { } } }
+  for (const a of atrasos.values()) { if (a.dias >= (cfg.regua.avisarOrigemDias || 1) && !a.cli.cancelamento?.em) { try { if (await avisarAtraso(a.cli, a.dias, a.total, a.qtd)) sistemas++; } catch { } } }
   // atraso vira notificação para o dono (1 por cliente por dia)
   for (const a of atrasos.values()) if ([1, 5, 10, 15, 30].includes(a.dias)) await notificarDono('ATRASO', `${a.cli.nome}: ${a.dias} dia(s) de atraso`, `${a.qtd} fatura(s) em aberto · ${brl(a.total)}.`, { matricula: a.cli.matricula });
   return { enviados, atrasados: atrasos.size, sistemas };

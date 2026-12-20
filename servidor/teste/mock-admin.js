@@ -30,6 +30,7 @@ class Q {
 }
 const firestore = {
   collection: (c) => new Q(c),
+  async listarSubcolecoes(caminho) { const s = new Set(); for (const k of BANCO.keys()) if (k.startsWith(caminho + '/')) { const r = k.slice(caminho.length + 1).split('/'); if (r.length >= 2) s.add(r[0]); } return [...s]; },
   doc: (p) => { const i = p.lastIndexOf('/'); return new DocRef(p.slice(0, i), p.slice(i + 1)); },
   batch() { const ops = []; return { set: (r, d, o) => ops.push(() => r.set(d, o)), update: (r, d) => ops.push(() => r.update(d)), delete: (r) => ops.push(() => r.delete()), commit: async () => { for (const o of ops) await o(); } }; },
   async runTransaction(fn) { const ops = []; const t = { get: (r) => r.get(), set: (r, d, o) => { ops.push(() => r.set(d, o)); return t; }, update: (r, d) => { ops.push(() => r.update(d)); return t; }, delete: (r) => { ops.push(() => r.delete()); return t; } }; const res = await fn(t); for (const o of ops) await o(); return res; },

@@ -74,6 +74,7 @@ export const ROTAS_CLIENTE = {
     const c = certos.sort(prefere)[0], m = c.matricula, ref = C.clientes().doc(m);
     if (!c.senhaTrocada && !c.provisoriaN && senha === SENHA_INICIAL) {
       // A senha pública 123456 não vale mais: quem está liberado recebe uma senha de primeiro acesso nova no e-mail e no RH.
+      if (c.situacaoAcesso === 'CANCELADO') throw erro('O contrato desta empresa foi encerrado e o acesso ao Nexum Pay foi cancelado. O termo e o boleto foram enviados por e-mail.', 403, 'cancelado');
       if (c.situacaoAcesso !== 'LIBERADO') throw erro('O seu acesso ainda está aguardando liberação. Assim que for liberado, a senha de primeiro acesso chega no seu e-mail.', 403, 'aguardando');
       await reenviarAcesso(m, c, ['email'], 'Sistema (senha 123456 desativada)');
       throw erro('A senha 123456 não vale mais. Mandamos uma senha de primeiro acesso nova para o e-mail cadastrado.', 401, 'senhaNovaEnviada');
