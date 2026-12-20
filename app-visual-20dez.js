@@ -217,6 +217,8 @@ html.pv .pv-hero .bt.sec{background:#ffffff1f;color:#fff;border:1px solid #fffff
   .pv-perfil{grid-template-columns:1fr}.pv-psec{position:static;flex-direction:row;overflow-x:auto;gap:6px;scrollbar-width:none}.pv-psec button{flex:none;padding:9px 12px}
   .pv-temas{grid-template-columns:repeat(3,1fr)}
   .folha .pv-alca{display:block;width:44px;height:5px;border-radius:99px;background:var(--borda2);margin:10px auto 0}
+  html.pv .topo{flex-direction:column;align-items:flex-start;gap:10px}html.pv .topo .extrato-bt .bt{padding:9px 14px;font-size:13.5px;border-radius:11px}
+  html.pv .fat{gap:10px;padding:12px 4px}html.pv .fat .m b{font-size:14.5px}
   .pv-filtros{gap:8px}.pv-filtros .seg{overflow-x:auto;max-width:100%;scrollbar-width:none}.pv-filtros .seg button{flex:none;padding:8px 12px}
 }
 @media (max-width:420px){.pv-hero .val{font-size:34px}.pv-kpi b{font-size:19px}}
@@ -387,7 +389,7 @@ html.pv .pv-hero .bt.sec{background:#ffffff1f;color:#fff;border:1px solid #fffff
     if (S.seg === 'pagas' || S.seg === 'notas') vis.sort((a, b) => String(b.pagoData).localeCompare(String(a.pagoData)));
     if (S.seg === 'aberto') vis.sort((a, b) => a.vencimento.localeCompare(b.vencimento));
     $('#pg').innerHTML = `${cabFaturas('Toque numa fatura para pagar, baixar o recibo ou ver a nota fiscal.')}
-      <div class="pv-filtros">${seletorSistema(S.emp, true)}<div class="seg" role="tablist" aria-label="Situação">${[['aberto', 'Em aberto'], ['pagas', 'Pagas'], ['notas', 'Notas fiscais'], ['todas', 'Histórico completo']].map(([k, n]) => `<button class="${S.seg === k ? 'on' : ''}" data-seg="${k}">${n}${cont[k] ? ` <span style="opacity:.7">${cont[k]}</span>` : ''}</button>`).join('')}</div></div>
+      <div class="pv-filtros">${seletorSistema(S.emp, true)}<div class="seg" role="tablist" aria-label="Situação">${[['aberto', 'Em aberto'], ['pagas', 'Pagas'], ['notas', 'Notas fiscais'], ['todas', 'Histórico']].map(([k, n]) => `<button class="${S.seg === k ? 'on' : ''}" data-seg="${k}">${n}${cont[k] ? ` <span style="opacity:.7">${cont[k]}</span>` : ''}</button>`).join('')}</div></div>
       <div class="card lista" style="padding:6px 12px">${vis.map(linhaFat).join('') || vazioFaturas()}</div>`;
     $('#ext').onclick = () => extrato();
     $('#vCarne').onclick = () => { S.vista = 'carne'; pgFaturas(); };
