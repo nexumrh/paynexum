@@ -1,5 +1,5 @@
 // Cancelamento de contrato (NEXUM RH, NexumCell e DATACON) pelo Nexum Pay:
-//   prévia da multa → cancelar (multa no Asaas + termo de encerramento em PDF + e-mail + bloqueio dos acessos + aviso ao suporte),
+//   prévia da multa → cancelar (multa no Asaas + termo de rescisão em PDF + e-mail + bloqueio dos acessos + aviso ao suporte),
 //   bloquear / desbloquear, remover acessos, excluir dados (guarda o que a lei manda) e enviar o contrato por e-mail.
 //
 // A multa por encerramento antecipado só vale para quem aceitou um contrato com essa cláusula:
@@ -164,37 +164,87 @@ export async function continuarExclusoes() {
   return out;
 }
 
-// ---------------------------------------------------------------- termo de encerramento (PDF)
+// ---------------------------------------------------------------- termo de rescisão (PDF)
 const NAVY = rgb(0.02, 0.055, 0.149), AZUL = rgb(0.086, 0.388, 0.941), CINZA = rgb(0.39, 0.45, 0.55), LINHA = rgb(0.86, 0.9, 0.96);
-export async function termoPdf({ numero, c, m, p, emp, motivo, quem, fatura, quando }) {
+// número da cláusula de prazo, cancelamento e rescisão em cada contrato 2.0
+const CLAUSULA_CANC = { NEXUM_RH: '22', DATACON: '21', NEXUMCELL: '19' };
+const MESES_EXT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const dataExtenso = (iso) => { const [a, m, d] = String(iso || hoje()).slice(0, 10).split('-').map(Number); return `${d} de ${MESES_EXT[m - 1]} de ${a}`; };
+async function sha256Hex(t) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+/** Registro do pedido (IP e navegador), guardado no cancelamento e impresso no termo. */
+export function registroDe(req) {
+  const h = (k) => (req?.headers?.get ? req.headers.get(k) : req?.headers?.[k]) || '';
+  return { ip: texto(h('cf-connecting-ip') || String(h('x-forwarded-for')).split(',')[0], 60), navegador: texto(h('user-agent'), 180) };
+}
+
+/** Termo de rescisão antecipada em PDF (instrumento que documenta a denúncia do contrato e os seus efeitos). */
+export async function termoPdf({ numero, c, m, p, emp, motivo, quem, fatura, quando, por = '', registro = {}, canal = '' }) {
   const pdf = await PDFDocument.create(), R = await pdf.embedFont(StandardFonts.TimesRoman), B = await pdf.embedFont(StandardFonts.TimesRomanBold), H = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const W = 595.28, A = 841.89, M = 54, WIN = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+  const W = 595.28, A = 841.89, M = 58, WIN = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
   const limpo = (s) => String(s ?? '').replace(/./gu, (ch) => (ch.charCodeAt(0) <= 255 || WIN.includes(ch) ? ch : '?'));
-  let pg, y;
-  const nova = () => { pg = pdf.addPage([W, A]); y = A - M; pg.drawText(limpo(`NEXUM · Termo de encerramento ${numero} · matrícula ${m}`), { x: M, y: 24, size: 8, font: R, color: CINZA }); };
+  let pg, y, pagina = 0;
+  const nova = () => { pg = pdf.addPage([W, A]); y = A - M; pagina++; pg.drawText(limpo(`Termo de rescisão nº ${numero} · matrícula ${m} · página ${pagina}`), { x: M, y: 26, size: 8, font: R, color: CINZA }); };
   const larg = (s, f, t) => f.widthOfTextAtSize(limpo(s), t);
   const linhas = (s, f, t, max) => { const out = []; let l = ''; for (const w of String(s).split(/\s+/)) { const x = l ? l + ' ' + w : w; if (larg(x, f, t) > max && l) { out.push(l); l = w; } else l = x; } if (l) out.push(l); return out; };
-  const par = (s, o = {}) => { const f = o.f || R, t = o.t || 10.5; for (const l of linhas(s, f, t, W - 2 * M)) { if (y < M + 20) nova(); const x = o.centro ? (W - larg(l, f, t)) / 2 : M; pg.drawText(limpo(l), { x, y, size: t, font: f, color: o.c || NAVY }); y -= t * 1.45; } y -= o.dep ?? 6; };
+  const par = (s, o = {}) => { const f = o.f || R, t = o.t || 10.5, rec = o.rec || 0; const ls = linhas(s, f, t, W - 2 * M - rec); ls.forEach((l, i) => { if (y < M + 20) nova(); const x = o.centro ? (W - larg(l, f, t)) / 2 : M + rec; pg.drawText(limpo(l), { x, y, size: t, font: f, color: o.c || NAVY }); y -= t * 1.42; }); y -= o.dep ?? 6; };
+  const titulo = (s) => { if (y < M + 70) nova(); y -= 4; par(s, { f: B, t: 10.5, dep: 3 }); };
+
+  const sede = [emp.endereco, emp.cidade ? emp.cidade + (emp.uf ? '/' + emp.uf : '') : ''].filter(Boolean).join(', ');
+  const sis = p.sistema || sistemaDe(c), cl = CLAUSULA_CANC[p.origem || c.origem] || '', ct = p.contrato || {}, temMulta = p.multa > 0;
+  const contratada = `${emp.razao || emp.nome || 'NEXUM'}${emp.cnpj ? ', inscrita no CNPJ sob o nº ' + docFmt(emp.cnpj) : ''}${sede ? ', com sede em ' + sede : ''}${emp.email ? ', e-mail ' + emp.email : ''}`;
+  const docC = String(c.doc || '').replace(/\D/g, ''), tipoDoc = docC.length === 11 ? 'CPF' : 'CNPJ';
+  const contratante = `${c.razao || c.nome}${docC ? `, inscrita no ${tipoDoc} sob o nº ${docFmt(docC)}` : ''}${c.endereco ? ', com endereço em ' + c.endereco : ''}${c.email ? ', e-mail ' + c.email : ''}${c.responsavel ? ', neste ato representada por ' + c.responsavel : ''}, matrícula NEXUM PAY ${m}`;
+  const canalTxt = canal || (quem === 'cliente' ? 'pelo próprio sistema ou pelo aplicativo NEXUM PAY, com a confirmação da palavra CANCELAR' : 'pela CONTRATADA no Portal do Dono do NEXUM PAY');
+  const venc = fatura?.vencimento || p.vencimentoMulta || '';
+  const verif = (await sha256Hex(JSON.stringify([numero, m, docC, quando, p.multa, venc, por, registro.ip || '']))).slice(0, 32).toUpperCase().replace(/(.{8})/g, '$1 ').trim();
+
   nova();
   pg.drawText('NEXUM', { x: M, y, size: 16, font: H, color: AZUL }); y -= 30;
-  par('TERMO DE ENCERRAMENTO DE CONTRATO', { f: B, t: 13, centro: true, dep: 2 });
-  par(`${p.sistema} · Nº ${numero} · ${quando}`, { t: 9.5, centro: true, c: CINZA, dep: 14 });
-  par(`CONTRATADA: ${emp.razao || emp.nome || 'NEXUM'}${emp.cnpj ? ', CNPJ ' + docFmt(emp.cnpj) : ''}${emp.endereco ? ', com sede em ' + emp.endereco : ''}, doravante NEXUM.`);
-  par(`CONTRATANTE: ${c.razao || c.nome}${c.doc ? ', CNPJ/CPF ' + docFmt(c.doc) : ''}, matrícula Nexum Pay ${m}.`);
-  const cls = [
-    ['DO ENCERRAMENTO', `Fica encerrado nesta data o contrato de uso do ${p.sistema} entre as partes, ${quem === 'cliente' ? 'por pedido da CONTRATANTE' : 'por decisão registrada pela NEXUM'}${motivo ? ` (motivo informado: ${motivo})` : ''}. O acesso ao ${p.sistema} e ao Nexum Pay foi encerrado na mesma data.`],
-    ['DO CONTRATO', `Regra aplicada: ${p.contrato.regra}.${p.contrato.permanencia ? ` Fidelidade de ${p.contrato.meses} meses, de ${dataBr(p.contrato.inicio)} a ${dataBr(p.contrato.fim)}.` : ''}`],
-    ['DA MULTA POR ENCERRAMENTO ANTECIPADO', p.multa > 0 ? `${p.explicacao} O valor de ${brl(p.multa)} será pago por boleto bancário ou PIX emitido pelo Asaas${fatura?.vencimento ? `, com vencimento em ${dataBr(fatura.vencimento)}` : ''}, enviado ao e-mail da CONTRATANTE. Depois do pagamento, a nota fiscal de serviço é enviada ao mesmo e-mail.` : `Não há multa. ${p.explicacao}`],
-    ['DOS VALORES JÁ VENCIDOS', 'As mensalidades vencidas e não pagas até esta data continuam devidas, com os acréscimos previstos no contrato. As mensalidades com vencimento futuro foram canceladas.'],
-    ['DOS DADOS', 'Os dados da CONTRATANTE no sistema ficam guardados por 90 (noventa) dias para pedido de cópia pelo suporte e depois podem ser excluídos, salvo os que a lei manda guardar (notas fiscais, cobranças, contratos e registros de acesso).'],
-    ['DA QUITAÇÃO', 'Pagos os valores acima, as partes dão quitação recíproca quanto ao contrato encerrado, sem prejuízo das obrigações de confidencialidade e proteção de dados, que continuam valendo.'],
+  par('TERMO DE RESCISÃO ANTECIPADA DE CONTRATO', { f: B, t: 13.5, centro: true, dep: 2 });
+  par(`Contrato de Prestação de Serviços e Licença de Uso do ${sis}`, { t: 10, centro: true, c: CINZA, dep: 1 });
+  par(`Termo nº ${numero} · ${quando}`, { t: 9.5, centro: true, c: CINZA, dep: 14 });
+
+  par(`Pelo presente instrumento particular, de um lado ${contratada}, doravante denominada CONTRATADA; e, de outro, ${contratante}, doravante denominada CONTRATANTE; em conjunto denominadas PARTES, registram a rescisão do Contrato de Prestação de Serviços e Licença de Uso do ${sis} (o "Contrato"), nos termos e condições a seguir.`, { dep: 8 });
+
+  titulo('CONSIDERANDOS');
+  const cons = [
+    `as PARTES celebraram o Contrato por meio eletrônico${ct.versao ? `, na versão ${ct.versao}` : ''}${ct.aceite ? `, com aceite registrado em ${dataBr(ct.aceite)}` : ''}${ct.regra && !ct.versao ? ` (${ct.regra})` : ''};`,
+    ct.permanencia ? `o Contrato prevê prazo de fidelidade de ${ct.meses} (${ct.meses === 12 ? 'doze' : ct.meses}) meses, de ${dataBr(ct.inicio)} a ${dataBr(ct.fim)}, e multa compensatória em caso de rescisão antecipada${cl ? ` (cláusula ${cl} do Contrato)` : ''};` : 'o Contrato desta CONTRATANTE não prevê prazo de fidelidade;',
+    quem === 'cliente'
+      ? `em ${quando}, a CONTRATANTE manifestou a vontade de encerrar o Contrato (denúncia, nos termos do art. 473 do Código Civil), ${canalTxt}${motivo ? `, informando como motivo: "${motivo}"` : ''};`
+      : `em ${quando}, a CONTRATADA registrou o encerramento do Contrato${motivo ? `, pelo motivo: "${motivo}"` : ''}, nas hipóteses previstas no Contrato${cl ? ` (cláusula ${cl})` : ''};`,
   ];
-  cls.forEach(([t, s], i) => par(`CLÁUSULA ${i + 1}ª – ${t}. ${s}`));
-  if (y < 200) nova();
-  y -= 8; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1, color: LINHA }); y -= 18;
-  pg.drawText('REGISTRO', { x: M, y, size: 10, font: H, color: AZUL }); y -= 18;
-  const reg = [['Pedido por', quem === 'cliente' ? 'CONTRATANTE (app ou sistema)' : 'NEXUM (Portal do Dono)'], ['Data e hora (Brasília)', quando], ['Mensalidade', brl(p.mensal)], ['Multa', brl(p.multa)], ['Boleto', fatura?.asaas?.invoiceUrl || (fatura ? 'gerado no Nexum Pay' : 'não há')]];
-  for (const [a, b] of reg) { pg.drawText(limpo(a), { x: M, y, size: 8.5, font: R, color: CINZA }); for (const l of linhas(b, B, 9, W - 2 * M - 150)) { pg.drawText(limpo(l), { x: M + 150, y, size: 9, font: B, color: NAVY }); y -= 13; } y -= 2; }
+  cons.forEach((t, i) => par(`(${'abc'[i]}) CONSIDERANDO que ${t}`, { rec: 12, dep: 3 }));
+  y -= 4; par('RESOLVEM as PARTES registrar o que segue:', { dep: 8 });
+
+  const cls = [
+    ['DO OBJETO', `1.1. Fica rescindido o Contrato a partir de ${quando}. Nessa data cessam a licença de uso do ${sis}, o acesso de todos os usuários da CONTRATANTE ao ${sis} e ao NEXUM PAY, e as cobranças das mensalidades com vencimento futuro, que ficam canceladas.`],
+    ['DA MULTA COMPENSATÓRIA', temMulta
+      ? `2.1. Por se tratar de rescisão antecipada, antes do fim do prazo de fidelidade, é devida pela CONTRATANTE a multa compensatória prevista ${cl ? `na cláusula ${cl} do Contrato` : 'no Contrato'}, que corresponde à soma das mensalidades que faltam até o fim da fidelidade. ${p.explicacao}\n2.2. A multa tem natureza de cláusula penal compensatória (arts. 408 a 416 do Código Civil) e prefixa as perdas e danos decorrentes da rescisão antecipada, não se somando a outra indenização pelo mesmo fato. Valor devido: ${brl(p.multa)}.`
+      : `2.1. Não há multa a pagar. ${p.explicacao}`],
+    ...(temMulta ? [['DA FORMA E DO PRAZO DE PAGAMENTO', `3.1. A multa será paga por boleto bancário ou PIX emitido pela plataforma de pagamentos Asaas${venc ? `, com vencimento em ${dataBr(venc)}` : ''}, enviado ao e-mail da CONTRATANTE junto com este termo.\n3.2. O atraso no pagamento sujeita o valor a multa moratória de 2% (dois por cento), juros de mora de 1% (um por cento) ao mês, calculados dia a dia, e correção monetária pelo IPCA (art. 395 do Código Civil), podendo o débito ser cobrado judicial ou extrajudicialmente.`]] : []),
+    ['DOS VALORES PENDENTES', `${temMulta ? '4' : '3'}.1. As mensalidades vencidas e não pagas até a data da rescisão continuam devidas, com os acréscimos previstos no Contrato. Os períodos já pagos e ainda não usados foram abatidos do cálculo da multa.`],
+    ['DO DOCUMENTO FISCAL', `${temMulta ? '5' : '4'}.1. A nota fiscal de serviço correspondente ${temMulta ? 'à multa' : 'aos valores pagos'} será emitida depois da confirmação do pagamento e enviada ao e-mail da CONTRATANTE.`],
+    ['DOS DADOS PESSOAIS E DA LGPD', `${temMulta ? '6' : '5'}.1. Com a rescisão, termina o tratamento dos dados da CONTRATANTE para a execução do Contrato (art. 15, III, da Lei nº 13.709/2018). Pelo prazo de 90 (noventa) dias, a CONTRATANTE pode pedir ao suporte a cópia ou a portabilidade dos seus dados (art. 18, V). Depois desse prazo, os dados podem ser eliminados, ressalvados os que precisam ser conservados para cumprimento de obrigação legal ou regulatória e para o exercício regular de direitos (art. 16, I, e art. 7º, II e VI), como notas fiscais, cobranças, contratos e registros de acesso.`],
+    ['DAS OBRIGAÇÕES QUE CONTINUAM VALENDO', `${temMulta ? '7' : '6'}.1. Continuam valendo após a rescisão as obrigações de confidencialidade, de proteção de dados, de propriedade intelectual e de limitação de responsabilidade previstas no Contrato.`],
+    ['DA QUITAÇÃO', `${temMulta ? '8' : '7'}.1. Com o pagamento integral ${temMulta ? 'da multa e ' : ''}dos valores pendentes, as PARTES dão uma à outra plena, geral e irrevogável quitação quanto ao Contrato, para nada mais reclamarem a qualquer título, ressalvadas as obrigações da cláusula anterior.`],
+    ['DA FORMA ELETRÔNICA', `${temMulta ? '9' : '8'}.1. Este termo é emitido eletronicamente a partir do registro do pedido de rescisão (data, hora, canal, endereço IP e navegador, indicados abaixo), com validade jurídica nos termos do art. 107 do Código Civil e do art. 10, § 2º, da Medida Provisória nº 2.200-2/2001. A autenticidade pode ser conferida com a CONTRATADA pelo número do termo e pelo código de verificação.`],
+    ['DO FORO', `${temMulta ? '10' : '9'}.1. Fica mantido o foro eleito no Contrato para resolver qualquer questão relativa a este termo.`],
+  ];
+  cls.forEach(([t, s], i) => { titulo(`CLÁUSULA ${i + 1}ª – ${t}`); for (const pp of s.split('\n')) par(pp, { dep: 4 }); });
+
+  y -= 6; par(`${emp.cidade || 'Foz do Iguaçu'}${emp.uf ? '/' + emp.uf : '/PR'}, ${dataExtenso(String(quando).split(' ')[0].split('/').reverse().join('-'))}.`, { dep: 14 });
+  if (y < 230) nova();
+  const ass = (nome, sub) => { pg.drawLine({ start: { x: M, y }, end: { x: M + 230, y }, thickness: 0.6, color: CINZA }); y -= 12; par(nome, { f: B, t: 9.5, dep: 0 }); par(sub, { t: 8.5, c: CINZA, dep: 12 }); };
+  y -= 10; ass(`CONTRATADA: ${emp.razao || emp.nome || 'NEXUM'}`, 'Termo emitido eletronicamente pelo NEXUM PAY');
+  ass(`CONTRATANTE: ${c.razao || c.nome}`, quem === 'cliente' ? `Rescisão pedida eletronicamente por ${por || 'representante da CONTRATANTE'} em ${quando}` : `Rescisão registrada pela CONTRATADA (${por || 'NEXUM'}) em ${quando}`);
+
+  if (y < 190) nova();
+  y -= 4; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1, color: LINHA }); y -= 18;
+  pg.drawText('REGISTRO ELETRÔNICO', { x: M, y, size: 10, font: H, color: AZUL }); y -= 18;
+  const reg = [['Termo', numero], ['Pedido feito por', por || (quem === 'cliente' ? 'CONTRATANTE' : 'CONTRATADA')], ['Canal', quem === 'cliente' ? 'Sistema / aplicativo NEXUM PAY (confirmação: CANCELAR)' : 'Portal do Dono do NEXUM PAY'], ['Data e hora (Brasília)', quando],
+    ['Endereço IP', registro.ip || 'não registrado'], ['Navegador', registro.navegador || 'não registrado'], ['Mensalidade', brl(p.mensal)], ['Multa', brl(p.multa)], ...(temMulta ? [['Vencimento', venc ? dataBr(venc) : '-'], ['Boleto', fatura?.asaas?.invoiceUrl || 'enviado por e-mail']] : []), ['Código de verificação', verif]];
+  for (const [a, b] of reg) { if (y < M) nova(); pg.drawText(limpo(a), { x: M, y, size: 8.5, font: R, color: CINZA }); for (const l of linhas(b, B, 9, W - 2 * M - 150)) { pg.drawText(limpo(l), { x: M + 150, y, size: 9, font: B, color: NAVY }); y -= 13; } y -= 2; }
   return pdf.saveAsBase64();
 }
 
@@ -208,11 +258,11 @@ export async function enviarQuebra(m, c, por = 'Sistema') {
   const k = c.cancelamento; if (!k) throw erro('Esta empresa não tem contrato cancelado.');
   const cfg = await config(), fat = k.fatura ? { id: k.fatura, ...((await C.faturas().doc(k.fatura).get()).data() || {}) } : null;
   const p = k.previa, emp = cfg.empresa, quando = k.quando || new Date(k.em - 3 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
-  const termo = await termoPdf({ numero: k.termo, c, m, p, emp, motivo: k.motivo, quem: k.quem, fatura: fat, quando: dataBr(quando.slice(0, 10)) + ' ' + quando.slice(11, 16) });
-  const anexos = [{ nome: `Termo-de-encerramento-${k.termo}.pdf`, base64: termo }];
+  const termo = await termoPdf({ numero: k.termo, c, m, p, emp, motivo: k.motivo, quem: k.quem, fatura: fat, quando: dataBr(quando.slice(0, 10)) + ' ' + quando.slice(11, 16), por: k.por, registro: k.registro || {} });
+  const anexos = [{ nome: `Termo-de-rescisao-${k.termo}.pdf`, base64: termo }];
   const bol = fat && fat.situacao === 'ABERTA' ? await boletoPdfBase64(fat) : null; if (bol) anexos.push({ nome: `Boleto-multa-${m}.pdf`, base64: bol });
   const pagar = fat && fat.situacao === 'ABERTA' && fat.asaas;
-  const corpo = `Olá, ${primeiro(c.responsavel || c.nome)}!\n\nO contrato do ${p.sistema} da ${c.nome} foi encerrado e os acessos ao ${p.sistema} e ao Nexum Pay foram cancelados. O termo de encerramento está anexado.\n\n` +
+  const corpo = `Olá, ${primeiro(c.responsavel || c.nome)}!\n\nO contrato do ${p.sistema} da ${c.nome} foi encerrado e os acessos ao ${p.sistema} e ao Nexum Pay foram cancelados. O termo de rescisão está anexado.\n\n` +
     (p.multa > 0 ? `${p.explicacao}\n\n${pagar ? `O boleto da multa${bol ? ' está anexado e' : ''} pode ser pago pelo link abaixo, com PIX ou boleto, até ${dataBr(fat.vencimento)}.${fat.asaas.linhaDigitavel ? `\n\nLinha digitável:\n${fat.asaas.linhaDigitavel}` : ''}${fat.asaas.pixCopiaCola ? `\n\nPIX copia e cola:\n${fat.asaas.pixCopiaCola}` : ''}\n\nAssim que o pagamento for confirmado, você recebe o recibo e a nota fiscal neste e-mail.` : fat?.situacao === 'PAGA' ? 'A multa já está paga. Obrigado.' : 'O boleto da multa chega em seguida em outro e-mail.'}` : 'Não há multa a pagar.') +
     '\n\nAs mensalidades já vencidas e não pagas continuam devidas. Se precisar de uma cópia dos dados da empresa, peça ao suporte em até 90 dias.';
   const html = htmlEmail({ titulo: 'Contrato encerrado', destaque: [['Empresa', c.nome], ['Sistema', p.sistema], ['Multa', brl(p.multa)], ...(pagar ? [['Vencimento', dataBr(fat.vencimento)]] : [])], corpo, ...(pagar && fat.asaas.invoiceUrl ? { link: fat.asaas.invoiceUrl, botao: 'Pagar a multa' } : {}) });
@@ -235,7 +285,7 @@ async function avisarSuporte(c, m, p, k, res) {
 
 // ---------------------------------------------------------------- cancelar
 /** Cancela o contrato de uma matrícula. quem: 'cliente' | 'dono'. semMulta: só o dono (ex.: hipóteses sem multa do contrato). */
-export async function cancelarContrato(m, { motivo = '', por = 'Sistema', quem = 'cliente', semMulta = false, confirmacao = '' } = {}) {
+export async function cancelarContrato(m, { motivo = '', por = 'Sistema', quem = 'cliente', semMulta = false, confirmacao = '', registro = {} } = {}) {
   if (String(confirmacao).trim().toUpperCase() !== 'CANCELAR') throw erro('Para confirmar, digite CANCELAR.');
   const ref = C.clientes().doc(m), c = (await ref.get()).data(); if (!c) throw erro('Cliente não encontrado.', 404);
   if (c.cancelamento?.em) throw erro('O contrato desta empresa já foi cancelado.');
@@ -259,7 +309,7 @@ export async function cancelarContrato(m, { motivo = '', por = 'Sistema', quem =
   }
   // 3. termo, acesso ao Nexum Pay e registro
   const numero = await proximoNumero('encerramento', 'TE');
-  const k = { em, quando, por, quem, motivo: texto(motivo, 300), multa: p.multa, fatura: fatura?.id || '', termo: numero, previa: p, mensalidadesCanceladas: canceladas, andamento: false };
+  const k = { em, quando, por, quem, registro, motivo: texto(motivo, 300), multa: p.multa, fatura: fatura?.id || '', termo: numero, previa: p, mensalidadesCanceladas: canceladas, andamento: false };
   k.hash = await sha256(JSON.stringify({ m, numero, em, multa: p.multa, regra: p.contrato.regra }));
   await ref.set({ cancelamento: k, situacaoAcesso: 'CANCELADO', situacaoAntesCancelamento: c.situacaoAcesso || '', cobrar: false, versaoSessao: (c.versaoSessao || 0) + 1, debitoAuto: null }, { merge: true });
   // 4. bloqueio no sistema (NEXUM RH direto no banco; NexumCell e DATACON pelo servidor deles)
@@ -348,7 +398,7 @@ export async function marcarContrato(m, { permanencia, inicio, obs, limpar }, po
 const normM = (s) => { const t = String(s || '').trim().toUpperCase(); return /^\d{7}$/.test(t) ? 'M' + t : t; };
 export const ROTAS_DONO_CANC = {
   async contratoEmpresa(d) { const m = normM(d.matricula), c = (await C.clientes().doc(m).get()).data(); if (!c) throw erro('Cliente não encontrado.', 404); return { previa: await previa(m, c), cancelamento: c.cancelamento || null, contratoManual: c.contratoManual || null, dadosExcluidosEm: c.dadosExcluidosEm || null, situacaoAcesso: c.situacaoAcesso }; },
-  async cancelarContrato(d, req, eu) { if (eu.papel !== 'DONO') throw erro('Só o dono pode cancelar contratos.', 403); return cancelarContrato(normM(d.matricula), { motivo: d.motivo, por: eu.nome, quem: 'dono', semMulta: d.semMulta === true, confirmacao: d.confirmacao }); },
+  async cancelarContrato(d, req, eu) { if (eu.papel !== 'DONO') throw erro('Só o dono pode cancelar contratos.', 403); return cancelarContrato(normM(d.matricula), { registro: registroDe(req), motivo: d.motivo, por: eu.nome, quem: 'dono', semMulta: d.semMulta === true, confirmacao: d.confirmacao }); },
   async reenviarQuebra(d, req, eu) { const m = normM(d.matricula), c = (await C.clientes().doc(m).get()).data(); if (!c) throw erro('Cliente não encontrado.', 404); return enviarQuebra(m, c, eu.nome); },
   async bloquearEmpresa(d, req, eu) { if (eu.papel !== 'DONO') throw erro('Só o dono pode bloquear.', 403); return bloquearEmpresa(normM(d.matricula), { motivo: d.motivo, por: eu.nome }); },
   async desbloquearEmpresa(d, req, eu) { if (eu.papel !== 'DONO') throw erro('Só o dono pode desbloquear.', 403); return desbloquearEmpresa(normM(d.matricula), { por: eu.nome }); },
@@ -363,19 +413,19 @@ export function rotaClienteCancelamento(exigirCliente, grupoCnpj) {
   return async function cancelamento(d, req) {
     const eu = await exigirCliente(req), g = await grupoCnpj(eu), m = normM(d.matricula || eu.matricula), c = g.find((x) => x.matricula === m);
     if (!c || c.situacaoAcesso !== 'LIBERADO') throw erro('Contratação não encontrada neste CNPJ.', 404);
-    if (d.acao === 'cancelar') return cancelarContrato(m, { motivo: d.motivo, por: `Cliente (${texto(d.nome || eu.responsavel || eu.nome, 80)})`, quem: 'cliente', confirmacao: d.confirmacao });
+    if (d.acao === 'cancelar') return cancelarContrato(m, { registro: registroDe(req), motivo: d.motivo, por: `Cliente (${texto(d.nome || eu.responsavel || eu.nome, 80)})`, quem: 'cliente', confirmacao: d.confirmacao });
     return { previa: await previa(m, c), empresas: g.filter((x) => x.situacaoAcesso === 'LIBERADO').map((x) => ({ matricula: x.matricula, nome: x.nome, sistema: sistemaDe(x) })) };
   };
 }
 
 /** NEXUM RH: o administrador logado cancela o contrato da empresa dele dentro do RH (rota /api/rh/cancelamento). */
-export async function cancelamentoRh(token, auth, d) {
+export async function cancelamentoRh(token, auth, d, req) {
   let t; try { t = await auth.verifyIdToken(token); } catch { throw erro('Entre de novo no NEXUM RH.', 401, 'sessao'); }
   const u = (await db.collection('users').doc(t.uid).get()).data();
   if (!u || u.tipo !== 'rh' || u.ativo !== true || !u.tenantId || u.role !== 'admin') throw erro('Só o administrador da empresa pode cancelar o contrato.', 403);
   if (u.exige2 === true && Number(u.ok2 || 0) !== Number(t.auth_time || -1)) throw erro('Confirme o código da verificação em duas etapas no NEXUM RH e tente de novo.', 403);
   const ix = (await C.indice().doc(`NEXUM_RH_${String(u.tenantId).replace(/\//g, '_')}`).get()).data(), m = ix?.matricula, c = m ? (await C.clientes().doc(m).get()).data() : null;
   if (!c) throw erro('A sua empresa ainda não está no Nexum Pay. Fale com o suporte para cancelar.', 404);
-  if (d?.acao === 'cancelar') return cancelarContrato(m, { motivo: d.motivo, por: `Administrador do RH (${String(t.email || u.nome || '').toLowerCase()})`, quem: 'cliente', confirmacao: d.confirmacao });
+  if (d?.acao === 'cancelar') return cancelarContrato(m, { registro: registroDe(req), motivo: d.motivo, por: `Administrador do RH (${String(t.email || u.nome || '').toLowerCase()})`, quem: 'cliente', confirmacao: d.confirmacao });
   return { previa: await previa(m, c) };
 }

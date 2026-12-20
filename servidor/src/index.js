@@ -88,7 +88,7 @@ export default {
       // NEXUM RH: o administrador da empresa vê a matrícula e a senha de primeiro acesso (login do NEXUM RH)
       if (p === '/api/rh/acessoPay') return json(await acessoParaRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth));
       // NEXUM RH: o administrador vê a multa e cancela o contrato dentro do RH
-      if (p === '/api/rh/cancelamento') return json(await cancelamentoRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth, d));
+      if (p === '/api/rh/cancelamento') return json(await cancelamentoRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth, d, request));
       if (p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
       if ((m = /^\/api\/(\w+)$/.exec(p)) && (await config()).manutencao.NEXUM_PAY.ativo) { const mt = (await config()).manutencao.NEXUM_PAY; throw erro(mt.mensagem || 'O Nexum Pay está em manutenção. Volte em instantes.', 503, 'manutencao'); }
       if ((m = /^\/api\/(\w+)$/.exec(p))) { const fn = ROTAS_CLIENTE[m[1]]; if (!fn) throw erro('Rota não existe.', 404); return json(await fn(d, request)); }

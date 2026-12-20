@@ -56,7 +56,7 @@ const fs = (await banco('pay_faturas')).filter((f) => f.matricula === rh2.matric
 ok(fs.filter((f) => f.tipo === 'MENSALIDADE' && f.vencimento > hoje).every((f) => f.situacao === 'CANCELADA'), 'mensalidades futuras canceladas');
 const fm = fs.find((f) => f.tipo === 'MULTA'); ok(fm && fm.situacao === 'ABERTA' && fm.vencimento === addD(hoje, 5) && fm.asaas?.linhaDigitavel, 'fatura da multa com boleto e vencimento em 5 dias');
 const novos = (await log()).slice(L0), em = novos.filter((x) => x[0] === 'brevo' && /Contrato encerrado/.test(x[1]));
-ok(em.length >= 1 && em[0][2].some((n) => /Termo-de-encerramento/.test(n)) && /Pagar a multa/.test(em[0][4] || '') && /Linha digitável/.test(em[0][4] || ''), 'e-mail ao cliente com o termo em PDF, link e linha digitável do boleto');
+ok(em.length >= 1 && em[0][2].some((n) => /Termo-de-rescisao/.test(n)) && /Pagar a multa/.test(em[0][4] || '') && /Linha digitável/.test(em[0][4] || ''), 'e-mail ao cliente com o termo em PDF, link e linha digitável do boleto');
 ok(novos.some((x) => x[0] === 'brevo' && /Cancelamento: Auto Peças/.test(x[1]) && x[3].includes('suporte@nexum.test')), 'aviso por e-mail ao suporte');
 ok((await falha(() => api('/api/rh/cancelamento', { acao: 'cancelar', confirmacao: 'CANCELAR' }, RH2)))?.status, 'segundo cancelamento é recusado');
 ok((await falha(() => api('/api/entrar', { matricula: rh2.matricula, senha: 'qualquer' })))?.status, 'Nexum Pay não entra mais');

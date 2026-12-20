@@ -36,7 +36,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px"><b>${p.multa > 0 ? 'Multa por encerramento antecipado' : 'Sem multa'}</b><b style="font:700 24px Poppins;color:${p.multa > 0 ? '#FCA5A5' : '#86EFAC'}">${p.multa > 0 ? brl(p.multa) : 'R$ 0,00'}</b></div>
         <p class="dica" style="margin:8px 0 0">${esc(p.explicacao)}</p></div>
       <div class="dica" style="margin:0 0 6px">Ao confirmar:</div>
-      <ul style="margin:0 0 14px;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.6"><li>o acesso ao ${esc(p.sistema)} e ao Nexum Pay desta empresa é encerrado na hora;</li>${p.multa > 0 ? `<li>o boleto da multa chega no e-mail da empresa, com vencimento em ${dMes(p.vencimentoMulta)};</li>` : ''}<li>o termo de encerramento em PDF chega no mesmo e-mail;</li><li>mensalidades já vencidas continuam devidas.</li></ul>
+      <ul style="margin:0 0 14px;padding-left:18px;color:var(--mut);font-size:13.5px;line-height:1.6"><li>o acesso ao ${esc(p.sistema)} e ao Nexum Pay desta empresa é encerrado na hora;</li>${p.multa > 0 ? `<li>o boleto da multa chega no e-mail da empresa, com vencimento em ${dMes(p.vencimentoMulta)};</li>` : ''}<li>o termo de rescisão em PDF chega no mesmo e-mail;</li><li>mensalidades já vencidas continuam devidas.</li></ul>
       <label class="dica" style="display:block;margin:0 0 6px 4px">Por que está cancelando? (opcional)</label>
       <label class="campo"><input id="canMot" maxlength="300" placeholder="Conte para a gente"></label>
       <label class="dica" style="display:block;margin:0 0 6px 4px">Para confirmar, digite CANCELAR</label>
@@ -53,7 +53,7 @@
       try {
         if (teste()) throw new Error('No modo de teste o contrato não é cancelado. Com uma matrícula real, o termo e o boleto vão por e-mail.');
         const x = await api('cancelamento', { acao: 'cancelar', matricula: p.matricula, confirmacao: conf.value, motivo: $('#canMot', m).value.trim() });
-        $('#canC', m).innerHTML = `<div class="msg ok">Contrato cancelado. Enviamos para o e-mail da empresa o termo de encerramento${x.multa > 0 ? ' e o boleto da multa' : ''}.</div>
+        $('#canC', m).innerHTML = `<div class="msg ok">Contrato cancelado. Enviamos para o e-mail da empresa o termo de rescisão${x.multa > 0 ? ' e o boleto da multa' : ''}.</div>
           ${x.fatura?.invoiceUrl ? `<a class="bt bloco" href="${esc(x.fatura.invoiceUrl)}" target="_blank" rel="noopener">Pagar a multa agora</a>` : ''}<button class="bt sec bloco" id="canFim" style="margin-top:10px">Sair</button>`;
         $('#canFim', m).onclick = () => { m.remove(); sair(); };
       } catch (e) { $('#canErr', m).innerHTML = `<div class="msg">${esc(e.message)}</div>`; ok.disabled = false; ok.textContent = 'Cancelar contrato'; }
