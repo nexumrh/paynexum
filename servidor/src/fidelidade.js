@@ -1,6 +1,6 @@
 // Plano Fidelidade no Nexum Pay (NEXUM RH, NexumCell e DATACON).
 // O cliente vê o preço com desconto, escolhe, assina o termo aditivo no app e a mensalidade já passa a vir com o desconto.
-//   NEXUM RH: preços por plano definidos no Painel do Dono do NEXUM RH (plataforma/fidelidade; padrão 12 meses, 89/269/449).
+//   NEXUM RH: preços por plano definidos no Painel do Dono do NEXUM RH (plataforma/fidelidade; padrão 12 meses, 149/299/539).
 //   NexumCell e DATACON: percentual de desconto e meses definidos no Portal do Dono do Nexum Pay (pay_config/geral.fidelidade).
 //     Enquanto o dono não liga e não põe o percentual, a fidelidade não aparece para esses clientes.
 // Rotas: cliente → fidelidade {acao:'ver'|'aderir'}; público → fidelidadePrecos {origem}; dono → fidelidade {salvar?}.
@@ -10,8 +10,8 @@ import { enviarEmail, htmlEmail } from './mensagens.js';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
 // ---------------------------------------------------------------- preços
-export const RH_PLANOS = { essencial: { nome: 'Ponto Essencial', limite: 10, cheio: 99 }, profissional: { nome: 'Profissional', limite: 50, cheio: 299 }, empresa: { nome: 'Empresa', limite: 99999, cheio: 499 } };
-export const RH_FID_PADRAO = { meses: 12, precos: { essencial: 89, profissional: 269, empresa: 449 } }; // o mesmo padrão do Painel do Dono do NEXUM RH
+export const RH_PLANOS = { essencial: { nome: 'Ponto Essencial', limite: 10, cheio: 189 }, profissional: { nome: 'Profissional', limite: 50, cheio: 349 }, empresa: { nome: 'Empresarial', limite: 99999, cheio: 589 } };
+export const RH_FID_PADRAO = { meses: 12, precos: { essencial: 149, profissional: 299, empresa: 539 } }; // o mesmo padrão do Painel do Dono do NEXUM RH
 const ORIGENS_PCT = ['NEXUMCELL', 'DATACON'];
 const PCT_PADRAO = { ligada: true, descontoPct: 10, meses: 12 };
 const MESES_OK = (n) => Math.min(36, Math.max(3, Math.floor(Number(n) || 12)));

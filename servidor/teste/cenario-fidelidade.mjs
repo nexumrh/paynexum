@@ -28,7 +28,7 @@ async function entrar(m) { const em = cl.find((c) => c.matricula === m).email, s
 
 // tabela pública (o NEXUM RH mostra antes de levar ao Nexum Pay)
 const pr = await api('/api/fidelidadePrecos', { origem: 'NEXUM_RH' });
-ok(pr.meses === 12 && pr.planos.map((p) => p.fiel).join() === '89,269,449' && pr.planos[1].cheio === 299, 'preços públicos do RH: ' + pr.planos.map((p) => `${p.k} ${p.cheio}→${p.fiel}`).join(', '));
+ok(pr.meses === 12 && pr.planos.map((p) => p.fiel).join() === '149,299,539' && pr.planos[1].cheio === 349, 'preços públicos do RH: ' + pr.planos.map((p) => `${p.k} ${p.cheio}→${p.fiel}`).join(', '));
 const pc = await api('/api/fidelidadePrecos', { origem: 'NEXUMCELL' }); ok(pc.descontoPct === 10 && pc.meses === 12, 'NexumCell já com 10% por 12 meses (padrão): ' + JSON.stringify(pc).slice(0, 120));
 const pd = await api('/api/fidelidadePrecos', { origem: 'DATACON' }); ok(pd.descontoPct === 10 && pd.meses === 12, 'DATACON já com 10% por 12 meses (padrão)');
 
@@ -41,26 +41,26 @@ for (const [d, m] of [[{ plano: 'profissional', nome: 'Ana', cpf: '52998224725',
   try { await api('/api/fidelidade', { acao: 'aderir', ...d }, T); ok(false, 'aceitou sem ' + m); } catch (er) { ok(er.status === 400, 'recusa sem ' + m + ': ' + er.message); }
 }
 const a = await api('/api/fidelidade', { acao: 'aderir', plano: 'empresa', nome: 'Ana Paula Lima', cpf: '529.982.247-25', assinatura: ASS, aceito: true }, T);
-ok(a.ok && a.fidelidade.mensal === 449 && a.fidelidade.cheio === 499 && a.fidelidade.meses === 12, 'aderiu ao Empresa com fidelidade: ' + JSON.stringify(a.fidelidade));
+ok(a.ok && a.fidelidade.mensal === 539 && a.fidelidade.cheio === 589 && a.fidelidade.meses === 12, 'aderiu ao Empresarial com fidelidade: ' + JSON.stringify(a.fidelidade));
 ok(a.email === 'rh@bemviver.test', 'contrato enviado para ' + a.email);
 ok(a.faturasAjustadas === 1, 'mensalidade em aberto ajustada: ' + a.faturasAjustadas);
 const eu = await api('/api/eu', {}, T), fat = eu.faturas.find((f) => f.id === fatAntes.id);
-ok(fat.valor === 449 && fat.asaas?.linhaDigitavel, `fatura ${fatAntes.valor} → ${fat.valor} com boleto novo`);
-ok(eu.cliente.valorMensal === 449 && eu.cliente.plano === 'empresa', 'mensalidade do cliente = 449 no plano Empresa');
+ok(fat.valor === 539 && fat.asaas?.linhaDigitavel, `fatura ${fatAntes.valor} → ${fat.valor} com boleto novo`);
+ok(eu.cliente.valorMensal === 539 && eu.cliente.plano === 'empresa', 'mensalidade do cliente = 539 no plano Empresarial');
 const log = await (await fetch(B + '/__log')).json();
 ok(log.some((l) => l[0] === 'brevo' && /Plano Fidelidade/.test(l[1]) && /Contrato-Plano-Fidelidade/.test(l[2][0] || '')), 'e-mail com o contrato em PDF anexado');
 ok(log.filter((l) => l[0] === 'asaas' && l[1] === 'DELETE').length >= 1, 'boleto antigo cancelado no Asaas');
 try { await api('/api/fidelidade', { acao: 'aderir', plano: 'empresa', nome: 'Ana Paula Lima', cpf: '52998224725', assinatura: ASS, aceito: true }, T); ok(false, 'aderiu 2x'); } catch (er) { ok(er.status === 400, 'não deixa aderir duas vezes'); }
-const v2 = await api('/api/fidelidade', {}, T); ok(v2.ativa && v2.mes === 1 && v2.fidelidade.planoNome === 'Empresa', 'tela mostra fidelidade ativa, mês ' + v2.mes);
+const v2 = await api('/api/fidelidade', {}, T); ok(v2.ativa && v2.mes === 1 && v2.fidelidade.planoNome === 'Empresarial', 'tela mostra fidelidade ativa, mês ' + v2.mes);
 await dono('sincronizar'); const rhDepois = (await dono('clientes')).itens.find((c) => c.matricula === rh.matricula);
-ok(rhDepois.valorMensal === 449 && rhDepois.plano === 'empresa', 'sincronização mantém 449 (tenant agora é Empresa)');
+ok(rhDepois.valorMensal === 539 && rhDepois.plano === 'empresa', 'sincronização mantém 539 (tenant agora é Empresarial)');
 const tn = globalThis.__BANCO; // banco fica no outro processo: confere pelo dono
 const df = await dono('fidelidade', {}); ok(df.clientes.length === 1 && df.clientes[0].ativa && df.rh.planos.length === 3, 'Portal do Dono lista o cliente em fidelidade');
 const ctt = await dono('fidelidadeContrato', { tok: df.clientes[0].tok }); ok(/Ana Paula Lima/.test(ctt.html) && ctt.hash.length === 64, 'contrato assinado guardado com hash');
 const adm = await (await fetch(B + '/__doc/fidelidadeAdesoes/' + df.clientes[0].tok)).json().catch(() => null);
-if (adm) ok(adm.status === 'assinada' && adm.precoFiel === 449, 'fidelidadeAdesoes gravado (Painel do Dono do RH vê o contrato)');
+if (adm) ok(adm.status === 'assinada' && adm.precoFiel === 539, 'fidelidadeAdesoes gravado (Painel do Dono do RH vê o contrato)');
 const tnt = await (await fetch(B + '/__doc/tenants/t_rh1')).json().catch(() => null);
-if (tnt) ok(tnt.plano === 'empresa' && tnt.fidelidade?.mensal === 449 && tnt.fidelidade?.descontoMensal === 50, 'tenant do RH com plano Empresa e fidelidade');
+if (tnt) ok(tnt.plano === 'empresa' && tnt.fidelidade?.mensal === 539 && tnt.fidelidade?.descontoMensal === 50, 'tenant do RH com plano Empresarial e fidelidade');
 
 // NexumCell: dono liga 10%
 try { await dono('fidelidade', { salvar: { NEXUMCELL: { ligada: true, descontoPct: 0 } } }); ok(false, 'ligou sem %'); } catch (er) { ok(er.status === 400, 'não liga sem percentual'); }

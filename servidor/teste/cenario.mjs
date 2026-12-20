@@ -14,7 +14,7 @@ const s = await dono('sincronizar'); ok(s.NEXUMCELL?.novos === 2 && s.DATACON?.n
 const s2 = await dono('sincronizar'); ok(s2.NEXUMCELL?.novos === 0, 'segunda sincronização não duplica');
 let cl = (await dono('clientes')).itens; ok(cl.length === 5 && cl.every((c) => /^M\d{7}$/.test(c.matricula) && c.situacaoAcesso === 'PENDENTE'), 'todos com matrícula e pendentes');
 const cel = cl.find((c) => c.nome === 'Foz Celulares'), rh = cl.find((c) => c.origem === 'NEXUM_RH' && c.nome.startsWith('Clínica'));
-ok(rh.valorMensal === 299, 'valor do NEXUM RH pelo plano: ' + rh.valorMensal);
+ok(rh.valorMensal === 349, 'valor do NEXUM RH pelo plano: ' + rh.valorMensal);
 
 // cliente pendente: não tem senha conhecida (nem 123456) até a liberação
 try { await api('/api/entrar', { matricula: cel.matricula, senha: '123456' }); ok(false, 'pendente entrou com 123456'); } catch (er) { ok(er.status === 401, 'pendente não entra com 123456'); }

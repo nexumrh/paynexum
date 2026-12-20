@@ -30,7 +30,7 @@ export async function chamarOrigem(origem, corpo) {
 }
 
 // ---------------------------------------------------------------- NEXUM RH (direto no Firestore nexum-30044)
-const PRECO_RH = { essencial: 99, profissional: 299, empresa: 499 };
+const PRECO_RH = { essencial: 189, profissional: 349, empresa: 589 };
 async function clientesRh() {
   const s = await db.collection('tenants').get(), cfg = await config(), precos = { ...PRECO_RH, ...(cfg.origens.NEXUM_RH?.precos || {}) };
   return s.docs.map((d) => {

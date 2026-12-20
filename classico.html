@@ -127,7 +127,7 @@ function ic8(n,c){ var P=ic8.P||(ic8.P={"voltar": "<path d=\"M19 20 9 12l10-8z\"
   function brl(v) { return 'R$ ' + (+v || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function dt(d) { return String(d || '').slice(0, 10).split('-').reverse().join('/'); }
   function msg(t, bad) { var m = document.createElement('div'); m.className = 'msg' + (bad ? ' bad' : ''); m.textContent = t; document.body.appendChild(m); setTimeout(function () { m.remove(); }, 4200); }
-  var NOME = { essencial: 'Ponto Essencial', profissional: 'Profissional', empresa: 'Empresa' };
+  var NOME = { essencial: 'Ponto Essencial', profissional: 'Profissional', empresa: 'Empresarial' };
   var marca = '<div class="mk"><div><img src="email-logo.png" alt="NEXUM"><span class="py">PAY</span></div></div>', rodape = '<div class="pe">'+ic8('escudo')+'Nexum Pay<span>Seu pagamento, nossa prioridade.</span></div>';
   function chaveSes() { var u = window.firebase && firebase.apps.length && firebase.auth().currentUser; return u ? 'nxpay:s:' + u.uid : ''; }
   function sesLer() { try { var k = chaveSes(), x = k && JSON.parse(localStorage.getItem(k) || sessionStorage.getItem(k) || 'null'); return x && x.ate > Date.now() ? x.token : ''; } catch (e) { return ''; } }
