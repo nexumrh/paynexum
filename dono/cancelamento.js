@@ -28,7 +28,7 @@
     alerta: I('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>'),
   };
   const fmtD = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—');
-  const TIPO = { PERMANENCIA: 'Multa pelo prazo que falta', FIDELIDADE: 'Multa do Plano Fidelidade', TESTE: 'Em teste grátis', CUMPRIDO: 'Prazo cumprido', SEM_MULTA: 'Sem multa', DISPENSADA: 'Multa dispensada' };
+  const TIPO = { PERMANENCIA: 'Multa pelo prazo que falta', FIDELIDADE: 'Multa do Plano Fidelidade', TESTE: 'Em teste grátis', CUMPRIDO: 'Prazo cumprido', ARREPENDIMENTO: 'Prazo de arrependimento', SEM_MULTA: 'Sem multa', DISPENSADA: 'Multa dispensada' };
 
   // ---------------------------------------------------------------- ficha da empresa
   const _ficha = ficha;

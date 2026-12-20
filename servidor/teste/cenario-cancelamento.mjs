@@ -26,6 +26,7 @@ await dono('gerarCarne', { matricula: rh2.matricula, meses: 3 });
 let pv = (await dono('contratoEmpresa', { matricula: rh2.matricula })).previa;
 ok(pv.contrato.permanencia && pv.tipo === 'PERMANENCIA' && pv.contrato.inicio === addD(hoje, -63), 'contrato 2.0 do RH: permanência de 12 meses a partir do fim do teste (' + pv.contrato.inicio + ' a ' + pv.contrato.fim + ')');
 const esperado = Math.round(rh2.valorMensal * (pv.diasRestantes / 30) * 100) / 100;
+ok(pv.diasRestantes === Math.round((new Date(pv.contrato.fim) - new Date(pv.contrato.pagoAte > hoje ? pv.contrato.pagoAte : hoje)) / 864e5), 'dias já pagos da licença não entram na multa');
 ok(pv.multa === esperado && pv.multa > 0, `multa dos dias que faltam: ${pv.diasRestantes} dias = R$ ${pv.multa}`);
 const pv1 = (await dono('contratoEmpresa', { matricula: rh1.matricula })).previa;
 ok(pv1.tipo === 'SEM_MULTA' && pv1.multa === 0 && !pv1.contrato.permanencia, 'contrato antigo (sem a cláusula): cancela sem multa');

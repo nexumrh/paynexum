@@ -40,10 +40,10 @@ const sistemaDe = (c) => ORIGENS[c.origem]?.nome || 'NEXUM';
 /** Qual contrato vale para esta empresa e se ele tem a cláusula de permanência. */
 export async function contratoDe(m, c, cc) {
   cc = cc || await cfgCanc();
-  let versao = '', aceite = '', base = '';
+  let versao = '', aceite = '', base = '', pagoAte = '';
   if (c.origem === 'NEXUM_RH' && c.origemId) {
     const t = (await db.collection('tenants').doc(c.origemId).get()).data() || {};
-    versao = String(t.aceiteTermos?.versao || ''); aceite = isoDe(t.aceiteTermos?.em) || isoDe(t.criadoEm);
+    versao = String(t.aceiteTermos?.versao || ''); aceite = isoDe(t.aceiteTermos?.em) || isoDe(t.criadoEm); pagoAte = isoDe(t.expiraTs);
     base = vNum(versao) >= vNum(cc.versaoRh) ? `aceite do contrato ${versao} no cadastro do NEXUM RH em ${dataBr(aceite)}` : '';
   } else {
     versao = String(c.contratoVersao || ''); aceite = isoDe(c.contratoAceiteEm) || isoDe(c.criadoEm);
@@ -54,12 +54,15 @@ export async function contratoDe(m, c, cc) {
   const permanencia = manual ? manual.permanencia === true : !!base;
   const origemRegra = manual ? `marcado no Portal do Dono por ${manual.por || 'dono'} em ${dataBr(isoDe(manual.em))}${manual.obs ? ' (' + manual.obs + ')' : ''}` : base;
   // início do prazo: data marcada pelo dono, ou o 1º pagamento de mensalidade, ou o fim do teste grátis
-  let inicio = manual?.inicio || '';
-  if (!inicio && permanencia) {
-    const pagas = (await C.faturas().where('matricula', '==', m).get()).docs.map((d) => d.data()).filter((f) => f.situacao === 'PAGA' && f.tipo === 'MENSALIDADE').map((f) => String(f.pagoData || '')).filter(Boolean).sort();
-    inicio = pagas[0] || (aceite ? addDias(aceite, cc.testeDias) : hoje());
+  let inicio = manual?.inicio || '', inicioPagamento = false, credito = 0;
+  if (permanencia) {
+    const fs = (await C.faturas().where('matricula', '==', m).get()).docs.map((d) => d.data()).filter((f) => f.situacao === 'PAGA' && f.tipo === 'MENSALIDADE');
+    const pagas = fs.map((f) => String(f.pagoData || '')).filter(Boolean).sort();
+    if (!inicio) { inicio = pagas[0] || (aceite ? addDias(aceite, cc.testeDias) : hoje()); inicioPagamento = !!pagas[0]; }
+    // períodos já pagos e ainda não usados abatem a multa: no NEXUM RH pela validade da licença; nos outros, pelas mensalidades futuras já pagas
+    if (c.origem !== 'NEXUM_RH') credito = r2(fs.filter((f) => f.vencimento > hoje()).reduce((s, f) => s + (Number(f.valorPago ?? f.valor) || 0), 0));
   }
-  return { permanencia, versao, aceite, inicio, fim: permanencia && inicio ? addMesesData(inicio, cc.permanenciaMeses) : '', meses: cc.permanenciaMeses, regra: origemRegra || 'contrato sem permanência mínima (cancela sem multa)', manual: !!manual };
+  return { permanencia, versao, aceite, inicio, inicioPagamento, pagoAte, credito, fim: permanencia && inicio ? addMesesData(inicio, cc.permanenciaMeses) : '', meses: cc.permanenciaMeses, regra: origemRegra || 'contrato sem permanência mínima (cancela sem multa)', manual: !!manual };
 }
 
 /** Prévia: quanto fica a multa se cancelar hoje e por quê. */
@@ -71,10 +74,13 @@ export async function previa(m, c, cc) {
     const fimTeste = ct.aceite ? addDias(ct.aceite, cc.testeDias) : '';
     if (fimTeste && hj < fimTeste && !c.contratoManual?.inicio) { out.tipo = 'TESTE'; out.explicacao = `Ainda dentro dos ${cc.testeDias} dias de teste grátis (até ${dataBr(fimTeste)}): cancela sem multa.`; return out; }
     if (!ct.fim || hj > ct.fim) { out.tipo = 'CUMPRIDO'; out.explicacao = `O prazo de ${ct.meses} meses terminou em ${dataBr(ct.fim)}: cancela sem multa.`; return out; }
-    out.diasRestantes = Math.max(0, difDias(ct.fim, hj)); out.mesesRestantes = Math.ceil(out.diasRestantes / 30);
-    out.multa = r2(mensal * (out.diasRestantes / 30) * (out.pctMulta / 100));
+    if (ct.inicioPagamento && hj < addDias(ct.inicio, cc.testeDias)) { out.tipo = 'ARREPENDIMENTO'; out.explicacao = `Dentro dos ${cc.testeDias} dias do primeiro pagamento (direito de arrependimento, até ${dataBr(addDias(ct.inicio, cc.testeDias))}): cancela sem multa. A devolução do pagamento é feita pelo suporte.`; return out; }
+    const desde = ct.pagoAte && ct.pagoAte > hj ? ct.pagoAte : hj;
+    out.diasRestantes = Math.max(0, difDias(ct.fim, desde)); out.mesesRestantes = Math.ceil(out.diasRestantes / 30);
+    const bruto = r2(mensal * (out.diasRestantes / 30) * (out.pctMulta / 100));
+    out.multa = r2(Math.max(0, bruto - (ct.credito || 0)));
     out.tipo = out.multa > 0 ? 'PERMANENCIA' : 'SEM_MULTA';
-    out.explicacao = `Contrato de ${ct.meses} meses de ${dataBr(ct.inicio)} a ${dataBr(ct.fim)}. Faltam ${out.diasRestantes} dias: ${brl(mensal)} por mês x ${out.diasRestantes} dias / 30${out.pctMulta !== 100 ? ` x ${out.pctMulta}%` : ''} = ${brl(out.multa)}.`;
+    out.explicacao = `Contrato de ${ct.meses} meses de ${dataBr(ct.inicio)} a ${dataBr(ct.fim)}. ${desde > hj ? `Já está pago até ${dataBr(desde)}; de lá até o fim faltam` : 'Faltam'} ${out.diasRestantes} dias: ${brl(mensal)} por mês x ${out.diasRestantes} dias / 30${out.pctMulta !== 100 ? ` x ${out.pctMulta}%` : ''} = ${brl(bruto)}${ct.credito ? `, menos ${brl(ct.credito)} de mensalidades futuras já pagas` : ''}${ct.credito ? ` = ${brl(out.multa)}` : ''}.`;
     return out;
   }
   if (fidAtiva(c, hj)) {
