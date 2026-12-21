@@ -39,6 +39,8 @@ globalThis.fetch = async (url, op = {}) => {
     if (corpo.acao === 'clientes') return resp({ itens: u.includes('cell') ? EMPRESAS_CELL : EMPRESAS_DC });
     if (corpo.acao === 'teste') return resp({ sistema: u.includes('cell') ? 'NexumCell' : 'DATACON', mensagem: 'Conectado.' });
     if (corpo.acao === 'pagamento') return resp({ ok: true, liberou: true });
+    // licenças em bônus do Plano Fidelidade (servidor novo da NexumCell)
+    if (corpo.acao === 'licencasBrinde') { if (globalThis.__FALHAR_LIC) return resp({ erro: 'Ação inválida.' }, 400); const ja = (globalThis.__LIC ||= {})[corpo.ref]; globalThis.__LIC[corpo.ref] = corpo.q; return resp({ ok: true, loja: 'Foz Celulares Matriz', lojaId: 'l_1', q: corpo.q, ...(ja ? { repetido: true } : {}) }); }
     // servidor antigo da NexumCell: ainda não conhece as ações de cancelamento
     if (['cancelar', 'bloquear', 'desbloquear', 'excluir'].includes(corpo.acao)) return resp({ ok: true, lojas: 1, logins: 2 });
     return resp({ ok: true });
@@ -62,6 +64,7 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^[A-
 const ctx = { waitUntil: (p) => p.catch?.(() => null) };
 http.createServer(async (rq, rs) => {
   let b = ''; rq.on('data', (c) => (b += c)); await new Promise((r) => rq.on('end', r));
+  if (rq.url.startsWith('/__falharLic')) { globalThis.__FALHAR_LIC = rq.url.endsWith('=1'); rs.writeHead(200); return rs.end('ok'); }
   if (rq.url === '/__log') { rs.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); return rs.end(JSON.stringify(LOG)); }
   if (rq.url.startsWith('/__doc/')) { rs.writeHead(200, { 'content-type': 'application/json' }); return rs.end(JSON.stringify(BANCO.get(rq.url.slice(7)) || null)); }
   if (rq.url.startsWith('/__banco?p=')) { const col = decodeURIComponent(rq.url.split('=')[1]); rs.writeHead(200, { 'content-type': 'application/json' }); return rs.end(JSON.stringify([...BANCO.entries()].filter(([k]) => k.startsWith(col + '/')).map(([k, v]) => ({ id: k.slice(col.length + 1), ...v })))); }

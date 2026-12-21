@@ -231,7 +231,7 @@ main{padding:28px 34px 110px;max-width:1080px;width:100%}
 const FB = { apiKey: 'AIzaSyDdcLJdO2qnmiGsR1EsKFu-uJfs4FRNvA4', projectId: 'nexum-30044' };
 const Q = new URLSearchParams(location.search);
 let API = (Q.get('api') || localStorage.getItem('npay:api') || '').replace(/\/+$/, '');
-const S = { token: localStorage.getItem('npay:t') || sessionStorage.getItem('npay:t') || '', dados: null, aba: 'inicio', seg: 'aberto', chat: null, menu: [], pollT: null, abrirFatura: Q.get('f') || '', abrirFid: Q.has('fidelidade') ? { plano: Q.get('plano') || '' } : null, fidV: null };
+const S = { token: localStorage.getItem('npay:t') || sessionStorage.getItem('npay:t') || '', dados: null, aba: 'inicio', seg: 'aberto', chat: null, menu: [], pollT: null, abrirFatura: Q.get('f') || '', abrirFid: Q.has('fidelidade') ? { plano: Q.get('plano') || '', sistema: (Q.get('sistema') || '').toUpperCase().replace(/[^A-Z_]/g, '') } : null, fidV: null };
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -381,7 +381,7 @@ async function iniciar() {
   if (!S.dados.liberado) { S.aba = 'suporte'; }
   render();
   if (S.abrirFatura && S.dados.liberado) { const f = (S.dados.faturas || []).find((x) => x.id === S.abrirFatura); S.abrirFatura = ''; if (f) abrirFatura(f); }
-  else if (S.abrirFid && S.dados.liberado) { const pl = S.abrirFid.plano; S.abrirFid = null; history.replaceState(null, '', location.pathname); abrirFidelidade(pl); }
+  else if (S.abrirFid && S.dados.liberado) { const pl = S.abrirFid.plano, si = S.abrirFid.sistema; S.abrirFid = null; history.replaceState(null, '', location.pathname); abrirFidelidade(pl, ['NEXUMCELL', 'DATACON', 'NEXUM_RH'].includes(si) ? { origem: si } : {}); }
 }
 const ABAS = [['inicio', 'Início', I.casa], ['faturas', 'Faturas', I.fatura], ['pagamento', 'Pagamento', I.cartao], ['carne', 'Carnê', I.carne], ['suporte', 'Suporte', I.chat], ['perfil', 'Perfil', I.user]];
 function render() {
@@ -572,16 +572,17 @@ function verFidelidadeAtiva(v) {
     <div class="info"><div><small>Mensalidade</small><b>${brl(f.mensal)}</b></div><div><small>Preço normal</small><b><s>${brl(f.cheio)}</s></b></div><div><small>Desconto</small><b>${brl(f.descontoMensal)}/mês</b></div><div><small>Prazo</small><b>${dataBr(f.inicio)} a ${dataBr(f.fim)}</b></div></div>
     <div class="aviso">${I.selo}<span>Você está no mês <b>${v.mes} de ${f.meses}</b> e já economizou <b>${brl(v.economia)}</b>. O contrato assinado foi enviado para o e-mail da empresa. Se precisar de uma cópia, peça no suporte.</span></div></div>`);
 }
-async function abrirFidelidade(pre = '') {
+async function abrirFidelidade(pre = '', alvo = {}) {
   const m = folha(`<div class="cab"><div><h3>Plano Fidelidade</h3><p>Desconto na mensalidade em troca de permanência</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo" id="fc"><div class="carregando" style="min-height:200px"><div><div class="giro"></div>Carregando os preços…</div></div></div>`);
-  let v; try { v = S.fidV = await api('fidelidade'); } catch (er) { $('#fc', m).innerHTML = `<div class="msg">${esc(er.message)}</div>`; return; }
+  let v; try { v = await api('fidelidade', alvo); if (!alvo.origem && !alvo.matricula) S.fidV = v; } catch (er) { $('#fc', m).innerHTML = `<div class="msg">${esc(er.message)}</div>`; return; }
   if (v.ativa) { m.remove(); return verFidelidadeAtiva(v); }
   const of = v.oferta;
   if (!of) { $('#fc', m).innerHTML = `<div class="vazio">${I.selo}<p>O Plano Fidelidade ainda não está disponível para a sua conta do ${esc(v.sistema)}. Fale com o suporte para saber mais.</p></div>`; return; }
   let esc1 = of.planos.find((p) => p.k === pre) || of.planos.find((p) => p.k === of.atual) || of.planos[0], tracos = 0;
   const box = $("#fc", m);
-  box.innerHTML = `<p class="dica" style="margin:0 0 10px">${of.tipo === 'planos' ? 'Escolha o plano. O preço com desconto vale por ' : 'O desconto vale por '}<b>${of.meses} meses</b>. Depois a mensalidade volta ao preço normal, sem você precisar fazer nada.</p>
-    <div class="fid-planos">${of.planos.map((p) => `<label class="fid-p"><input type="radio" name="fp" value="${esc(p.k)}" ${p.k === esc1.k ? 'checked' : ''}><span><b>${esc(of.tipo === 'planos' ? p.nome : 'Sua mensalidade')}</b>${p.k === of.atual && of.tipo === 'planos' ? '<i class="chip">seu plano</i>' : ''}<small>${p.limite && p.limite < 99999 ? `até ${p.limite} funcionários` : p.limite ? 'funcionários ilimitados' : esc(v.sistema)}</small></span><span class="pr"><s>${brl(p.cheio)}</s><b>${brl(p.fiel)}</b><small>por mês</small></span></label>`).join('')}</div>
+  const niveis = of.planos.length > 1 && of.tipo === 'percentual';
+  box.innerHTML = `<p class="dica" style="margin:0 0 10px">${niveis ? `Escolha o nível do Plano Fidelidade do ${esc(v.sistema)}. Cada um tem o seu prazo e as suas licenças em bônus.` : `${of.tipo === 'planos' ? 'Escolha o plano. O preço com desconto vale por ' : 'O desconto vale por '}<b>${of.meses} meses</b>.`} Depois a mensalidade volta ao preço normal, sem você precisar fazer nada.</p>
+    <div class="fid-planos">${of.planos.map((p) => `<label class="fid-p"><input type="radio" name="fp" value="${esc(p.k)}" ${p.k === esc1.k ? 'checked' : ''}><span><b>${esc(of.tipo === 'planos' || niveis ? p.nome : 'Sua mensalidade')}</b>${p.k === of.atual && of.tipo === 'planos' ? '<i class="chip">seu plano</i>' : p.destaque && niveis ? '<i class="chip">mais vantagens</i>' : ''}<small>${p.limite && p.limite < 99999 ? `até ${p.limite} funcionários` : p.limite ? 'funcionários ilimitados' : niveis ? `${p.meses} meses · ${String(p.descontoPct).replace('.', ',')}% de desconto${p.licencas ? ` · ${p.licencas} licenças de venda grátis` : ''}` : esc(v.sistema)}</small></span><span class="pr"><s>${brl(p.cheio)}</s><b>${brl(p.fiel)}</b><small>por mês</small></span></label>`).join('')}</div>
     <div class="aviso">${I.escudo}<span id="fidRes"></span></div>
     <h4 class="fid-t">Contrato</h4><div class="contrato" id="fidCt"></div>
     <h4 class="fid-t">Quem assina pela empresa</h4>
@@ -592,7 +593,7 @@ async function abrirFidelidade(pre = '') {
     <div id="fMsg"></div>
     <button class="bt ok bloco" id="fAss">${I.check} Assinar e ativar o desconto</button>
     <p class="seg-txt">A assinatura registra data, hora, IP e aparelho. O contrato assinado vai em PDF para ${esc(S.dados.cliente.email || 'o e-mail da empresa')}.</p>`;
-  const resumo = () => { $('#fidRes', m).innerHTML = `Com o Plano Fidelidade você paga <b>${brl(esc1.fiel)}</b> por mês em vez de ${brl(esc1.cheio)}: economia de <b>${brl(esc1.desconto * of.meses)}</b> em ${of.meses} meses. Se sair antes, a multa é só o desconto que faltaria até o fim (cláusula 3ª).`; $('#fidCt', m).innerHTML = v.contratos?.[esc1.k] || ''; };
+  const resumo = () => { const ms = esc1.meses || of.meses; $('#fidRes', m).innerHTML = `Com o Plano Fidelidade você paga <b>${brl(esc1.fiel)}</b> por mês em vez de ${brl(esc1.cheio)}: economia de <b>${brl(esc1.desconto * ms)}</b> em ${ms} meses${esc1.licencas ? ` e <b>${esc1.licencas} licenças de venda grátis</b> na loja` : ''}. Se sair antes, a multa são as mensalidades que faltam até o fim do prazo, já com o desconto (veja a cláusula da multa no contrato).`; $('#fidCt', m).innerHTML = v.contratos?.[esc1.k] || ''; };
   resumo();
   $$('[name=fp]', m).forEach((r) => (r.onchange = () => { esc1 = of.planos.find((p) => p.k === r.value); resumo(); }));
   $('#fCpf', m).oninput = (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 11); e.target.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2'); };
@@ -615,11 +616,11 @@ async function abrirFidelidade(pre = '') {
     if (!$('#fAce', m).checked) return msg('Marque que leu e aceita o contrato.');
     b.disabled = true; b.textContent = 'Assinando…';
     try {
-      const r = await api('fidelidade', { acao: 'aderir', plano: esc1.k, nome: $('#fNome', m).value.trim(), cpf: $('#fCpf', m).value, assinatura: cv.toDataURL('image/png'), aceito: true });
+      const r = await api('fidelidade', { ...alvo, acao: 'aderir', plano: esc1.k, nome: $('#fNome', m).value.trim(), cpf: $('#fCpf', m).value, assinatura: cv.toDataURL('image/png'), aceito: true });
       S.fidV = null;
       $('.cab h3', m).textContent = 'Plano Fidelidade ativo';
       box.innerHTML = `<div style="text-align:center;padding:10px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:#0F3A24;color:#86EFAC;display:grid;place-items:center;margin:0 auto 10px">${I.check.replace('class="ico"', 'width="32" height="32"')}</div>
-        <h3 style="font-size:22px">Desconto ativado</h3><p style="color:var(--mut)">Sua mensalidade agora é <b style="color:var(--txt)">${brl(r.fidelidade.mensal)}</b> até ${dataBr(r.fidelidade.fim)}.</p></div>
+        <h3 style="font-size:22px">Desconto ativado</h3><p style="color:var(--mut)">Sua mensalidade agora é <b style="color:var(--txt)">${brl(r.fidelidade.mensal)}</b> até ${dataBr(r.fidelidade.fim)}.</p></div>${r.fidelidade.licencas ? `<div class="aviso">${I.selo}<span>${r.fidelidade.licencasCredito?.ok ? `As <b>${r.fidelidade.licencas} licenças de venda</b> em bônus já estão na loja ${esc(r.fidelidade.licencasCredito.loja || '')}.` : `As <b>${r.fidelidade.licencas} licenças de venda</b> em bônus entram na loja em até 2 dias úteis.`}</span></div>` : ''}
         <div class="aviso">${I.fatura}<span>${r.faturasAjustadas ? `A fatura em aberto deste mês já foi atualizada com o desconto.` : 'As próximas faturas já vêm com o desconto.'} ${r.email ? `O contrato assinado foi enviado em PDF para <b>${esc(r.email)}</b>.` : 'O contrato ficou guardado. Se quiser uma cópia por e-mail, peça no suporte.'}</span></div>
         <button class="bt bloco" id="fOk">Continuar</button>`;
       $('#fOk', m).onclick = () => m.remove();
@@ -917,6 +918,9 @@ async function apiTeste(rota, d = {}) {
     case 'trocarSenha': return { token: TOKEN_TESTE, ok: true };
     case 'fidelidade': {
       const cheio = 99.9, fiel = 89.91, of = { origem: 'TESTE', sistema: 'NEXUM PAY (modo de teste)', tipo: 'percentual', meses: 12, descontoPct: 10, atual: 'atual', planos: [{ k: 'atual', nome: 'Teste', cheio, fiel, desconto: 9.99 }] };
+      if (d.origem === 'NEXUMCELL' && d.acao !== 'aderir') { const ofc = { origem: 'NEXUMCELL', sistema: 'NexumCell', tipo: 'percentual', meses: 12, descontoPct: 10, atual: 'basica', planos: [{ k: 'basica', nome: 'Fidelidade Básica', meses: 12, descontoPct: 10, licencas: 2, cheio: 79.99, fiel: 71.99, desconto: 8 }, { k: 'premium', nome: 'Fidelidade Premium', meses: 24, descontoPct: 10, licencas: 10, destaque: true, cheio: 79.99, fiel: 71.99, desconto: 8 }] };
+        const ctt = (n, ms, l) => `<h2>CONTRATO DE ADESÃO AO PLANO FIDELIDADE NEXUMCELL</h2><div class="ct">Termo aditivo ao contrato de uso do NexumCell · ${n} · Prazo de ${ms} meses · ${l} licenças em bônus</div><p><b class="cl">CLÁUSULA 2ª – DAS LICENÇAS DE VENDA EM BÔNUS.</b> Além do desconto, a NEXUM credita, sem custo, ${l} licenças de venda do NexumCell na loja da CONTRATANTE (exemplo do modo de teste).</p>`;
+        return { ativa: false, sistema: 'NexumCell', oferta: ofc, contratos: { basica: ctt('Fidelidade Básica', 12, 2), premium: ctt('Fidelidade Premium', 24, 10) }, matricula: 'M8756301', origem: 'NEXUMCELL' }; }
       if (d.acao === 'aderir') throw new Error('No modo de teste a fidelidade não é assinada. Com uma matrícula real o desconto vale na hora e o contrato vai por e-mail.');
       return { ativa: false, sistema: of.sistema, oferta: of, contratos: { atual: '<h2>CONTRATO DE ADESÃO AO PLANO FIDELIDADE (EXEMPLO)</h2><div class="ct">Modo de teste</div><p>Com uma matrícula real aparece aqui o contrato completo, com o seu desconto, o prazo e a multa proporcional.</p>' } };
     }

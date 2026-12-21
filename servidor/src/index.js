@@ -8,7 +8,7 @@ import { C, db, auth, env, json, erro, CORS, agora, hoje, horaBrt, competencia, 
 import { ROTAS_CLIENTE } from './cliente.js';
 import { ROTAS_DONO } from './dono.js';
 import { ROTAS_DONO_DOCS } from './crm-docs.js';
-import { ROTAS_CLIENTE_FID, ROTAS_DONO_FID } from './fidelidade.js';
+import { ROTAS_CLIENTE_FID, ROTAS_DONO_FID, licencasPendentes } from './fidelidade.js';
 import { ROTAS_DONO_CANC, rotaClienteCancelamento, cancelamentoRh, continuarExclusoes } from './cancelamento.js';
 import { mensalidadeRh } from './cobranca-rh.js';
 import { grupoCnpj } from './cliente.js';
@@ -54,6 +54,7 @@ async function rotinas(forcar = false) {
   r.asaas = await conferirAsaas().catch((e) => ({ erro: e.message }));
   r.notas = await conferirNotasPendentes().catch((e) => ({ erro: e.message }));
   r.exclusoes = await continuarExclusoes().catch((e) => ({ erro: e.message }));
+  r.licencasFidelidade = await licencasPendentes().catch((e) => ({ erro: e.message }));
   if (forcar || agora() - (est.sincronizadoEm || 0) > 55 * 60e3) r.sincronizacao = await sincronizar().catch((e) => ({ erro: e.message }));
   if (forcar || (horaBrt() >= (cfg.regua.hora ?? 9) && est.reguaDia !== hoje())) {
     await C.estado().set({ reguaDia: hoje() }, { merge: true });
@@ -72,7 +73,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.3', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez' });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.4', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez' });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);

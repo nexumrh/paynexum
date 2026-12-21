@@ -66,10 +66,22 @@ if (tnt) ok(tnt.plano === 'empresa' && tnt.fidelidade?.mensal === 539 && tnt.fid
 try { await dono('fidelidade', { salvar: { NEXUMCELL: { ligada: true, descontoPct: 0 } } }); ok(false, 'ligou sem %'); } catch (er) { ok(er.status === 400, 'não liga sem percentual'); }
 await dono('fidelidade', { salvar: { NEXUMCELL: { ligada: true, descontoPct: 10, meses: 12 } } });
 const pc2 = await api('/api/fidelidadePrecos', { origem: 'NEXUMCELL' }); ok(pc2.descontoPct === 10, 'NexumCell com 10% ligado');
+ok(pc2.niveis?.length === 2 && pc2.niveis[0].licencas === 2 && pc2.niveis[1].licencas === 10 && pc2.niveis[1].meses === 24, 'NexumCell: Básica 2 licenças e Premium 10 licenças em 24 meses: ' + JSON.stringify(pc2.niveis));
 const T2 = await entrar(cel.matricula), vc = await api('/api/fidelidade', {}, T2);
-ok(vc.oferta?.tipo === 'percentual' && vc.oferta.planos[0].cheio === 79.99 && vc.oferta.planos[0].fiel === 71.99, 'NexumCell: 79,99 → ' + vc.oferta?.planos[0].fiel);
-const ac = await api('/api/fidelidade', { acao: 'aderir', nome: 'Carla Mendes', cpf: '52998224725', assinatura: ASS, aceito: true }, T2);
-ok(ac.ok && ac.fidelidade.mensal === 71.99, 'cliente NexumCell aderiu');
+ok(vc.oferta?.tipo === 'percentual' && vc.oferta.planos[0].cheio === 79.99 && vc.oferta.planos[0].fiel === 71.99 && vc.oferta.planos.length === 2, 'NexumCell: 79,99 → ' + vc.oferta?.planos[0].fiel + ', 2 níveis');
+ok(/LICENÇAS DE VENDA EM BÔNUS/.test(vc.contratos.premium) && /10 \(dez\) licenças/.test(vc.contratos.premium) && /24 \(vinte e quatro\) meses/.test(vc.contratos.premium) && /2 \(duas\) licenças/.test(vc.contratos.basica), 'contrato de cada nível com as licenças e o prazo');
+// rota pelo CNPJ: o login do RH não vê a NexumCell de outro CNPJ
+try { await api('/api/fidelidade', { origem: 'NEXUMCELL' }, T); ok(false, 'RH viu NexumCell de outro CNPJ'); } catch (er) { ok(er.status === 404, 'outro CNPJ: ' + er.message); }
+const vc2 = await api('/api/fidelidade', { origem: 'NEXUMCELL' }, T2); ok(vc2.matricula === cel.matricula && vc2.origem === 'NEXUMCELL', 'escolha pelo sistema no mesmo login');
+await fetch(B + '/__falharLic?on=1');
+const ac = await api('/api/fidelidade', { acao: 'aderir', plano: 'premium', origem: 'NEXUMCELL', nome: 'Carla Mendes', cpf: '52998224725', assinatura: ASS, aceito: true }, T2);
+ok(ac.ok && ac.fidelidade.mensal === 71.99 && ac.fidelidade.meses === 24 && ac.fidelidade.licencas === 10 && ac.fidelidade.licencasCredito?.ok === false, 'cliente NexumCell aderiu à Premium; licenças pendentes com o servidor fora: ' + JSON.stringify(ac.fidelidade.licencasCredito));
+await fetch(B + '/__falharLic?on=0');
+const dfc = await dono('fidelidade', { creditar: cel.matricula }); const cc = dfc.clientes.find((c) => c.matricula === cel.matricula);
+ok(cc.licencas === 10 && cc.licencasCredito?.ok && cc.licencasCredito.loja === 'Foz Celulares Matriz', 'dono creditou as licenças na hora: ' + JSON.stringify(cc.licencasCredito));
+const lg = (await (await fetch(B + '/__log')).json()).filter((l) => l[0] === 'origem' && l[2] === 'licencasBrinde'); ok(lg.length === 2, 'servidor da NexumCell chamado 2 vezes (falha + sucesso): ' + lg.length);
+await dono('fidelidade', { salvar: { NEXUMCELL: { ligada: true, descontoPct: 10, meses: 12, licencas: 3, premium: { ligada: true, descontoPct: 15, meses: 18, licencas: 12 } } } });
+const pc3 = await api('/api/fidelidadePrecos', { origem: 'NEXUMCELL' }); ok(pc3.niveis[0].licencas === 3 && pc3.niveis[1].descontoPct === 15 && pc3.niveis[1].meses === 18 && pc3.niveis[1].licencas === 12, 'dono muda licenças, % e prazo dos níveis');
 await dono('sincronizar'); const celD = (await dono('clientes')).itens.find((c) => c.matricula === cel.matricula); ok(celD.valorMensal === 71.99, 'sincronização mantém 10% de desconto: ' + celD.valorMensal);
 const T3 = await entrar(dc.matricula), vd0 = await api('/api/fidelidade', {}, T3); ok(vd0.oferta && vd0.oferta.descontoPct === 10, 'DATACON oferece 10%: ' + JSON.stringify(vd0.oferta).slice(0, 140));
 await dono('fidelidade', { salvar: { DATACON: { ligada: false, descontoPct: 10, meses: 12 } } }); const vd = await api('/api/fidelidade', {}, T3); ok(vd.oferta === null, 'DATACON desligado pelo dono: sem oferta');
