@@ -4,6 +4,7 @@ import { gerarBoleto, asaasLigado, agendarNfse, asaas, PAGO, formaAsaas, STATUS_
 import { enviarEmail, enviarWhatsapp, htmlEmail, preencher, registrarDisparo } from './mensagens.js';
 import { reciboPdf } from './pdf.js';
 import { avisarPagamento, avisarAtraso } from './integracoes.js';
+import { premioOuro, registrarPremio } from './cliente-ouro.js';
 
 export const idFatura = (m, comp) => `${m}_${comp}`;
 
@@ -11,6 +12,7 @@ export const idFatura = (m, comp) => `${m}_${comp}`;
 export async function criarFatura({ matricula, competencia: comp, valor, vencimento, descricao, tipo = 'MENSALIDADE', por = 'Sistema', boleto }) {
   const cli = (await C.clientes().doc(matricula).get()).data();
   if (!cli) throw erro('Cliente não encontrado.', 404);
+  const valorAuto = valor === undefined || valor === null;
   valor = r2(valor ?? cli.valorMensal);
   if (!(valor > 0)) throw erro('Informe um valor maior que zero.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(vencimento || ''))) vencimento = vencimentoDe(comp || competencia(), cli.diaVencimento || 10);
@@ -18,7 +20,11 @@ export async function criarFatura({ matricula, competencia: comp, valor, vencime
   if (tipo === 'MENSALIDADE' && comp) { const s = (await ref.get()).data(); if (s && s.situacao !== 'CANCELADA') return { id: ref.id, ja: true, ...s }; }
   const f = { matricula, origem: cli.origem || 'AVULSO', clienteNome: cli.nome, tipo, competencia: comp || '', descricao: texto(descricao || (tipo === 'MENSALIDADE' ? `Mensalidade ${ORIGENS[cli.origem]?.nome || ''}`.trim() : 'Cobrança avulsa'), 160),
     valor, vencimento, situacao: 'ABERTA', criadoEm: agora(), criadoPor: por, lembretes: {}, asaas: null };
+  // Cliente Ouro: desconto numa mensalidade a cada ciclo para quem paga em dia (só com o programa ligado e valor automático)
+  let ouro = null;
+  if (tipo === 'MENSALIDADE' && comp && valorAuto) { ouro = await premioOuro({ matricula, ...cli }, comp, valor).catch(() => null); if (ouro) { f.valor = r2(valor - ouro.desconto); f.descontoOuro = ouro; } }
   await ref.set(f);
+  if (ouro) await registrarPremio(matricula, comp, ref.id, ouro).catch(() => null);
   const cfg = await config();
   if ((boleto ?? cfg.cobranca.boletoAuto) && asaasLigado()) { try { f.asaas = await gerarBoleto(ref.id, por); } catch (e) { await ref.set({ erroBoleto: texto(e.message, 200) }, { merge: true }); } }
   return { id: ref.id, ...f };

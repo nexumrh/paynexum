@@ -197,6 +197,8 @@ export const CONFIG_PADRAO = {
   // aviso da mensalidade na tela inicial do NEXUM RH (ver src/cobranca-rh.js)
   avisoRh: { ligado: true, diasAntes: 5 },
   // campanha de pontualidade: desligada até a NEXUM escolher o prêmio no Portal do Dono
+  // Cliente Ouro: desconto por pagar em dia (ver src/cliente-ouro.js). Vem desligado; tudo muda no Portal do Dono.
+  clienteOuro: { ligado: false },
   campanhaPontual: { ligada: false, titulo: 'Cliente pontual NEXUM', texto: 'Pague a mensalidade até o vencimento e ganhe um presente da NEXUM.', premio: 'Selo Cliente Pontual no NEXUM RH', regra: 'Vale para mensalidades pagas até a data de vencimento.', minimoMeses: 3 },
 };
 let _cfg = null;
@@ -204,7 +206,7 @@ export async function config(forcar = false) {
   if (!forcar && _cfg && Date.now() - _cfg.em < 60e3) return _cfg.d;
   const d = (await C.config().get()).data() || {};
   const m = (a, b) => ({ ...a, ...(b || {}) });
-  const cfg = { ...CONFIG_PADRAO, ...d, empresa: m(CONFIG_PADRAO.empresa, d.empresa), cobranca: m(CONFIG_PADRAO.cobranca, d.cobranca), cancelamento: m(CONFIG_PADRAO.cancelamento, d.cancelamento), regua: m(CONFIG_PADRAO.regua, d.regua), textos: m(CONFIG_PADRAO.textos, d.textos), nfse: m(CONFIG_PADRAO.nfse, d.nfse), suporte: m(CONFIG_PADRAO.suporte, d.suporte), ia: m(CONFIG_PADRAO.ia, d.ia), liberacaoAuto: m(CONFIG_PADRAO.liberacaoAuto, d.liberacaoAuto), avisoRh: m(CONFIG_PADRAO.avisoRh, d.avisoRh), campanhaPontual: m(CONFIG_PADRAO.campanhaPontual, d.campanhaPontual),
+  const cfg = { ...CONFIG_PADRAO, ...d, empresa: m(CONFIG_PADRAO.empresa, d.empresa), cobranca: m(CONFIG_PADRAO.cobranca, d.cobranca), cancelamento: m(CONFIG_PADRAO.cancelamento, d.cancelamento), regua: m(CONFIG_PADRAO.regua, d.regua), textos: m(CONFIG_PADRAO.textos, d.textos), nfse: m(CONFIG_PADRAO.nfse, d.nfse), suporte: m(CONFIG_PADRAO.suporte, d.suporte), ia: m(CONFIG_PADRAO.ia, d.ia), liberacaoAuto: m(CONFIG_PADRAO.liberacaoAuto, d.liberacaoAuto), avisoRh: m(CONFIG_PADRAO.avisoRh, d.avisoRh), campanhaPontual: m(CONFIG_PADRAO.campanhaPontual, d.campanhaPontual), clienteOuro: m(CONFIG_PADRAO.clienteOuro, d.clienteOuro),
     origens: Object.fromEntries(Object.keys(CONFIG_PADRAO.origens).map((k) => [k, m(CONFIG_PADRAO.origens[k], d.origens?.[k])])),
     manutencao: Object.fromEntries(Object.keys(CONFIG_PADRAO.manutencao).map((k) => [k, m(CONFIG_PADRAO.manutencao[k], d.manutencao?.[k])])) };
   _cfg = { em: Date.now(), d: cfg };

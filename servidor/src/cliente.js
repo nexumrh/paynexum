@@ -8,10 +8,11 @@ import { ROTAS_PAGAMENTO } from './pagamentos.js';
 import { reenviarAcesso } from './acessos.js';
 import { notaPub, conferirNota, arquivoNota } from './notas.js';
 import { notaServicoPdf, dadosDaFatura } from './nota-doc.js';
+import { situacaoOuro } from './cliente-ouro.js';
 import { db } from './base.js';
 
 const publico = (m, c) => ({ matricula: m, nome: c.nome, razao: c.razao, doc: c.doc, email: c.email, telefone: c.telefone, responsavel: c.responsavel, origem: c.origem, sistema: ORIGENS[c.origem]?.nome || 'NEXUM', plano: c.plano, valorMensal: c.valorMensal, diaVencimento: c.diaVencimento, situacaoAcesso: c.situacaoAcesso, senhaTrocada: !!c.senhaTrocada, liberadoEm: c.liberadoEm || null });
-const faturaPub = (id, f) => ({ id, competencia: f.competencia, descricao: f.descricao, tipo: f.tipo, origem: f.origem, valor: f.valor, vencimento: f.vencimento, situacao: f.situacao, pagoData: f.pagoData || null, valorPago: f.valorPago ?? null, forma: f.forma || '', recibo: f.recibo || '',
+const faturaPub = (id, f) => ({ id, descontoOuro: f.descontoOuro ? { nivel: f.descontoOuro.nivel, pct: f.descontoOuro.pct, desconto: f.descontoOuro.desconto, valorCheio: f.descontoOuro.valorCheio } : null, competencia: f.competencia, descricao: f.descricao, tipo: f.tipo, origem: f.origem, valor: f.valor, vencimento: f.vencimento, situacao: f.situacao, pagoData: f.pagoData || null, valorPago: f.valorPago ?? null, forma: f.forma || '', recibo: f.recibo || '',
   asaas: f.asaas && f.asaas.status !== 'DELETED' ? { status: f.asaas.status, statusNome: f.asaas.statusNome, invoiceUrl: f.asaas.invoiceUrl, bankSlipUrl: f.asaas.bankSlipUrl, linhaDigitavel: f.asaas.linhaDigitavel, codigoBarras: f.asaas.codigoBarras, pixCopiaCola: f.asaas.pixCopiaCola, pixImg: f.asaas.pixImg } : null,
   nfse: f.situacao === 'PAGA' ? notaPub(f) : null, debitoAuto: f.pixAuto?.agendado ? 'PIX' : null, cartaoAuto: f.cartaoAuto ? { tentativas: f.cartaoAuto.tentativas, erro: f.cartaoAuto.erro || '' } : null });
 const MAX_FALHAS = 5;
@@ -188,6 +189,15 @@ export const ROTAS_CLIENTE = {
     try { const nf = await conferirNota(id, f, 5 * 60e3); if (nf) f = { ...f, nfse: nf }; } catch { }
     const a = await arquivoNota(id, f);
     return { ...a, nota: notaPub(f) };
+  },
+
+  /** Cliente Ouro: nível, sequência em dia e quanto falta (só aparece com o programa ligado). */
+  async clienteOuro(d, req) {
+    const c = await exigirCliente(req), cfg = await config();
+    if (!cfg.clienteOuro?.ligado) return { ligado: false };
+    const g = (await grupoCnpj(c)).filter((x) => x.matricula === c.matricula || x.situacaoAcesso === 'LIBERADO'), empresas = [];
+    for (const x of g) { const s = await situacaoOuro(x, cfg); empresas.push({ matricula: x.matricula, sistema: ORIGENS[x.origem]?.nome || 'NEXUM', ...s }); }
+    return { ligado: true, empresas };
   },
 
   /** Nota de serviço no modelo de formulário (logo do sistema): com o número da NFS-e oficial, se já houver; sem número, demonstrativo sem valor fiscal. */

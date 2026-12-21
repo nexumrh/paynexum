@@ -2,6 +2,7 @@
 import { db, C, env, erro, config, limparCacheConfig, CONFIG_PADRAO, agora, hoje, addDias, difDias, competencia, addMeses, vencimentoDe, r2, brl, texto, soD, emailOk, novaMatricula, hashSenhaTrancada, emitirProvisoria, provisoriaAtual, normMatricula, ehMatricula, registrar, exigirDono, ORIGENS, APP_URL, nomeComp } from './base.js';
 import { asaasLigado, asaasSandbox, saldoAsaas, gerarBoleto, cancelarBoleto, asaas } from './asaas.js';
 import { criarFatura, gerarMes, gerarCarne, baixar, lembrar, regua, conferirAsaas } from './faturas.js';
+import { painelOuro } from './cliente-ouro.js';
 import { enviarEmail, htmlEmail, enviarWhatsapp, preencher, statusWhatsapp, emailLigado, registrarDisparo } from './mensagens.js';
 import { respostaDono } from './suporte.js';
 import { sincronizar, testarOrigem, mudarModo, chamarOrigem } from './integracoes.js';
@@ -23,6 +24,8 @@ function situacaoCliente(c, fs, hj) {
 }
 
 export const ROTAS_DONO = {
+  /** Cliente Ouro: regras atuais e a situação de cada empresa (quem está em qual nível e o último prêmio). */
+  async clienteOuro() { return painelOuro(todos); },
   async eu(d, req, eu) { const cfg = await config(); return { ...eu, empresa: cfg.empresa.nome }; },
 
   async painel(d) {
@@ -206,7 +209,7 @@ export const ROTAS_DONO = {
   async config(d, req, eu) {
     if (d.salvar) {
       const atual = (await C.config().get()).data() || {}, x = d.salvar, novo = { ...atual };
-      for (const k of ['empresa', 'cobranca', 'regua', 'textos', 'nfse', 'suporte', 'ia', 'origens', 'liberacaoAuto', 'cancelamento', 'avisoRh', 'campanhaPontual']) if (x[k] && typeof x[k] === 'object') novo[k] = { ...(atual[k] || {}), ...x[k] };
+      for (const k of ['empresa', 'cobranca', 'regua', 'textos', 'nfse', 'suporte', 'ia', 'origens', 'liberacaoAuto', 'cancelamento', 'avisoRh', 'campanhaPontual', 'clienteOuro']) if (x[k] && typeof x[k] === 'object') novo[k] = { ...(atual[k] || {}), ...x[k] };
       // origens e manutenção: junta campo a campo de cada sistema (salvar o endereço não pode apagar o "cobrar")
       for (const k of ['origens', 'manutencao']) if (x[k] && typeof x[k] === 'object') novo[k] = Object.fromEntries([...new Set([...Object.keys(atual[k] || {}), ...Object.keys(x[k])])].map((o) => [o, { ...((atual[k] || {})[o] || {}), ...(x[k][o] || {}) }]));
       if (Array.isArray(x.equipe)) novo.equipe = x.equipe.filter((e) => emailOk(e.email)).slice(0, 30).map((e) => ({ email: String(e.email).toLowerCase(), nome: texto(e.nome, 60), papel: ['EQUIPE', 'FINANCEIRO', 'SUPORTE'].includes(e.papel) ? e.papel : 'EQUIPE', ativo: e.ativo !== false }));
