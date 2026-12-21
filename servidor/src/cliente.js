@@ -7,6 +7,8 @@ import { chamadoAtual, mensagemCliente, MENU } from './suporte.js';
 import { ROTAS_PAGAMENTO } from './pagamentos.js';
 import { reenviarAcesso } from './acessos.js';
 import { notaPub, conferirNota, arquivoNota } from './notas.js';
+import { notaServicoPdf, dadosDaFatura } from './nota-doc.js';
+import { db } from './base.js';
 
 const publico = (m, c) => ({ matricula: m, nome: c.nome, razao: c.razao, doc: c.doc, email: c.email, telefone: c.telefone, responsavel: c.responsavel, origem: c.origem, sistema: ORIGENS[c.origem]?.nome || 'NEXUM', plano: c.plano, valorMensal: c.valorMensal, diaVencimento: c.diaVencimento, situacaoAcesso: c.situacaoAcesso, senhaTrocada: !!c.senhaTrocada, liberadoEm: c.liberadoEm || null });
 const faturaPub = (id, f) => ({ id, competencia: f.competencia, descricao: f.descricao, tipo: f.tipo, origem: f.origem, valor: f.valor, vencimento: f.vencimento, situacao: f.situacao, pagoData: f.pagoData || null, valorPago: f.valorPago ?? null, forma: f.forma || '', recibo: f.recibo || '',
@@ -186,6 +188,46 @@ export const ROTAS_CLIENTE = {
     try { const nf = await conferirNota(id, f, 5 * 60e3); if (nf) f = { ...f, nfse: nf }; } catch { }
     const a = await arquivoNota(id, f);
     return { ...a, nota: notaPub(f) };
+  },
+
+  /** Nota de serviço no modelo de formulário (logo do sistema): com o número da NFS-e oficial, se já houver; sem número, demonstrativo sem valor fiscal. */
+  async notaServico(d, req) {
+    const c = await exigirCliente(req), id = String(d.id || ''), f = (await C.faturas().doc(id).get()).data();
+    const dono = f && f.situacao === 'PAGA' ? await donoDaFatura(c, f.matricula) : null;
+    if (!dono) throw erro('A nota de serviço fica disponível depois que a fatura é paga.', 404);
+    const dd = dadosDaFatura({ id, f, cli: { ...dono, matricula: f.matricula }, cfg: await config() });
+    return { nome: `${dd.numero ? 'Nota-fiscal-' + dd.numero : 'Demonstrativo-' + dd.controle}.pdf`.replace(/[^\w.-]/g, ''), base64: await notaServicoPdf(dd), oficial: !!dd.numero };
+  },
+
+  /** Notas fiscais registradas pela NEXUM no Painel do Dono do NEXUM RH (coleção notasFiscais), das empresas NEXUM RH do mesmo CNPJ. */
+  async notasPainel(d, req) {
+    const c = await exigirCliente(req), g = (await grupoCnpj(c)).filter((x) => x.origem === 'NEXUM_RH' && x.origemId && (x.matricula === c.matricula || x.situacaoAcesso === 'LIBERADO'));
+    const itens = [];
+    for (const x of g) {
+      const s = await db.collection('notasFiscais').where('tid', '==', x.origemId).get();
+      for (const q of s.docs) { const n = q.data() || {}; if (!n.numero) continue;
+        itens.push({ id: q.id, matricula: x.matricula, empresaNome: x.nome, sistema: 'NEXUM RH', numero: String(n.numero), codigo: n.codigo || '', valor: Number(n.valor) || 0, competencia: n.competencia || '', emitidaEm: n.emitidaEm || n.registradaEm || '', temPdf: !!n.pdf, temLink: /^https:\/\//.test(n.link || '') }); }
+    }
+    itens.sort((a, b) => String(b.emitidaEm).localeCompare(String(a.emitidaEm)));
+    return { itens };
+  },
+
+  /** Abre uma nota do Painel do Dono: o PDF anexado, o link da prefeitura ou, sem eles, a representação no modelo de formulário. */
+  async notaPainel(d, req) {
+    const c = await exigirCliente(req), id = String(d.id || ''), s = await db.collection('notasFiscais').doc(id).get(), n = s.exists ? s.data() : null;
+    const g = (await grupoCnpj(c)).filter((x) => x.origem === 'NEXUM_RH' && (x.matricula === c.matricula || x.situacaoAcesso === 'LIBERADO'));
+    const dono = n && n.numero ? g.find((x) => x.origemId && x.origemId === n.tid) : null;
+    if (!dono) throw erro('Nota fiscal não encontrada.', 404);
+    const nome = `Nota-fiscal-${String(n.numero).replace(/[^\w-]/g, '')}.pdf`;
+    if (d.modelo !== true) {
+      if (/^data:application\/pdf;base64,/.test(n.pdf || '')) return { nome, base64: n.pdf.split(',')[1] };
+      if (/^https:\/\//.test(n.link || '')) return { url: n.link };
+    }
+    const cfg = await config(), nf = (await db.collection('plataforma').doc('nfse').get()).data() || {};
+    return { nome, base64: await notaServicoPdf({ origem: 'NEXUM_RH', numero: String(n.numero), codigo: n.codigo || '', emitidaEm: n.emitidaEm || null, competencia: n.competencia || '',
+      descricao: `Licença de uso do software NEXUM RH${n.competencia ? ', referente ao período de ' + n.competencia : ''}.`, valor: Number(n.valor) || 0, controle: n.pagamentoId || id, link: /^https:\/\//.test(n.link || '') ? n.link : '',
+      tomador: { nome: dono.razao || dono.nome || n.empresa, doc: dono.doc, inscricao: 'Matrícula ' + dono.matricula }, emitente: { ...cfg.empresa, razao: nf.razao || cfg.empresa.razao, cnpj: nf.cnpj || cfg.empresa.cnpj, im: nf.im || '' },
+      codigoServico: String(nf.servico || '').split(' ')[0], aliquota: Number(nf.aliquota) || 0 }) };
   },
 
   // cartão salvo, pagar no cartão, débito automático (cartão ou Pix Automático) — ver pagamentos.js

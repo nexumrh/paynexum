@@ -3,6 +3,7 @@
 import { C, erro, agora, texto, registrar, config, brl, nomeComp, dataBr, ORIGENS } from './base.js';
 import { asaas, asaasLigado } from './asaas.js';
 import { enviarEmail, htmlEmail, registrarDisparo, linkApp } from './mensagens.js';
+import { notaServicoPdf, dadosDaFatura } from './nota-doc.js';
 
 // status do Asaas → situação mostrada nas telas
 const ST = { SCHEDULED: 'EMISSAO', SYNCHRONIZED: 'EMISSAO', AUTHORIZATION_PENDING: 'EMISSAO', PROCESSING_CANCELLATION: 'EMISSAO', AUTHORIZED: 'AUTORIZADA', CANCELLATION_DENIED: 'AUTORIZADA', CANCELED: 'CANCELADA', ERROR: 'ERRO' };
@@ -114,6 +115,7 @@ export async function notaDono(d, eu) {
   if (acao === 'conferir') { if (!f.nfse?.id) throw erro('Esta fatura não tem nota do Asaas para conferir.'); const nf = await conferirNota(fid, f); return { nota: notaPub({ nfse: nf }, true) }; }
   if (acao === 'avisar') { if (situacaoNota(f.nfse) !== 'AUTORIZADA') throw erro('A nota ainda não foi emitida.'); await avisarNota(fid, f); return { ok: true, nota: notaPub((await ref.get()).data(), true) }; }
   if (f.situacao !== 'PAGA') throw erro('A nota fiscal fica disponível depois que a fatura é paga.');
+  if (acao === 'modelo') { const cli = (await C.clientes().doc(f.matricula).get()).data() || {}; const dd = dadosDaFatura({ id: fid, f, cli: { ...cli, matricula: f.matricula }, cfg: await config() }); return { nome: `${dd.numero ? 'Nota-fiscal-' + dd.numero : 'Demonstrativo-' + dd.controle}.pdf`, base64: await notaServicoPdf(dd), oficial: !!dd.numero }; }
   if (acao === 'anexar') {
     if (f.nfse?.id && situacaoNota(f.nfse) === 'AUTORIZADA') throw erro('Esta fatura já tem a nota emitida pelo Asaas.');
     const numero = texto(d.numero, 40), link = String(d.link || '').trim(), pdf = String(d.pdf || '').replace(/^data:[^,]*,/, '');

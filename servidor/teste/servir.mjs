@@ -51,6 +51,8 @@ BANCO.set('tenants/t_rh1', { nome: 'Clínica Bem Viver', cnpj: '44555666000154',
 BANCO.set('tenants/t_rh2', { nome: 'Auto Peças Iguaçu', cnpj: '55666777000181', plano: 'essencial', email: 'contato@autopecas.test', telefone: '45999990005', expiraTs: '2026-12-20T03:00:00.000Z', trial: false });
 BANCO.set('users/rh2adm', { tipo: 'rh', role: 'admin', ativo: true, tenantId: 't_rh2', email: 'adm@autopecas.test', nome: 'Paulo Adm' });
 BANCO.set('users/rh2func', { tipo: 'rh', role: 'operador', ativo: true, tenantId: 't_rh2', email: 'func@autopecas.test' });
+BANCO.set('notasFiscais/pg_rh1_dez', { tid: 't_rh1', empresa: 'Clínica Bem Viver', pagamentoId: 'pg_rh1_dez', numero: '2026000777', codigo: 'XK9-22', valor: 349, competencia: '08/12/2026 a 07/01/2027', emitidaEm: '2026-12-10T12:00:00.000Z', link: 'https://nfse.exemplo.gov.br/n/777', pdf: '', registradaEm: '2026-12-10T13:00:00.000Z' });
+BANCO.set('notasFiscais/pg_outra', { tid: 't_outra', empresa: 'Outra Empresa', pagamentoId: 'pg_outra', numero: '2026000999', valor: 99, competencia: '', emitidaEm: '2026-12-11T12:00:00.000Z', link: '', pdf: 'data:application/pdf;base64,JVBERi0xLjQgb3V0cmE=' });
 BANCO.set('users/rh1adm', { tipo: 'rh', role: 'admin', ativo: true, tenantId: 't_rh1', email: 'adm@bemviver.test', exige2: true, ok2: 1000 });
 BANCO.set('plataforma/equipe', { membros: { 'sup@teste.com': { papel: 'suporte', nome: 'Ana Suporte', ativo: true } } });
 BANCO.set('plataforma/waWebStatus', { status: 'conectado', vivoEm: new Date().toISOString() });
