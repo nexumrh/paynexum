@@ -154,7 +154,7 @@ export async function exigirCliente(req, { soLiberado = true } = {}) {
 
 /** Dono do Nexum Pay: login do Firebase (NEXUM) com e-mail autorizado. */
 /** Rotas que a equipe do CRM NEXUM pode usar (Atendimento Nexum Pay). */
-export const ROTAS_EQUIPE_CRM = ['eu', 'chamados', 'chamado', 'responder', 'cliente', 'acesso'];
+export const ROTAS_EQUIPE_CRM = ['eu', 'chamados', 'chamado', 'responder', 'cliente', 'acesso', 'documentos', 'recibo', 'notaPdf'];
 export async function exigirDono(req, rota = '') {
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   let t; try { t = await auth.verifyIdToken(tok); } catch { throw erro('Entre de novo no Portal do Dono.', 401, 'sessao'); }
