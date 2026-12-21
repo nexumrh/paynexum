@@ -88,15 +88,18 @@ html.claro .cp-resumo .card>span:first-child{background:#E5EEFF;color:#1663F0}
   .cp-cod{flex-direction:column;align-items:stretch;gap:4px}.cp-barras{padding:0 10px;max-width:none}.cp-barras svg{height:52px}.cp-cod .cp-rot{text-align:left;margin-left:0}
   .cp-bt{flex:1;justify-content:center;white-space:nowrap;font-size:12px;padding:8px 10px}
 }
-@media print{
-  @page{size:A4;margin:10mm}
-  #imp.cpi{font:9pt/1.3 Inter,Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}`;
+  document.head.appendChild(st);
+
+  /* estilo da impressão: vai num documento separado (moldura invisível), longe do visual do app */
+  const CSS_IMP = `  @page{size:A4;margin:10mm}
+  body.cpi{margin:0;font:9pt/1.3 Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .cpi *{box-sizing:border-box}
   .cpi .cpi-ic{width:3.6mm;height:3.6mm;vertical-align:-0.7mm}
   .cpi-topo{border:0.3mm solid #000;border-radius:2mm;padding:2.5mm 4mm;margin-bottom:4mm;page-break-inside:avoid}
   .cpi-topo .a{display:flex;justify-content:space-between;align-items:center;gap:4mm;border-bottom:0.3mm solid #000;padding-bottom:2.5mm;margin-bottom:2.5mm}
-  .cpi-topo .a .m{display:flex;align-items:center;gap:2mm}.cpi-topo .a .m img{height:5mm;filter:brightness(0)}.cpi-topo .a .m b{font:700 10pt Poppins,Arial,sans-serif;letter-spacing:.2em}
-  .cpi-topo .a h1{font:700 12pt Poppins,Arial,sans-serif;margin:0;text-align:right}
+  .cpi-topo .a .m{display:flex;align-items:center;gap:2mm}.cpi-topo .a .m img{height:5mm}.cpi-topo .a .m b{font:700 10pt Arial,Helvetica,sans-serif;letter-spacing:.2em}
+  .cpi-topo .a h1{font:700 12pt Arial,Helvetica,sans-serif;margin:0;text-align:right}
   .cpi-topo .b{display:flex;gap:2mm 6mm;flex-wrap:wrap}.cpi-topo .b>div{white-space:nowrap}.cpi-topo .b>div:first-child{white-space:normal;flex:1 1 40mm;min-width:0}
   .cpi-topo .b>div{font-size:7.5pt}
   .cpi-topo .c{font-size:7pt;color:#333;margin-top:1.6mm}
@@ -106,7 +109,7 @@ html.claro .cp-resumo .card>span:first-child{background:#E5EEFF;color:#1663F0}
   .cpi-lam.quebra{page-break-after:always;break-after:page}
   .cpi-canh{padding:2.5mm 3mm;display:flex;flex-direction:column;gap:1.6mm}
   .cpi-canh .t{border-bottom:0.3mm solid #000;padding-bottom:1.2mm}.cpi-canh .t b{display:block}
-  .cpi-canh .t b{font:700 9pt Poppins,Arial,sans-serif}
+  .cpi-canh .t b{font:700 9pt Arial,Helvetica,sans-serif}
   .cpi-canh .aut{margin-top:auto;border-top:0.2mm solid #000;padding-top:1mm;font-size:5.8pt;text-transform:uppercase;color:#444}
   .cpi-corte{position:relative}
   .cpi-corte::before{content:"";position:absolute;top:2mm;bottom:2mm;left:50%;border-left:0.3mm dashed #000}
@@ -114,7 +117,7 @@ html.claro .cp-resumo .card>span:first-child{background:#E5EEFF;color:#1663F0}
   .cpi-ficha{padding:2.5mm 3mm 2mm 1mm;display:flex;flex-direction:column;min-width:0}
   .cpi-cab{display:flex;align-items:center;gap:3mm;border-bottom:0.5mm solid #000;padding-bottom:1.6mm}
   .cpi-cab .m{display:flex;align-items:center;gap:1.2mm;padding-right:3mm;border-right:0.5mm solid #000;flex:none}
-  .cpi-cab .m img{height:4.6mm;filter:brightness(0)}.cpi-cab .m b{font:700 7.5pt Poppins,Arial,sans-serif;letter-spacing:.18em}
+  .cpi-cab .m img{height:4.6mm}.cpi-cab .m b{font:700 7.5pt Arial,Helvetica,sans-serif;letter-spacing:.18em}
   .cpi-cab .ld{flex:1;text-align:right;font:700 8.6pt "Courier New",Courier,monospace;letter-spacing:0;white-space:nowrap}
   .cpi-cab .sem{flex:1;text-align:right;font-weight:700;font-size:8pt}
   .cpi-corpo{display:grid;grid-template-columns:1fr 30mm;gap:0 2.5mm}
@@ -135,8 +138,7 @@ html.claro .cp-resumo .card>span:first-child{background:#E5EEFF;color:#1663F0}
   .cpi-sep{display:flex;align-items:center;gap:2mm;height:6mm;font-size:6pt;color:#444;text-transform:uppercase;letter-spacing:.06em;page-break-inside:avoid}
   .cpi-sep::before,.cpi-sep::after{content:"";flex:1;border-top:0.3mm dashed #000}
   .cpi-sep .cpi-ic{width:3.6mm;height:3.6mm}
-}`;
-  document.head.appendChild(st);
+`;
 
   /* ---------- textos ---------- */
   const mesRef = (p) => (p.competencia ? nomeComp(p.competencia) : p.descricao || '');
@@ -166,7 +168,7 @@ html.claro .cp-resumo .card>span:first-child{background:#E5EEFF;color:#1663F0}
   </aside>
   <div class="cp-corte">${IC.tesoura}</div>
   <section class="cp-ficha">
-    <div class="cp-cab"><div class="cp-marca"><img src="email-logo.png" alt="NEXUM"><b>PAY</b></div>
+    <div class="cp-cab"><div class="cp-marca"><img src="${LOGO_P}" alt="NEXUM"><b>PAY</b></div>
       ${a.linhaDigitavel ? `<div class="cp-ld" data-ld title="Linha digitável">${esc(ldFmt(a.linhaDigitavel))}</div>` : '<div class="cp-sem">Boleto ainda não disponível para esta parcela. Use o PIX ou fale com o suporte.</div>'}</div>
     <div class="cp-corpo">
       <div><div class="cp-grade">
@@ -214,10 +216,29 @@ html.claro .cp-resumo .card>span:first-child{background:#E5EEFF;color:#1663F0}
 
   /* ---------- carnê impresso (A4, 3 parcelas por folha, linha de corte) ---------- */
   const icp = (s) => s.replace('class="cp-ic"', 'class="cpi-ic"');
+  const LOGO_P = new URL('logo-preto.png', location.href).href; // logo preta pronta, sem filtro na impressão
+
+  /* Imprime numa moldura invisível só com o carnê (sem o fundo, os desfoques e as fontes do app),
+     o que evita a página do app travar ao imprimir. Se a moldura não puder imprimir, abre o carnê numa aba. */
+  function imprimirDoc(html) {
+    const velho = document.getElementById('cp-moldura'); if (velho) velho.remove();
+    const fr = document.createElement('iframe');
+    fr.id = 'cp-moldura'; fr.title = 'Carnê para imprimir'; fr.setAttribute('aria-hidden', 'true');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+    document.body.appendChild(fr);
+    const w = fr.contentWindow, doc = w.document;
+    doc.open(); doc.write(html); doc.close();
+    const aba = () => { try { const u = URL.createObjectURL(new Blob([html.replace('</body>', '<script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body>')], { type: 'text/html' })); if (!window.open(u, '_blank')) toast('Permita abrir uma nova aba para imprimir o carnê.'); } catch { toast('Não foi possível abrir a impressão.'); } };
+    const imgs = [...doc.images].filter((im) => !im.complete);
+    Promise.all(imgs.map((im) => new Promise((ok) => { im.onload = im.onerror = ok; setTimeout(ok, 4000); }))).then(() => setTimeout(() => {
+      try { w.focus(); w.print(); } catch { fr.remove(); aba(); return; }
+      setTimeout(() => fr.remove(), 60000);
+    }, 200));
+  }
   imprimirCarne = function (r) {
     const c = r.cliente || {}, e = r.empresa || {}, ps = r.parcelas || [], n = ps.length;
     const total = ps.reduce((t, p) => t + (Number(p.valor) || 0), 0), venc = ps.map((p) => p.vencimento).filter(Boolean).sort();
-    const topo = `<div class="cpi-topo"><div class="a"><div class="m"><img src="email-logo.png" alt="NEXUM"><b>PAY</b></div><h1>Carnê de pagamento</h1></div>
+    const topo = `<div class="cpi-topo"><div class="a"><div class="m"><img src="${LOGO_P}" alt="NEXUM"><b>PAY</b></div><h1>Carnê de pagamento</h1></div>
   <div class="b"><div><span class="cpi-l">Pagador</span><div class="cpi-v">${esc(c.razao || c.nome)}</div></div>
     <div><span class="cpi-l">CPF/CNPJ</span><div class="cpi-v">${esc(docFmt(c.doc))}</div></div>
     <div><span class="cpi-l">Matrícula</span><div class="cpi-v">${esc(c.matricula)}</div></div>
@@ -238,7 +259,7 @@ html.claro .cp-resumo .card>span:first-child{background:#E5EEFF;color:#1663F0}
     <div><span class="cpi-l">Matrícula</span><div class="cpi-v">${esc(c.matricula)}</div></div>
     <div class="aut">Autenticação mecânica</div></div>
   <div class="cpi-corte">${icp(IC.tesoura)}</div>
-  <div class="cpi-ficha"><div class="cpi-cab"><div class="m"><img src="email-logo.png" alt="NEXUM"><b>PAY</b></div>${a.linhaDigitavel ? `<div class="ld">${esc(ldFmt(a.linhaDigitavel))}</div>` : '<div class="sem">BOLETO INDISPONÍVEL · PAGUE COM PIX</div>'}</div>
+  <div class="cpi-ficha"><div class="cpi-cab"><div class="m"><img src="${LOGO_P}" alt="NEXUM"><b>PAY</b></div>${a.linhaDigitavel ? `<div class="ld">${esc(ldFmt(a.linhaDigitavel))}</div>` : '<div class="sem">BOLETO INDISPONÍVEL · PAGUE COM PIX</div>'}</div>
     <div class="cpi-corpo"><div><div class="cpi-grade">
       <div class="s3"><span class="cpi-l">Local de pagamento</span><div class="n">${LOCAL}</div></div>
       <div class="dir"><span class="cpi-l">Vencimento</span><div class="cpi-v">${dataBr(p.vencimento)}</div></div>
@@ -253,9 +274,7 @@ html.claro .cp-resumo .card>span:first-child{background:#E5EEFF;color:#1663F0}
     <div class="cpi-cod">${a.codigoBarras ? `<div class="cpi-barras">${barrasSvg(a.codigoBarras)}</div>` : ''}<div class="r">Ficha de<br>compensação</div></div>
   </div></div>${i < n - 1 && !fimFolha ? `<div class="cpi-sep">${icp(IC.tesoura)}Corte aqui</div>` : ''}`;
     };
-    const imp = $('#imp'); imp.className = 'cpi';
-    imp.innerHTML = topo + ps.map(lam).join('');
-    const imgs = [...imp.querySelectorAll('img')].filter((im) => !im.complete);
-    Promise.all(imgs.map((im) => new Promise((ok) => { im.onload = im.onerror = ok; }))).then(() => setTimeout(() => window.print(), 150));
+    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Carnê NEXUM PAY · ${esc(c.razao || c.nome || '')}</title><style>${CSS_IMP}</style></head><body class="cpi">${topo}${ps.map(lam).join('')}</body></html>`;
+    imprimirDoc(html);
   };
 })();
