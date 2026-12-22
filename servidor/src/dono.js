@@ -1,4 +1,5 @@
 // Rotas do Portal do Dono do Nexum Pay.
+import { iaSituacao } from './ia.js';
 import { db, C, env, erro, config, limparCacheConfig, CONFIG_PADRAO, agora, hoje, addDias, difDias, competencia, addMeses, vencimentoDe, r2, brl, texto, soD, emailOk, novaMatricula, hashSenhaTrancada, emitirProvisoria, provisoriaAtual, normMatricula, ehMatricula, registrar, exigirDono, ORIGENS, APP_URL, nomeComp } from './base.js';
 import { asaasLigado, asaasSandbox, saldoAsaas, gerarBoleto, cancelarBoleto, asaas } from './asaas.js';
 import { criarFatura, gerarMes, gerarCarne, baixar, lembrar, regua, conferirAsaas } from './faturas.js';
@@ -258,7 +259,7 @@ export const ROTAS_DONO = {
   },
 
   async integracoes() {
-    const cfg = await config(), out = { asaas: { ligado: asaasLigado(), sandbox: asaasSandbox(), webhook: !!env('ASAAS_WEBHOOK_TOKEN') }, email: { ligado: emailLigado(), remetente: env('BREVO_REMETENTE') }, ia: { ligada: !!env('GROQ_API_KEY') }, integracao: { segredo: env('NEXUM_PAY_SEGREDO').length >= 32 }, origens: {} };
+    const cfg = await config(), out = { asaas: { ligado: asaasLigado(), sandbox: asaasSandbox(), webhook: !!env('ASAAS_WEBHOOK_TOKEN') }, email: { ligado: emailLigado(), remetente: env('BREVO_REMETENTE') }, ia: { ligada: !!env('GROQ_API_KEY') || !!env('GEMINI_API_KEY'), ...iaSituacao() }, integracao: { segredo: env('NEXUM_PAY_SEGREDO').length >= 32 }, origens: {} };
     if (out.asaas.ligado) { try { const s = await saldoAsaas(); out.asaas.saldo = s.balance; } catch (e) { out.asaas.erro = e.message; } }
     try { out.whatsapp = await statusWhatsapp(); } catch (e) { out.whatsapp = { erro: e.message }; }
     for (const o of ['NEXUMCELL', 'NEXUM_RH', 'DATACON']) { try { out.origens[o] = await testarOrigem(o); } catch (e) { out.origens[o] = { ok: false, erro: e.message }; } out.origens[o].cobrar = !!cfg.origens[o]?.cobrar; }

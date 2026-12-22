@@ -3,6 +3,8 @@
 //   POST /api/dono/<rota>      Portal do Dono (login do Firebase NEXUM, e-mail autorizado)
 //   POST /webhook/asaas        aviso de pagamento do Asaas (cabeçalho asaas-access-token)
 //   Cron Trigger "0 * * * *"   de hora em hora: confere o Asaas, sincroniza os clientes e, no horário configurado, gera as mensalidades e roda a cobrança automática.
+import { iaSituacao } from './ia.js';
+import { ROTAS_DONO_CONF, conferenciaAsaas } from './conferencia.js';
 import { acessoParaRh } from './acessos.js';
 import { C, db, auth, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
 import { ROTAS_CLIENTE } from './cliente.js';
@@ -13,7 +15,7 @@ import { ROTAS_DONO_CANC, rotaClienteCancelamento, cancelamentoRh, continuarExcl
 import { mensalidadeRh } from './cobranca-rh.js';
 import { grupoCnpj } from './cliente.js';
 import { exigirCliente } from './base.js';
-Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, { cancelamento: rotaClienteCancelamento(exigirCliente, grupoCnpj) }); Object.assign(ROTAS_DONO, ROTAS_DONO_FID, ROTAS_DONO_CANC, ROTAS_DONO_DOCS);
+Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, { cancelamento: rotaClienteCancelamento(exigirCliente, grupoCnpj) }); Object.assign(ROTAS_DONO, ROTAS_DONO_FID, ROTAS_DONO_CANC, ROTAS_DONO_DOCS, ROTAS_DONO_CONF);
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
 import { sincronizar, integracaoEntrada } from './integracoes.js';
 import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';
@@ -63,6 +65,7 @@ async function rotinas(forcar = false) {
     r.proximoMes = await gerarMes(addMeses(comp, 1), 'Rotina automática', true).catch((e) => ({ erro: e.message }));
     r.regua = await regua().catch((e) => ({ erro: e.message }));
     r.debitos = await debitosAutomaticos().catch((e) => ({ erro: e.message }));
+    r.conferencia = await conferenciaAsaas({ dias: 7, avisar: true }).then((c) => ({ diferencas: c.itens?.length || 0 })).catch((e) => ({ erro: e.message }));
     await C.estado().set({ reguaEm: agora(), regua: r.regua }, { merge: true });
   }
   return r;
@@ -73,7 +76,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez' });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', conferencia: 'CONF-22-dez', ia: iaSituacao() });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);

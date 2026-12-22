@@ -186,7 +186,7 @@ export const CONFIG_PADRAO = {
   nfse: { avisarCliente: true, ligada: false, descricao: 'Licença de uso de software (SaaS) — mensalidade', codigoServico: '', nomeServico: '', iss: 0 },
   suporte: { robo: true, ia: true, prazoHoras: 24, saudacao: 'Olá, {nome}! Sou a assistente do Nexum Pay. Escolha uma opção abaixo ou escreva a sua dúvida.', encerrar: 'Atendimento encerrado. Obrigado por falar com o Nexum Pay!' },
   origens: { NEXUMCELL: { cobrar: false }, NEXUM_RH: { cobrar: true, ligada: true }, DATACON: { cobrar: false } },
-  ia: { modelo: 'llama-3.3-70b-versatile' },
+  ia: { modelo: 'openai/gpt-oss-120b' },
   manutencao: { NEXUM_PAY: { ativo: false, mensagem: '', previsao: '' }, NEXUM_RH: { ativo: false, mensagem: '', previsao: '' }, DATACON: { ativo: false, mensagem: '', previsao: '' } },
   equipe: [],
   // liberação automática: quem tem vínculo confirmado no cadastro do próprio sistema (empresa ativa, CNPJ/CPF válido e

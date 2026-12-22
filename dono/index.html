@@ -152,8 +152,8 @@ async function iniciar() {
 if (TESTE) iniciar(); else firebase.auth().onAuthStateChanged(() => iniciar());
 
 /* ---------- estrutura ---------- */
-const MENU = [['PAINEL', [['geral', 'Visão geral'], ['indicadores', 'Indicadores'], ['esperados', 'Esperados × recebidos']]], ['CLIENTES', [['clientes', 'Clientes por empresa'], ['acessos', 'Liberação de acessos']]], ['COBRANÇA', [['faturas', 'Faturas e boletos'], ['notas', 'Notas fiscais'], ['cobranca', 'Cobrança automática']]], ['ATENDIMENTO', [['suporte', 'Suporte (no CRM)'], ['notif', 'Notificações']]], ['SISTEMA', [['manutencao', 'Manutenção dos sistemas'], ['config', 'Integrações e configurações']]]];
-const ICP = { geral: 'geral', indicadores: 'indicadores', esperados: 'esperados', clientes: 'clientes', acessos: 'acessos', faturas: 'faturas', notas: 'notas', cobranca: 'cobranca', suporte: 'suporte', notif: 'notif', config: 'config', manutencao: 'manut' };
+const MENU = [['PAINEL', [['geral', 'Visão geral'], ['indicadores', 'Indicadores'], ['esperados', 'Esperados × recebidos']]], ['CLIENTES', [['clientes', 'Clientes por empresa'], ['acessos', 'Liberação de acessos']]], ['COBRANÇA', [['faturas', 'Faturas e boletos'], ['notas', 'Notas fiscais'], ['cobranca', 'Cobrança automática'], ['conferencia', 'Conferência com o Asaas']]], ['ATENDIMENTO', [['suporte', 'Suporte (no CRM)'], ['notif', 'Notificações']]], ['SISTEMA', [['manutencao', 'Manutenção dos sistemas'], ['config', 'Integrações e configurações']]]];
+const ICP = { geral: 'geral', indicadores: 'indicadores', esperados: 'esperados', clientes: 'clientes', acessos: 'acessos', faturas: 'faturas', notas: 'notas', cobranca: 'cobranca', suporte: 'suporte', notif: 'notif', config: 'config', manutencao: 'manut', conferencia: 'faturas' };
 function render() {
   clearInterval(S.chatT);
   const b = S.badges || {};
@@ -162,7 +162,7 @@ function render() {
     <div class="eu"><b>${esc(S.eu.nome)}</b>${esc(S.eu.email)}<br><button class="nav" id="sair" style="padding:8px 0;margin-top:6px">${IC.sair}Sair</button></div></aside><main id="pg"><div class="giro"></div></main></div>`;
   $$('[data-pg]').forEach((x) => (x.onclick = () => { S.pg = x.dataset.pg; location.hash = S.pg; render(); }));
   $('#sair').onclick = () => (TESTE ? location.reload() : firebase.auth().signOut());
-  ({ geral: pgGeral, indicadores: pgIndicadores, esperados: pgEsperados, clientes: pgClientes, acessos: pgAcessos, faturas: pgFaturas, notas: pgNotas, cobranca: pgCobranca, suporte: pgSuporte, notif: pgNotif, config: pgConfig, manutencao: pgManutencao }[S.pg] || pgGeral)().catch((e) => { $('#pg').innerHTML = `<div class="msg">${esc(e.message)}</div>`; });
+  ({ geral: pgGeral, indicadores: pgIndicadores, esperados: pgEsperados, clientes: pgClientes, acessos: pgAcessos, faturas: pgFaturas, notas: pgNotas, cobranca: pgCobranca, suporte: pgSuporte, notif: pgNotif, config: pgConfig, manutencao: pgManutencao, conferencia: (window.pgConferencia || pgGeral) }[S.pg] || pgGeral)().catch((e) => { $('#pg').innerHTML = `<div class="msg">${esc(e.message)}</div>`; });
 }
 function modal(html, grande) { const f = document.createElement('div'); f.className = 'fm'; f.innerHTML = `<div class="md ${grande ? 'g' : ''}">${html}</div>`; f.onclick = (e) => { if (e.target === f) f.remove(); }; document.body.appendChild(f); $$('.x', f).forEach((b) => (b.onclick = () => f.remove())); return f; }
 async function acao(btn, fn, okMsg) { const t = btn?.innerHTML; if (btn) { btn.disabled = true; btn.innerHTML = 'Aguarde…'; } try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg); return r; } catch (e) { toast(e.message); } finally { if (btn) { btn.disabled = false; btn.innerHTML = t; } } }
@@ -594,6 +594,7 @@ async function pgConfig() {
 <script src="cancelamento.js?v=20261220d"></script>
 <script src="campanha-pontual.js?v=20261221a"></script>
 <script src="cliente-ouro.js?v=20261221a"></script>
+<script src="conferencia-asaas.js?v=20261222a"></script>
 <script src="dono-visual-20dez.js?v=20261220a"></script>
 </body>
 </html>

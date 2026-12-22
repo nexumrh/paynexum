@@ -1,6 +1,7 @@
 // Suporte do Nexum Pay (mesmo modelo da NexumCell): assistente com menu e IA responde primeiro;
 // o atendente entra só quando a assistente não entende ou depois de 3 pedidos (20/12/2026), e o dono responde pelo portal.
 import { notaPub } from './notas.js';
+import { iaResponder } from './ia.js';
 import { C, env, erro, config, agora, hoje, difDias, texto, primeiro, brl, dataBr, nomeComp, proximoNumero, notificarDono, ORIGENS, APP_URL } from './base.js';
 
 export const MENU = [
@@ -43,25 +44,18 @@ async function respostaMenu(op, cli) {
   }
 }
 
-/** IA (Groq) com o contexto do cliente. Sem chave ou com erro: devolve null (o chat oferece o menu e o atendente). */
+/** IA (Groq, com reservas Gemini e Cloudflare) com o contexto do cliente. Sem chave ou com erro: devolve null (o chat oferece o menu e o atendente). */
 async function respostaIA(cli, historico, pergunta) {
-  const cfg = await config(), chave = env('GROQ_API_KEY');
-  if (!cfg.suporte.ia || !chave) return null;
+  const cfg = await config();
+  if (!cfg.suporte.ia) return null;
   const fs = cli.situacaoAcesso === 'LIBERADO' ? await faturasDe(cli.matricula) : [];
   const ctx = [`Cliente: ${cli.nome} · matrícula ${cli.matricula} · sistema ${ORIGENS[cli.origem]?.nome || 'NEXUM'} · acesso ${cli.situacaoAcesso}`,
     `Mensalidade: ${brl(cli.valorMensal)} · vence todo dia ${cli.diaVencimento}`,
     ...fs.slice(-12).map((f) => `Fatura ${f.competencia || f.descricao}: ${brl(f.valor)} vence ${dataBr(f.vencimento)} · ${f.situacao}${f.situacao === 'PAGA' ? ' em ' + dataBr(f.pagoData) : ''}`)].join('\n');
   const sistema = `Você é a assistente virtual do NEXUM PAY, o app onde as empresas clientes da NEXUM (NexumCell, NEXUM RH e DATACON) pagam as mensalidades. Responda em português do Brasil, curto (até 4 frases), educado e objetivo. Use só os dados abaixo; nunca invente valores, datas ou prazos. Pagamento: PIX (compensa na hora), boleto (até 2 dias úteis) ou cartão, tudo pelo app em Faturas. Carnê em "Carnê". Recibo em Faturas → Pagas e por e-mail. Liberação de acesso e desbloqueio são feitos pela equipe NEXUM. Não existe botão para falar com atendente: quem chama a equipe é você. Quando não entender a pergunta, não souber responder com segurança ou o problema só puder ser resolvido por uma pessoa da equipe, comece a resposta exatamente com [ATENDENTE] e escreva uma frase curta dizendo que vai chamar a equipe NEXUM. Fora disso, nunca escreva [ATENDENTE].\n\n${ctx}`;
   const msgs = [{ role: 'system', content: sistema }, ...historico.slice(-8).map((m) => ({ role: m.de === 'cliente' ? 'user' : 'assistant', content: m.t })), { role: 'user', content: pergunta }];
-  for (const modelo of [cfg.ia.modelo, 'llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'llama-3.1-8b-instant'].filter((x, i, a) => x && a.indexOf(x) === i)) {
-    try {
-      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: modelo, messages: msgs, temperature: 0.3, max_tokens: 400 }), signal: AbortSignal.timeout(20000) });
-      if (!r.ok) continue;
-      const j = await r.json(), t = j.choices?.[0]?.message?.content?.trim();
-      if (t) return t;
-    } catch { }
-  }
-  return null;
+  const r = await iaResponder(msgs, { modelo: cfg.ia.modelo, max: 400, temp: 0.3 });
+  return r ? r.texto : null;
 }
 function respostaLocal(p) {
   const t = p.toLowerCase();

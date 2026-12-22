@@ -17,9 +17,16 @@ Banco: o Firestore do NEXUM RH (projeto **nexum-30044**), sempre pelo servidor �
 | `ASAAS_WEBHOOK_TOKEN` | uma senha que você inventar (a mesma do passo 3) |
 | `BREVO_API_KEY` e `BREVO_REMETENTE` | chave do Brevo e o e-mail remetente validado |
 | `GROQ_API_KEY` | chave da Groq (IA do suporte) |
+| `GEMINI_API_KEY` | opcional: chave grátis do Google AI Studio (aistudio.google.com → Get API key). Reserva da IA quando a Groq falhar. |
 | `NEXUM_PAY_SEGREDO` | 40 letras/números aleatórios — **o mesmo** nos Workers da NexumCell e do DATACON |
 
 Opcionais (variáveis): `APP_URL` (padrão https://pay.nexumdp.com.br), `BREVO_REMETENTE_NOME`, `ASAAS_URL`.
+
+## 2.1 Reservas da IA (22/12/2026)
+A assistente tenta a Groq; se falhar, o Gemini (com o segredo `GEMINI_API_KEY`) e por último o Workers AI da Cloudflare.
+Para ligar o Workers AI: no Worker **nexum-pay** → **Configurações → Ligações → Adicionar → Workers AI**, nome da variável **AI**. São 10.000 neurônios grátis por dia.
+Opcionais (variáveis): `GEMINI_MODELO` (padrão gemini-3.5-flash-lite) e `CF_IA_MODELO` (padrão @cf/meta/llama-3.1-8b-instruct).
+A rota `/saude` mostra o que está ligado (`ia.groq`, `ia.gemini`, `ia.cloudflare`).
 
 ## 3. Aviso de pagamento do Asaas
 Asaas → Integrações → Webhooks → Adicionar: URL `https://nexum-pay.SEU-USUARIO.workers.dev/webhook/asaas`,
