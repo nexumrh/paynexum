@@ -22,11 +22,11 @@ ${link ? `<p style="margin:22px 0 10px"><a href="${esc(link)}" style="display:in
 </table></td></tr></table></body></html>`;
 }
 
-export async function enviarEmail(para, assunto, html, anexos = []) {
+export async function enviarEmail(para, assunto, html, anexos = [], o = {}) {
   if (!emailLigado()) return { ok: false, motivo: 'E-mail (Brevo) não configurado' };
   if (!emailOk(para)) return { ok: false, motivo: 'E-mail do cliente inválido' };
   const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': env('BREVO_API_KEY'), 'Content-Type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ sender: { email: env('BREVO_REMETENTE'), name: env('BREVO_REMETENTE_NOME', 'NEXUM PAY') }, to: [{ email: para }], subject: texto(assunto, 150), htmlContent: html, ...(anexos.length ? { attachment: anexos.map((a) => ({ name: a.nome, content: a.base64 })) } : {}) }) });
+    body: JSON.stringify({ sender: { email: env('BREVO_REMETENTE'), name: o.nome || env('BREVO_REMETENTE_NOME', 'NEXUM PAY') }, to: [{ email: para }], subject: texto(assunto, 150), htmlContent: html, ...(anexos.length ? { attachment: anexos.map((a) => ({ name: a.nome, content: a.base64 })) } : {}) }) });
   if (!r.ok) { const j = await r.json().catch(() => ({})); return { ok: false, motivo: 'Brevo: ' + (j.message || r.status) }; }
   return { ok: true };
 }

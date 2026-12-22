@@ -5,6 +5,7 @@
 //   Cron Trigger "0 * * * *"   de hora em hora: confere o Asaas, sincroniza os clientes e, no horário configurado, gera as mensalidades e roda a cobrança automática.
 import { iaSituacao } from './ia.js';
 import { ROTAS_DONO_CONF, conferenciaAsaas } from './conferencia.js';
+import { resumosSemanais, resumoParaRh } from './resumo-rh.js';
 import { acessoParaRh } from './acessos.js';
 import { C, db, auth, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
 import { ROTAS_CLIENTE } from './cliente.js';
@@ -57,6 +58,7 @@ async function rotinas(forcar = false) {
   r.notas = await conferirNotasPendentes().catch((e) => ({ erro: e.message }));
   r.exclusoes = await continuarExclusoes().catch((e) => ({ erro: e.message }));
   r.licencasFidelidade = await licencasPendentes().catch((e) => ({ erro: e.message }));
+  r.resumoSemanal = await resumosSemanais().catch((e) => ({ erro: e.message }));
   if (forcar || agora() - (est.sincronizadoEm || 0) > 55 * 60e3) r.sincronizacao = await sincronizar().catch((e) => ({ erro: e.message }));
   if (forcar || (horaBrt() >= (cfg.regua.hora ?? 9) && est.reguaDia !== hoje())) {
     await C.estado().set({ reguaDia: hoje() }, { merge: true });
@@ -76,7 +78,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', conferencia: 'CONF-22-dez', ia: iaSituacao() });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', ia: iaSituacao() });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);
@@ -96,6 +98,8 @@ export default {
       // NEXUM RH: aviso da mensalidade na tela inicial (5 dias antes do vencimento) e campanha de pontualidade
       if (p === '/api/rh/mensalidade') return json(await mensalidadeRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth));
       // NEXUM RH: o administrador vê a multa e cancela o contrato dentro do RH
+      // NEXUM RH: resumo semanal por e-mail (prévia, enviar agora, ligar/desligar e e-mails)
+      if (p === '/api/rh/resumoSemanal') return json(await resumoParaRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth, d));
       if (p === '/api/rh/cancelamento') return json(await cancelamentoRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth, d, request));
       if (p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
       if ((m = /^\/api\/(\w+)$/.exec(p)) && (await config()).manutencao.NEXUM_PAY.ativo) { const mt = (await config()).manutencao.NEXUM_PAY; throw erro(mt.mensagem || 'O Nexum Pay está em manutenção. Volte em instantes.', 503, 'manutencao'); }
