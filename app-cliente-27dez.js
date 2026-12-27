@@ -24,7 +24,7 @@
   };
   const st = document.createElement('style');
   st.textContent = `
-  body.papel-fin #fidCard,body.papel-fin .of-pay,body.papel-fin #canAbrir,body.papel-fin .pv-bloco:has(#canAbrir){display:none!important}
+  body.papel-fin #fidCard,body.papel-fin .of-pay,body.papel-fin #canAbrir,body.papel-fin .pv-bloco:has(#canAbrir),body.papel-fin [data-npx="indique"],body.papel-fin .npx-ind-ini{display:none!important}
   .ac27{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;margin:0 0 16px;background:#3A2A06;border:1px solid #8A6A20;color:#FDE68A}
   .ac27.vermelho{background:#2B1320;border-color:#7F1D1D;color:#FECACA}.ac27.azul{background:#0A1A44;border-color:#2A4FA8;color:var(--txt)}
   .ac27>.ico{flex:none;width:22px;height:22px;margin-top:2px}.ac27 .m{flex:1;min-width:0}.ac27 b{display:block;font-size:14.5px;margin-bottom:2px}.ac27 p{margin:0;font-size:13.5px;line-height:1.45;opacity:.95}

@@ -18,6 +18,7 @@ export const ROTAS_FINANCEIRO = new Set([
   'entrar', 'esqueci', 'redefinir', 'trocarSenha', 'eu', 'pagar', 'carne', 'recibo', 'nota', 'notaServico', 'notasPainel', 'notaPainel', 'clienteOuro',
   'pagamentos', 'cartaoSalvar', 'cartaoRemover', 'pagarCartao', 'debitoAutomatico', 'pixAutoAtivar', 'suporte', 'avisosPagamento',
   'waDesafio', 'waEntrar', 'waRegistrarOpcoes', 'waRegistrar', 'waLista', 'waRemover',
+  'falhaApp', 'contadorPacote', 'contador', 'suporteAnexo', 'linhaTempo', // falhas sem internet, pacote do contador, anexo no chat e linha do tempo (só ver)
 ]);
 const tokenDe = (req) => (req?.headers?.get?.('Authorization') || '').replace(/^Bearer\s+/i, '');
 /** Sessão do financeiro (ou null) a partir do pedido. */
