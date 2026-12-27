@@ -115,12 +115,13 @@ ok(ac.some((a) => a.tipo === 'pagar' && a.id === 'f_rh_jan'), 'a assistente mand
 s = await api('/api/suporte', { acao: 'enviar', opcao: 'recibo' }, T);
 ok((s.chamado.msgs.at(-1).acoes || []).some((a) => a.tipo === 'recibo' && a.id === 'f_rh_dez'), 'a assistente manda o recibo na conversa');
 s = await api('/api/suporte', { acao: 'enviar', texto: 'Quero fazer um acordo do atraso' }, T);
-ok(s.chamado.status === 'FILA' && /acordo do atraso/.test(s.chamado.msgs.at(-2).t), 'pedido de acordo vai para a equipe (sem o módulo de pedidos, chama a equipe)');
-ok(s.atendimento.fila && s.atendimento.fila.posicao >= 1 && s.atendimento.fila.minutos >= 5, 'mostra a posição na fila e a espera (' + JSON.stringify(s.atendimento.fila) + ')');
+const ultAc = s.chamado.msgs.filter((m) => m.de === 'bot').slice(-2).map((m) => m.t).join(' ');
+ok(/Abri o seu pedido de acordo do atraso/.test(ultAc) || (s.chamado.status === 'FILA' && /acordo do atraso/.test(ultAc)), 'pedido de acordo vai para a equipe (com o módulo de pedidos abre o pedido; sem ele, chama a equipe)');
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 s = await api('/api/suporte', { acao: 'anexo', nome: 'print.png', tipo: 'image/png', base64: PNG, texto: 'Deu erro no PIX' }, T);
 const ma = s.chamado.msgs.filter((m) => m.de === 'cliente').at(-1);
 ok(ma.anexo && ma.anexo.id && ma.t === 'Deu erro no PIX', 'anexa a foto na conversa');
+ok(s.chamado.status === 'FILA' && s.atendimento.fila && s.atendimento.fila.posicao >= 1 && s.atendimento.fila.minutos >= 5, 'a foto vai para a equipe e mostra a posição na fila e a espera (' + JSON.stringify(s.atendimento.fila) + ')');
 const vi = await api('/api/suporteAnexo', { acao: 'ver', id: ma.anexo.id }, T);
 ok(vi.base64 === PNG && vi.tipo === 'image/png', 'o cliente abre a própria foto');
 ok(!!(await falha(() => api('/api/suporte', { acao: 'anexo', nome: 'x.exe', tipo: 'application/x-msdownload', base64: PNG }, T))), 'recusa arquivo que não é foto nem PDF');
