@@ -95,6 +95,8 @@ export async function baixar(id, { valorPago, forma, data, por = 'Asaas', asaasS
   if (cfg.regua.whatsapp && cli.telefone) { const w = await enviarWhatsapp(cli.telefone, preencher(cfg.textos.pago, v), { nome: cli.responsavel || cli.nome, empresa: cli.nome }).catch((e) => ({ ok: false, motivo: e.message })); await registrarDisparo({ matricula: f.matricula, fatura: id, tipo: 'pago', canal: 'whatsapp', ok: w.ok, motivo: w.motivo || w.canal || '' }); }
   // a multa de um contrato encerrado não libera nada no sistema de origem
   if (f.tipo !== 'MULTA' && !cli.cancelamento?.em) await avisarPagamento(f, id);
+  // pagamento adiantado (pedido do cliente): quita as mensalidades cobertas (ver pedidos.js)
+  if (f.tipo === 'ADIANTADO' && f.adiantado) await import('./pedidos.js').then((x) => x.adiantadoPago(id, f)).catch((e) => notificarDono('PEDIDO', 'Pagamento adiantado sem quitar os meses', `${cli.nome || f.matricula}: ${e.message}. Confira as mensalidades em Faturas.`, { matricula: f.matricula }));
   return { ok: true, recibo: numero };
 }
 
