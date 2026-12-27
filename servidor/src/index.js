@@ -17,7 +17,10 @@ import { mensalidadeRh } from './cobranca-rh.js';
 import { grupoCnpj } from './cliente.js';
 import { exigirCliente } from './base.js';
 import { ROTAS_CLIENTE_OFERTAS } from './ofertas.js';
+import { ROTAS_CLIENTE_EXTRAS, ROTAS_DONO_EXTRAS, envolverSuporte, contadorMensal, fotografarContratos, EXTRAS_VERSAO } from './extras-app-27dez.js';
 Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, ROTAS_CLIENTE_OFERTAS, { cancelamento: rotaClienteCancelamento(exigirCliente, grupoCnpj) }); Object.assign(ROTAS_DONO, ROTAS_DONO_FID, ROTAS_DONO_CANC, ROTAS_DONO_DOCS, ROTAS_DONO_CONF);
+// [27/12] Indique e ganhe, pacote do contador, linha do tempo e chat com anexo, horário, fila e visto
+Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_EXTRAS); Object.assign(ROTAS_DONO, ROTAS_DONO_EXTRAS); envolverSuporte(ROTAS_CLIENTE, ROTAS_DONO);
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
 import { sincronizar, integracaoEntrada } from './integracoes.js';
 import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';
@@ -60,6 +63,8 @@ async function rotinas(forcar = false) {
   r.exclusoes = await continuarExclusoes().catch((e) => ({ erro: e.message }));
   r.licencasFidelidade = await licencasPendentes().catch((e) => ({ erro: e.message }));
   r.resumoSemanal = await resumosSemanais().catch((e) => ({ erro: e.message }));
+  r.linhaTempo = await fotografarContratos().catch((e) => ({ erro: e.message }));
+  r.contador = await contadorMensal().catch((e) => ({ erro: e.message }));
   if (forcar || agora() - (est.sincronizadoEm || 0) > 55 * 60e3) r.sincronizacao = await sincronizar().catch((e) => ({ erro: e.message }));
   if (forcar || (horaBrt() >= (cfg.regua.hora ?? 9) && est.reguaDia !== hoje())) {
     await C.estado().set({ reguaDia: hoje() }, { merge: true });
@@ -79,7 +84,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', ia: iaSituacao() });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, ia: iaSituacao() });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);

@@ -2,6 +2,7 @@
 // o atendente entra só quando a assistente não entende ou depois de 3 pedidos (20/12/2026), e o dono responde pelo portal.
 import { notaPub } from './notas.js';
 import { iaResponder } from './ia.js';
+import { fraseChamar, acoesPara, detectarPedido, abrirPedido } from './suporte-extras-27dez.js';
 import { C, env, erro, config, agora, hoje, difDias, texto, primeiro, brl, dataBr, nomeComp, proximoNumero, notificarDono, ORIGENS, APP_URL } from './base.js';
 
 export const MENU = [
@@ -82,20 +83,31 @@ export async function chamadoAtual(cli, criar = true) {
 }
 
 /** Mensagem do cliente (texto livre ou opção do menu). */
-export async function mensagemCliente(cli, { texto: t, opcao }) {
+export async function mensagemCliente(cli, { texto: t, opcao, anexo }) {
   const ch = await chamadoAtual(cli), ref = C.chamados().doc(ch.id), cfg = await config();
   const rotulo = opcao ? (opcao === 'humano' ? ROTULO_HUMANO : MENU.find((m) => m.id === opcao)?.rotulo) : null;
-  const pergunta = texto(rotulo || t, 2000); if (!pergunta) throw erro('Escreva a sua mensagem.');
-  const msgs = [...ch.msgs, nova('cliente', pergunta)]; let status = ch.status;
+  const pergunta = texto(rotulo || t || (anexo ? (anexo.tipo === 'application/pdf' ? 'Enviei um arquivo PDF.' : 'Enviei uma foto.') : ''), 2000); if (!pergunta) throw erro('Escreva a sua mensagem.');
+  const msgs = [...ch.msgs, nova('cliente', pergunta, anexo ? { anexo } : {})]; let status = ch.status, filaEm = null;
   if (status === 'BOT' && cfg.suporte.robo) {
     const op = opcao || respostaLocal(pergunta);
     const chamar = async (antes) => {
-      status = 'FILA';
+      status = 'FILA'; filaEm = agora();
       if (antes) msgs.push(nova('bot', antes));
-      msgs.push(nova('bot', `Pronto! Chamei a equipe NEXUM. Um atendente responde por aqui em até ${cfg.suporte.prazoHoras} horas (normalmente bem antes). Você pode fechar o app: a resposta fica guardada. Protocolo ${ch.protocolo}.`));
+      msgs.push(nova('bot', fraseChamar(cfg, ch.protocolo, cfg.suporte.prazoHoras), { fila: true }));
       await notificarDono('SUPORTE', `Atendimento: ${cli.nome}`, pergunta, { chamado: ch.id, matricula: cli.matricula });
     };
-    if (op === 'acesso' && cli.situacaoAcesso === 'BLOQUEADO') await chamar();
+    const ped = !opcao && !anexo ? detectarPedido(pergunta) : null;
+    if (anexo) {
+      // a assistente não lê fotos: a equipe confere (comprovante, boleto, print do erro)
+      const pc = detectarPedido(pergunta)?.tipo === 'comprovante' || ch.msgs.slice(-3).some((m) => m.de === 'bot' && /comprovante/i.test(m.t)) ? await abrirPedido(cli, 'comprovante', pergunta, ch.id) : null;
+      await chamar(pc ? `Recebi o arquivo e abri o pedido de conferência para a equipe NEXUM${pc.numero ? ' (nº ' + pc.numero + ')' : ''}.` : 'Recebi o arquivo. Como eu não consigo ler fotos, passei para a equipe NEXUM conferir.');
+    } else if (ped && ped.tipo === 'comprovante') {
+      msgs.push(nova('bot', 'Para a equipe conferir o pagamento, mande a foto ou o print do comprovante tocando no clipe, ao lado da caixa de mensagem. A equipe confere e dá a baixa na fatura.'));
+    } else if (ped && cli.situacaoAcesso === 'LIBERADO') {
+      const p = await abrirPedido(cli, ped.tipo, pergunta, ch.id);
+      if (p) msgs.push(nova('bot', `Abri o seu pedido de ${ped.nome}${p.numero ? ' (nº ' + p.numero + ')' : ''} para a equipe NEXUM. Você acompanha a resposta em Pedidos e por aqui.`));
+      else await chamar(`O pedido de ${ped.nome} é feito pela equipe NEXUM. Vou passar para ela.`);
+    } else if (op === 'acesso' && cli.situacaoAcesso === 'BLOQUEADO') await chamar();
     else if (op === 'humano') {
       // pedido de atendente: só na 3ª vez no mesmo atendimento
       const n = msgs.filter((m) => m.de === 'cliente' && (m.t === ROTULO_HUMANO || respostaLocal(m.t) === 'humano')).length;
@@ -111,14 +123,17 @@ export async function mensagemCliente(cli, { texto: t, opcao }) {
       // a assistente não entendeu: chama a equipe
       if (!r) await chamar('Não entendi bem a sua pergunta, então vou chamar uma pessoa da equipe NEXUM.');
       else if (TAG_ATENDENTE.test(r)) await chamar(r.replace(TAG_ATENDENTE, '').trim() || null);
-      else msgs.push(nova('bot', r, { menu: !!opcao }));
+      else {
+        const ac = ['pagar', 'abertas', 'recibo', 'nota', 'carne'].includes(op) && cli.situacaoAcesso === 'LIBERADO' ? acoesPara(op, await faturasDe(cli.matricula)) : [];
+        msgs.push(nova('bot', r, { menu: !!opcao, ...(ac.length ? { acoes: ac } : {}) }));
+      }
     }
   } else if (status !== 'BOT') {
     if (status === 'ENCERRADO') status = 'FILA';
     await notificarDono('SUPORTE', `Nova mensagem: ${cli.nome}`, pergunta, { chamado: ch.id, matricula: cli.matricula });
   } else { status = 'FILA'; msgs.push(nova('bot', 'Sua mensagem foi enviada para a equipe NEXUM. Responderemos por aqui.')); }
-  await ref.set({ msgs: msgs.slice(-MAX_MSGS), status, atualizadoEm: agora(), naoLidasDono: status === 'BOT' ? 0 : (ch.naoLidasDono || 0) + 1, ultimaMsg: pergunta.slice(0, 140), ultimaDe: 'cliente', acesso: cli.situacaoAcesso }, { merge: true });
-  return { id: ch.id, ...ch, msgs: msgs.slice(-MAX_MSGS), status };
+  await ref.set({ msgs: msgs.slice(-MAX_MSGS), status, ...(filaEm || (status === 'FILA' && ch.status !== 'FILA') ? { filaEm: filaEm || agora() } : {}), atualizadoEm: agora(), naoLidasDono: status === 'BOT' ? 0 : (ch.naoLidasDono || 0) + 1, ultimaMsg: pergunta.slice(0, 140), ultimaDe: 'cliente', acesso: cli.situacaoAcesso }, { merge: true });
+  return { id: ch.id, ...ch, msgs: msgs.slice(-MAX_MSGS), status, ...(filaEm ? { filaEm } : {}) };
 }
 
 /** Resposta do dono/equipe. */
@@ -127,7 +142,7 @@ export async function respostaDono(id, t, quem, encerrar = false) {
   const cfg = await config(), msgs = [...(ch.msgs || [])];
   if (texto(t)) msgs.push(nova('equipe', t, { por: primeiro(quem.nome) }));
   if (encerrar) msgs.push(nova('bot', cfg.suporte.encerrar, { avaliar: true }));
-  await ref.set({ msgs: msgs.slice(-MAX_MSGS), status: encerrar ? 'ENCERRADO' : 'ATENDIMENTO', atendente: quem.nome, atualizadoEm: agora(), naoLidasDono: 0, naoLidasCliente: (ch.naoLidasCliente || 0) + 1, ultimaMsg: texto(t || 'Atendimento encerrado', 140), ultimaDe: 'equipe', ...(encerrar ? { encerradoEm: agora(), encerradoPor: quem.nome } : {}) }, { merge: true });
+  await ref.set({ msgs: msgs.slice(-MAX_MSGS), status: encerrar ? 'ENCERRADO' : 'ATENDIMENTO', atendente: quem.nome, lidoEquipeEm: agora(), atualizadoEm: agora(), naoLidasDono: 0, naoLidasCliente: (ch.naoLidasCliente || 0) + 1, ultimaMsg: texto(t || 'Atendimento encerrado', 140), ultimaDe: 'equipe', ...(encerrar ? { encerradoEm: agora(), encerradoPor: quem.nome } : {}) }, { merge: true });
   return { ok: true };
 }
 export { APP_URL };
