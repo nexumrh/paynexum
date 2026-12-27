@@ -65,6 +65,8 @@ const ctx = { waitUntil: (p) => p.catch?.(() => null) };
 http.createServer(async (rq, rs) => {
   let b = ''; rq.on('data', (c) => (b += c)); await new Promise((r) => rq.on('end', r));
   if (rq.url.startsWith('/__falharLic')) { globalThis.__FALHAR_LIC = rq.url.endsWith('=1'); rs.writeHead(200); return rs.end('ok'); }
+  if (rq.url === '/__contas') { Object.assign(globalThis.__CONTAS = globalThis.__CONTAS || {}, JSON.parse(b || '{}')); rs.writeHead(200); return rs.end('ok'); }
+  if (rq.url === '/__revog') { rs.writeHead(200, { 'content-type': 'application/json' }); return rs.end(JSON.stringify(globalThis.__REVOG || [])); }
   if (rq.url === '/__log') { rs.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); return rs.end(JSON.stringify(LOG)); }
   if (rq.url.startsWith('/__doc/')) { rs.writeHead(200, { 'content-type': 'application/json' }); return rs.end(JSON.stringify(BANCO.get(rq.url.slice(7)) || null)); }
   if (rq.url.startsWith('/__banco?p=')) { const col = decodeURIComponent(rq.url.split('=')[1]); rs.writeHead(200, { 'content-type': 'application/json' }); return rs.end(JSON.stringify([...BANCO.entries()].filter(([k]) => k.startsWith(col + '/')).map(([k, v]) => ({ id: k.slice(col.length + 1), ...v })))); }

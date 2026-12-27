@@ -193,6 +193,27 @@ async function createUser(dados) {
   return { uid: j.localId };
 }
 
+// ---------- sessões e contas (27/12, seguranca.js) ----------
+// derruba o login em todos os aparelhos: tokens emitidos antes de agora deixam de renovar
+async function revokeRefreshTokens(uid) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projeto()}/accounts:update`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + (await tokenAcesso()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localId: String(uid), validSince: String(Math.floor(Date.now() / 1000)) }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Não foi possível desconectar: ' + (j.error?.message || r.status));
+  return { uid };
+}
+// procura contas por e-mail ou uid (devolve só o que a tela precisa, nunca hash de senha)
+async function lookupUsers(q) {
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projeto()}/accounts:lookup`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + (await tokenAcesso()), 'Content-Type': 'application/json' },
+    body: JSON.stringify(q.email ? { email: [String(q.email)] } : { localId: [String(q.uid)] }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Não foi possível procurar a conta: ' + (j.error?.message || r.status));
+  return (j.users || []).map((u) => ({ uid: u.localId, email: u.email || '', nome: u.displayName || '', desativada: !!u.disabled,
+    ultimoLogin: Number(u.lastLoginAt) || 0, criadaEm: Number(u.createdAt) || 0, validoDesde: Number(u.validSince || 0) * 1000 }));
+}
+
 // ---------- Firebase Cloud Messaging (aviso instantâneo para o app da trava) ----------
 async function enviarFcm(msg) {
   const m = { ...msg };
@@ -209,7 +230,7 @@ const admin = {
   initializeApp() { admin.apps.push({}); return {}; },
   credential: { cert: (x) => x },
   firestore: () => firestore,
-  auth: () => ({ verifyIdToken, updateUser, createUser }),
+  auth: () => ({ verifyIdToken, updateUser, createUser, revokeRefreshTokens, lookupUsers }),
   messaging: () => ({ send: enviarFcm }),
 };
 export default admin;

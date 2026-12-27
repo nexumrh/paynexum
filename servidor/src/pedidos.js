@@ -197,6 +197,23 @@ async function novo(d, c, req) {
   return { pedido: pub(ref.id, p) };
 }
 
+/** Pedido aberto pela assistente no chat do suporte (suporte-extras-27dez.js chama globalThis.__npayCriarPedido).
+ *  Sem os campos do formulário: a equipe responde, monta a proposta (acordo) ou conclui à mão; o cliente pode completar pelo app. */
+async function pedidoDoChat(cli, { tipo, texto: txt, chamado }) {
+  if (!TIPOS[tipo] || !cli?.matricula) return null;
+  const cfgP = await cfgPedidos(); if (!cfgP.ligado) return null;
+  const meus = (await P().where('matricula', '==', cli.matricula).get()).docs.map((q) => ({ id: q.id, ...q.data() }));
+  const ja = meus.find((p) => ABERTOS.includes(p.status) && p.tipo === tipo);
+  if (ja) { await gravarPedido(ja.id, {}, hist('Você', `Pelo chat do suporte: ${texto(txt, 400)}`)); return { id: ja.id, numero: ja.numero, ja: true }; }
+  if (meus.filter((p) => p.criadoEm > agora() - 864e5).length >= 10) return null;
+  const numero = await proximoNumero('pedido', 'PED'), criadoEm = agora(), ref = P().doc(), resumo = `Pelo chat do suporte: "${texto(txt, 160)}"`;
+  await ref.set({ numero, tipo, matricula: cli.matricula, origem: cli.origem, sistema: sistemaDe(cli.origem), clienteNome: cli.nome || '', doc: soD(cli.doc), status: 'ABERTO', criadoEm, prazoEm: criadoEm + cfgP.prazoHoras[tipo] * 3600e3, atualizadoEm: criadoEm,
+    resumo, detalhes: { origem: 'chat', texto: texto(txt, 1000), chamado: chamado || '' }, pedidoPor: { matricula: cli.matricula, via: 'chat' }, temArquivo: false, historico: [hist('Você', resumo)] });
+  await notificarDono('PEDIDO', `Pedido do cliente pelo chat · ${TIPOS[tipo]}`, `${cli.nome} (${sistemaDe(cli.origem)}): ${texto(txt, 200)}. Responda no Portal da Equipe > Pedidos dos clientes.`, { matricula: cli.matricula, pedido: ref.id });
+  return { id: ref.id, numero };
+}
+globalThis.__npayCriarPedido = pedidoDoChat;
+
 // ---------------------------------------------------------------- aplicar (Solution aprovou)
 /** Mensalidades em aberto que ainda vão vencer: muda o valor e/ou o vencimento (cancela o boleto e gera outro com o valor novo). */
 async function ajustarAbertas(m, { valor, dia }, motivo) {
@@ -471,8 +488,16 @@ const ROTAS_DONO_PED = {
       await avisarCliente(p, 'Sua proposta de acordo está pronta', `Olá!\n\nPreparamos o acordo das mensalidades em atraso: ${resumo}${proposta.desconto > 0 ? `, com desconto de ${brl(proposta.desconto)}` : ''}.\n\nAbra o Nexum Pay, confira e aceite em Meus pedidos. A proposta vale até ${dataBr(validade)}.`);
       return { pedido: filaItem(id, n) };
     }
+    if (acao === 'concluir') {
+      const t = texto(d.texto, 500); if (t.length < 5) throw erro('Escreva o que foi feito (o cliente vê).');
+      const n = await gravarPedido(id, { status: 'CONCLUIDO', resultado: t, encerradoEm: agora(), encerradoPor: assinatura, aprovadoPor: assinatura, concluidoAMao: true }, hist('Equipe NEXUM', `Pedido concluído. ${t}`, true, { por: eu.nome }));
+      await registrar('Pedido do cliente concluído à mão', `${p.numero} · ${TIPOS[p.tipo]} · ${t}`, eu.nome, p.matricula);
+      await avisarCliente(p, 'Seu pedido foi concluído', `Olá!\n\nO seu pedido de ${TIPOS[p.tipo].toLowerCase()} foi concluído.\n\n${t}`);
+      return { pedido: filaItem(id, n), resultado: t };
+    }
     if (acao === 'aprovar') {
       if (p.tipo === 'acordo') throw erro('No acordo, monte a proposta: o cliente aceita no app.');
+      if (p.detalhes?.origem === 'chat') throw erro('Este pedido veio pelo chat e não tem os dados do formulário. Peça ao cliente para fazer o pedido pelo app (Pedidos à NEXUM) ou conclua à mão depois de resolver.');
       const ap = { plano: aplicarPlano, dados: aplicarDados, comprovante: aplicarComprovante, vencimento: aplicarVencimento, adiantado: aplicarAdiantado }[p.tipo];
       await gravarPedido(id, { aplicando: true }, null);
       let r;

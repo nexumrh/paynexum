@@ -35,7 +35,11 @@ const firestore = {
   batch() { const ops = []; return { set: (r, d, o) => ops.push(() => r.set(d, o)), update: (r, d) => ops.push(() => r.update(d)), delete: (r) => ops.push(() => r.delete()), commit: async () => { for (const o of ops) await o(); } }; },
   async runTransaction(fn) { const ops = []; const t = { get: (r) => r.get(), set: (r, d, o) => { ops.push(() => r.set(d, o)); return t; }, update: (r, d) => { ops.push(() => r.update(d)); return t; }, delete: (r) => { ops.push(() => r.delete()); return t; } }; const res = await fn(t); for (const o of ops) await o(); return res; },
 };
-async function verifyIdToken(tok) { if (!String(tok).startsWith('dono:')) throw new Error('inválido'); const [email, uid = 'u1'] = tok.slice(5).split('|'); return { uid, sub: uid, email, name: 'Dono Teste', auth_time: 1000 }; }
-const admin = { firestore: () => firestore, auth: () => ({ verifyIdToken }) };
+async function verifyIdToken(tok) { if (!String(tok).startsWith('dono:')) throw new Error('inválido'); const [email, uid = 'u1', at = '1000'] = tok.slice(5).split('|'); return { uid, sub: uid, email, name: 'Dono Teste', auth_time: Number(at) }; }
+// contas do Firebase Auth simuladas (27/12): globalThis.__CONTAS = { uid: { email, nome } }; revogações em globalThis.__REVOG
+const CONTAS = globalThis.__CONTAS = globalThis.__CONTAS || {};
+async function lookupUsers(q) { return Object.entries(CONTAS).filter(([uid, c]) => (q.email ? c.email === q.email : uid === q.uid)).map(([uid, c]) => ({ uid, email: c.email, nome: c.nome || '', ultimoLogin: c.ultimoLogin || 0 })); }
+async function revokeRefreshTokens(uid) { (globalThis.__REVOG = globalThis.__REVOG || []).push(uid); return { uid }; }
+const admin = { firestore: () => firestore, auth: () => ({ verifyIdToken, lookupUsers, revokeRefreshTokens }) };
 export default admin;
 export const _interno = { conta: () => ({ private_key: 'chave-de-teste', project_id: 'teste' }) };
