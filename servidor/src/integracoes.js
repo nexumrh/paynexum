@@ -95,6 +95,8 @@ export async function sincronizar(origens = ['NEXUMCELL', 'NEXUM_RH', 'DATACON']
         if (ix?.matricula) {
           const ref = C.clientes().doc(ix.matricula), c = (await ref.get()).data() || {};
           const upd = { ...base };
+          // dados de cobrança mudados pelo pedido do cliente (aprovado pelo Solution): a sincronização não volta ao cadastro do sistema
+          if (c.cobrancaManual) { delete upd.doc; delete upd.razao; delete upd.email; }
           if (Number(it.valor) > 0) upd.valorOrigem = r2(it.valor);
           // Plano Fidelidade: enquanto durar, a mensalidade vem com o desconto (depois volta sozinha ao valor do sistema)
           if (!c.valorManual && Number(it.valor) > 0) upd.valorMensal = valorComFidelidade(c, it.valor);
