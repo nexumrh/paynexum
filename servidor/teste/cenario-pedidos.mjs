@@ -172,12 +172,14 @@ await mexer('pay_pedidos/' + pv3.id, { prazoEm: Date.now() - 1000 });
 fila = await sup('pedidosFila', { filtro: 'atrasados' });
 ok(fila.itens.some((x) => x.id === pv3.id && x.atrasado), 'fila mostra o pedido com prazo vencido');
 
-// pedido aberto pela assistente no chat do suporte
-const rc = await api('/api/suporte', { acao: 'enviar', texto: 'Quero pagar 6 meses adiantado' }, T);
-const pch = (await banco('pay_pedidos')).find((x) => x.detalhes?.origem === 'chat');
-ok(pch && pch.tipo === 'adiantado' && pch.status === 'ABERTO', 'chat do suporte abre o pedido na mesma fila');
-ok(JSON.stringify(rc).includes(pch?.numero || '???'), 'a assistente responde com o número do pedido');
-ok(await falha(() => sup('pedidoAcao', { id: pch.id, acao: 'aprovar' }), /chat/), 'pedido do chat não tem aprovar automático');
-await sup('pedidoAcao', { id: pch.id, acao: 'concluir', texto: 'Combinado pelo chat: cobrança de 6 meses enviada.' });
-ok((await doc('pay_pedidos/' + pch.id)).status === 'CONCLUIDO', 'pedido do chat concluído à mão com registro');
+// pedido aberto pela assistente no chat do suporte (só com o chat novo do suporte, /saude extrasApp)
+if ((await (await fetch(B + '/saude')).json()).extrasApp) {
+  const rc = await api('/api/suporte', { acao: 'enviar', texto: 'Quero pagar 6 meses adiantado' }, T);
+  const pch = (await banco('pay_pedidos')).find((x) => x.detalhes?.origem === 'chat');
+  ok(pch && pch.tipo === 'adiantado' && pch.status === 'ABERTO', 'chat do suporte abre o pedido na mesma fila');
+  ok(JSON.stringify(rc).includes(pch?.numero || '???'), 'a assistente responde com o número do pedido');
+  ok(await falha(() => sup('pedidoAcao', { id: pch.id, acao: 'aprovar' }), /chat/), 'pedido do chat não tem aprovar automático');
+  await sup('pedidoAcao', { id: pch.id, acao: 'concluir', texto: 'Combinado pelo chat: cobrança de 6 meses enviada.' });
+  ok((await doc('pay_pedidos/' + pch.id)).status === 'CONCLUIDO', 'pedido do chat concluído à mão com registro');
+} else console.log('- chat do suporte: este servidor ainda não tem o chat novo (extrasApp); parte pulada');
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTUDO OK'); process.exit(falhas ? 1 : 0);

@@ -12,6 +12,7 @@ import { criarFatura, baixar, idFatura } from './faturas.js';
 import { gerarBoleto, cancelarBoleto, asaasLigado } from './asaas.js';
 import { RH_PLANOS, RH_FID_PADRAO, fidAtiva, valorComFidelidade } from './fidelidade.js';
 import { enviarEmail, htmlEmail } from './mensagens.js';
+import { acaoSolution } from './solution.js'; // Histórico das ações do Solution (pay_acoes)
 
 const P = () => db.collection('pay_pedidos');
 const CP = () => db.collection('pay_comprovantes');
@@ -485,6 +486,7 @@ const ROTAS_DONO_PED = {
       const resumo = `${brl(total)} em ${parcelas} parcela${parcelas === 1 ? '' : 's'}${parcelas > 1 ? ` de ${brl(valorParcela)}` : ''}, primeira em ${dataBr(primeiro)}`;
       const n = await gravarPedido(id, { status: 'AGUARDANDO_CLIENTE', proposta, responsavel: p.responsavel || { ...assinatura, em: agora() } }, hist('Equipe NEXUM', `Proposta de acordo: ${resumo}${proposta.desconto > 0 ? ` (desconto de ${brl(proposta.desconto)})` : ''}. Vale até ${dataBr(validade)}.${proposta.obs ? ' ' + proposta.obs : ''}`, true, { por: eu.nome }));
       await registrar('Proposta de acordo montada', `${p.numero} · ${resumo}`, eu.nome, p.matricula);
+      await acaoSolution({ tipos: ['acordo', ...(proposta.desconto > 0 ? ['desconto'] : [])], eu, matricula: p.matricula, nome: p.clienteNome, resumo: `Proposta de acordo ${p.numero}: ${resumo}`, antes: { total: original }, depois: { total }, valor: total, rota: 'pedidoAcao' }).catch(() => null);
       await avisarCliente(p, 'Sua proposta de acordo está pronta', `Olá!\n\nPreparamos o acordo das mensalidades em atraso: ${resumo}${proposta.desconto > 0 ? `, com desconto de ${brl(proposta.desconto)}` : ''}.\n\nAbra o Nexum Pay, confira e aceite em Meus pedidos. A proposta vale até ${dataBr(validade)}.`);
       return { pedido: filaItem(id, n) };
     }
@@ -505,6 +507,7 @@ const ROTAS_DONO_PED = {
       const n = await gravarPedido(id, { status: 'CONCLUIDO', aplicando: false, resultado: r.texto, encerradoEm: agora(), encerradoPor: assinatura, aprovadoPor: assinatura, ...(r.faturaId ? { faturaId: r.faturaId } : {}) },
         [hist('Equipe NEXUM', `Pedido aprovado. ${r.texto}`, true, { por: eu.nome }), ...(d.nota ? [hist(quem, texto(d.nota, 400), false)] : [])]);
       await registrar('Pedido do cliente aprovado', `${p.numero} · ${TIPOS[p.tipo]} · ${r.texto}`, eu.nome, p.matricula);
+      await acaoSolution({ tipos: { plano: ['plano'], dados: ['dados'], comprovante: ['baixa'], vencimento: ['vencimento'], adiantado: ['fatura', 'desconto'] }[p.tipo], eu, matricula: p.matricula, nome: p.clienteNome, fatura: r.faturaId || p.detalhes?.fatura?.id || '', resumo: `Pedido ${p.numero} (${TIPOS[p.tipo]}): ${r.texto}`, valor: r.valorMensal ?? (p.tipo === 'comprovante' ? (d.valor ?? p.detalhes?.valor) : p.tipo === 'adiantado' ? p.detalhes?.total : null), rota: 'pedidoAcao' }).catch(() => null);
       await avisarCliente(p, 'Seu pedido foi aprovado', `Olá!\n\nO seu pedido de ${TIPOS[p.tipo].toLowerCase()} foi aprovado.\n\n${r.texto}`);
       return { pedido: filaItem(id, n), resultado: r.texto, aviso: r.aviso || '' };
     }
