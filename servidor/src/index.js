@@ -25,6 +25,8 @@ Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, ROTAS_CLIENTE_OFERTAS, { cancela
 // [27/12] Indique e ganhe, pacote do contador, linha do tempo e chat com anexo, horário, fila e visto
 Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_EXTRAS); Object.assign(ROTAS_DONO, ROTAS_DONO_EXTRAS); envolverSuporte(ROTAS_CLIENTE, ROTAS_DONO);
 ligarSolution(ROTAS_DONO, ROTAS_EQUIPE_CRM); // Solution e Portal do Dono: ligações, quem atrasa, serviços extras e histórico (SOL-27-dez)
+import { instalarAppCliente27, rotaPermitida, avisarCartoesVencendo, APP_CLIENTE_VERSAO } from './app-cliente-27dez.js';
+instalarAppCliente27(ROTAS_CLIENTE, ROTAS_DONO); // 27/12: cartão sem susto, financeiro, digital/rosto e ajuda na falha de pagamento
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
 import { sincronizar, integracaoEntrada } from './integracoes.js';
 import { PAGO, formaAsaas, STATUS_NOME } from './asaas.js';
@@ -78,6 +80,7 @@ async function rotinas(forcar = false) {
     r.regua = await regua().catch((e) => ({ erro: e.message }));
     r.lembreteExtra = await lembreteExtraAtrasadores().catch((e) => ({ erro: e.message }));
     r.debitos = await debitosAutomaticos().catch((e) => ({ erro: e.message }));
+    r.cartoesVencendo = await avisarCartoesVencendo().catch((e) => ({ erro: e.message }));
     r.conferencia = await conferenciaAsaas({ dias: 7, avisar: true }).then((c) => ({ diferencas: c.itens?.length || 0 })).catch((e) => ({ erro: e.message }));
     await C.estado().set({ reguaEm: agora(), regua: r.regua }, { merge: true });
   }
@@ -89,7 +92,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', falhas: FALHAS_VERSAO, cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', solution: SOL_VERSAO, seguranca: 'SEG-27-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, ia: iaSituacao() });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', falhas: FALHAS_VERSAO, cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', solution: SOL_VERSAO, seguranca: 'SEG-27-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, appCliente: APP_CLIENTE_VERSAO, ia: iaSituacao() });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);
@@ -116,12 +119,12 @@ export default {
       if (p === '/api/rh/cancelamento') return json(await cancelamentoRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth, d, request));
       if (p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
       if ((m = /^\/api\/(\w+)$/.exec(p)) && (await config()).manutencao.NEXUM_PAY.ativo) { const mt = (await config()).manutencao.NEXUM_PAY; throw erro(mt.mensagem || 'O Nexum Pay está em manutenção. Volte em instantes.', 503, 'manutencao'); }
-      if ((m = /^\/api\/(\w+)$/.exec(p))) { const fn = ROTAS_CLIENTE[m[1]]; if (!fn) throw erro('Rota não existe.', 404); return json(await fn(d, request)); }
+      if ((m = /^\/api\/(\w+)$/.exec(p))) { const fn = ROTAS_CLIENTE[m[1]]; if (!fn) throw erro('Rota não existe.', 404); if (!(await rotaPermitida(m[1], request))) throw erro('O acesso do financeiro é para ver e pagar as faturas. Para isto, fale com o responsável da empresa.', 403, 'papel'); return json(await fn(d, request)); }
       throw erro('Rota não existe.', 404);
     } catch (e) {
       const status = e.status || 500;
       if (status >= 500) console.error(p, e);
-      return json({ erro: status >= 500 && !e.status ? 'Erro interno. Tente de novo.' : e.message, codigo: e.codigo || null }, status);
+      return json({ erro: status >= 500 && !e.status ? 'Erro interno. Tente de novo.' : e.message, codigo: e.codigo || null, ...(e.ajuda ? { ajuda: e.ajuda, avisado: !!e.avisado } : {}) }, status);
     }
   },
   async scheduled(evento, ambiente, ctx) {
