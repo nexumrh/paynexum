@@ -10,6 +10,7 @@ import { acessoParaRh } from './acessos.js';
 import { C, db, auth, env, json, erro, CORS, agora, hoje, horaBrt, competencia, addMeses, config, exigirDono, registrar } from './base.js';
 import { ROTAS_CLIENTE } from './cliente.js';
 import { ROTAS_DONO } from './dono.js';
+import { FALHAS_VERSAO } from './falhas.js'; // falhas de pagamento: ganchos nas rotas de pagamento + rotas falhaApp e falhas
 import { ROTAS_DONO_DOCS } from './crm-docs.js';
 import { ROTAS_CLIENTE_FID, ROTAS_DONO_FID, licencasPendentes } from './fidelidade.js';
 import { ROTAS_DONO_CANC, rotaClienteCancelamento, cancelamentoRh, continuarExclusoes } from './cancelamento.js';
@@ -84,7 +85,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, ia: iaSituacao() });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', falhas: FALHAS_VERSAO, cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, ia: iaSituacao() });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);
