@@ -225,7 +225,7 @@ const LOG_LT = [
 async function eventosDe(x) {
   const ev = [], add = (data, tipo, titulo, txt = '', o = {}) => data && ev.push({ data: String(data).slice(0, 10), tipo, titulo, texto: txt, matricula: x.matricula, sistema: ORIGENS[x.origem]?.nome || 'NEXUM', ...o });
   const iso = (ms) => (ms ? new Date(Number(ms) - 3 * 3600e3).toISOString().slice(0, 10) : '');
-  add(iso(x.criadoEm), 'inicio', 'Contrato no Nexum Pay', [x.plano ? `Plano ${x.plano}` : '', x.valorOrigem || x.valorMensal ? `mensalidade de ${brl(x.valorOrigem || x.valorMensal)}` : '', x.diaVencimento ? `vencimento todo dia ${x.diaVencimento}` : ''].filter(Boolean).join(', ') + '.');
+  add(iso(x.criadoEm), 'inicio', 'Entrada no Nexum Pay', [x.plano ? `Plano ${x.plano}` : '', x.valorOrigem || x.valorMensal ? `mensalidade de ${brl(x.valorOrigem || x.valorMensal)}` : '', x.diaVencimento ? `vencimento todo dia ${x.diaVencimento}` : ''].filter(Boolean).join(', ') + '.');
   if (x.liberadoEm) add(iso(x.liberadoEm), 'acesso', 'Acesso liberado', 'A empresa passou a pagar as mensalidades pelo app.');
   const fid = x.fidelidade;
   if (fid && (fid.inicio || fid.assinadaEm)) {
@@ -236,8 +236,8 @@ async function eventosDe(x) {
   const mens = fs.filter((f) => f.competencia && (f.tipo || 'MENSALIDADE') === 'MENSALIDADE').sort((a, b) => a.competencia.localeCompare(b.competencia));
   let ant = null;
   for (const f of mens) {
-    const base = r2(f.valorSemFidelidade || f.descontoOuro?.valorCheio || f.valor);
-    if (ant !== null && base && base !== ant) add(f.competencia + '-01', base > ant ? 'reajuste' : 'valor', base > ant ? 'Mensalidade reajustada' : 'Mensalidade menor', `De ${brl(ant)} para ${brl(base)} a partir de ${nomeComp(f.competencia)}.`);
+    const base = r2(f.descontoOuro?.valorCheio || f.valor), comFid = fid && fid.mensal && r2(fid.mensal) === base && f.competencia >= String(fid.inicio || '').slice(0, 7);
+    if (ant !== null && base && base !== ant && !comFid) add(f.competencia + '-01', base > ant ? 'reajuste' : 'valor', base > ant ? 'Mensalidade reajustada' : 'Mensalidade menor', `De ${brl(ant)} para ${brl(base)} a partir de ${nomeComp(f.competencia)}.`);
     if (base) ant = base;
     if (f.descontoOuro?.desconto) add(f.competencia + '-01', 'desconto', `Desconto Cliente Ouro (${f.descontoOuro.nivel || 'nível'})`, `${f.descontoOuro.pct}% na mensalidade de ${nomeComp(f.competencia)}: ${brl(f.descontoOuro.desconto)} a menos.`);
     if (f.descontoIndicacao?.valor) add(f.competencia + '-01', 'desconto', 'Desconto de indicação', `${brl(f.descontoIndicacao.valor)} a menos na mensalidade de ${nomeComp(f.competencia)}.`);
