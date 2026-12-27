@@ -43,6 +43,11 @@
   const pedido = { pagar: Q.has('pagar'), cartao: Q.has('cartao') };
   if (pedido.pagar || pedido.cartao) { const u = new URL(location.href); u.searchParams.delete('pagar'); u.searchParams.delete('cartao'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); }
 
+  // as novidades só aparecem quando o servidor já tem esta versão (/saude appCliente)
+  let novo = null;
+  const servidorNovo = async () => { if (novo !== null) return novo; try { await descobrirApi(); const j = await (await fetch(API + '/saude', { cache: 'no-store' })).json(); novo = !!j.appCliente; } catch (e) { novo = false; } return novo; };
+  const AVISO_SERV = 'Esta função fica disponível assim que a NEXUM atualizar o servidor do Nexum Pay.';
+
   /* ---------- chamadas diretas (para receber o código de ajuda e passar o e-mail do financeiro sem formatar) ---------- */
   async function apiDireto(rota, d = {}) {
     if (!(await descobrirApi())) throw Object.assign(new Error('Não foi possível conectar ao Nexum Pay agora. Confira a internet e tente de novo em instantes.'), { rede: true });
@@ -164,6 +169,7 @@
     antes ? antes.before(card) : $('#pg .pv-perfil > div')?.appendChild(card);
     const desenhar = async () => {
       const c = $('#pk27c', card); if (!c) return;
+      if (!(await servidorNovo())) { c.innerHTML = `<div class="aviso">${I.relogio}<span>${AVISO_SERV}</span></div>`; return; }
       const ok = await plataformaOk(), l = (await api('waLista').catch(() => ({ itens: [] }))).itens || [], aqui = ativoAqui(l);
       c.innerHTML = `${!ok ? '<div class="aviso">' + I.escudo + '<span>Este aparelho ou navegador não tem a digital ou o rosto liberados para sites. No celular, use o app do Nexum Pay ou o navegador do celular.</span></div>'
         : aqui ? `<div class="msg ok">Ativo neste aparelho.</div><button class="bt sec" id="pkOff">${IC.lixo} Desligar neste aparelho</button>` : `<button class="bt" id="pkOn">${IC.digital} Ativar neste aparelho</button>`}
@@ -191,6 +197,7 @@
     el.replaceWith(card);
     const desenhar = async () => {
       const box = $('#fin27l', card); if (!box) return;
+      if (!teste() && !(await servidorNovo())) { box.innerHTML = `<div class="aviso">${I.relogio}<span>${AVISO_SERV}</span></div>`; return; }
       let r; try { r = teste() ? { itens: [], max: 3 } : await api('financeiros', { acao: 'listar' }); } catch (e) { box.innerHTML = `<div class="msg">${esc(e.message)}</div>`; return; }
       const l = r.itens || [];
       box.innerHTML = `${l.map((f) => `<div class="fin27"><span class="av">${esc((f.nome || '?').slice(0, 1).toUpperCase())}</span><span class="m"><b>${esc(f.nome)}</b><small>${esc(f.email)} · ${f.senhaCriada ? (f.ultimoAcesso ? 'último acesso ' + esc(new Date(f.ultimoAcesso).toLocaleDateString('pt-BR')) : 'senha criada') : 'aguardando o primeiro acesso'}</small></span>
@@ -249,7 +256,7 @@
       el.querySelector('button').onclick = () => trocarCartao(x);
       box.appendChild(el);
     }
-    if (!fin() && pkSuportado() && !lerPk().length && localStorage.getItem('npay:pk:nao') !== '1' && (await plataformaOk()) && $('#av27')) {
+    if (!fin() && (await servidorNovo()) && pkSuportado() && !lerPk().length && localStorage.getItem('npay:pk:nao') !== '1' && (await plataformaOk()) && $('#av27')) {
       const el = document.createElement('div'); el.className = 'ac27 azul';
       el.innerHTML = `${IC.digital}<div class="m"><b>Entre mais rápido no próximo acesso</b><p>Ative a digital ou o rosto do celular e entre sem digitar a senha. A sua digital e o seu rosto ficam só no celular.</p><div class="bts"><button class="bt" data-pk="sim">Ativar agora</button><button class="bt sec" data-pk="nao">Agora não</button></div></div>`;
       el.querySelector('[data-pk="sim"]').onclick = async (e) => { e.currentTarget.disabled = true; try { await ativarDigital(); toast('Pronto! No próximo acesso, entre com a digital ou o rosto.'); el.remove(); } catch (er) { toast(er.message); e.currentTarget.disabled = false; } };
