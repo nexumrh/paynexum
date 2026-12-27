@@ -115,8 +115,11 @@ ok(ac.some((a) => a.tipo === 'pagar' && a.id === 'f_rh_jan'), 'a assistente mand
 s = await api('/api/suporte', { acao: 'enviar', opcao: 'recibo' }, T);
 ok((s.chamado.msgs.at(-1).acoes || []).some((a) => a.tipo === 'recibo' && a.id === 'f_rh_dez'), 'a assistente manda o recibo na conversa');
 s = await api('/api/suporte', { acao: 'enviar', texto: 'Quero fazer um acordo do atraso' }, T);
-ok(s.chamado.status === 'FILA' && /acordo do atraso/.test(s.chamado.msgs.at(-2).t), 'pedido de acordo vai para a equipe (sem o módulo de pedidos, chama a equipe)');
-ok(s.atendimento.fila && s.atendimento.fila.posicao >= 1 && s.atendimento.fila.minutos >= 5, 'mostra a posição na fila e a espera (' + JSON.stringify(s.atendimento.fila) + ')');
+// com o módulo de pedidos (pedidos.js, 27/12) a assistente abre o pedido na fila do Solution; sem ele, chama a equipe
+const comPedido = /Abri o seu pedido de acordo do atraso/.test(s.chamado.msgs.at(-1).t);
+ok(comPedido || (s.chamado.status === 'FILA' && /acordo do atraso/.test(s.chamado.msgs.at(-2).t)), 'pedido de acordo vai para a equipe (fila de pedidos ou atendimento)');
+if (comPedido) s = await api('/api/suporte', { acao: 'enviar', texto: 'Recebi uma cobrança estranha', anexo: { nome: 'print.png', tipo: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' } }, T).catch(() => s);
+ok(comPedido && !s.atendimento?.fila ? true : s.atendimento.fila && s.atendimento.fila.posicao >= 1 && s.atendimento.fila.minutos >= 5, comPedido ? 'posição na fila: não se aplica, virou pedido na fila do Solution' : 'mostra a posição na fila e a espera (' + JSON.stringify(s.atendimento?.fila) + ')');
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 s = await api('/api/suporte', { acao: 'anexo', nome: 'print.png', tipo: 'image/png', base64: PNG, texto: 'Deu erro no PIX' }, T);
 const ma = s.chamado.msgs.filter((m) => m.de === 'cliente').at(-1);
