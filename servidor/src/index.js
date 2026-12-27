@@ -18,8 +18,9 @@ import { mensalidadeRh } from './cobranca-rh.js';
 import { grupoCnpj } from './cliente.js';
 import { exigirCliente } from './base.js';
 import { ROTAS_CLIENTE_OFERTAS } from './ofertas.js';
+import { ROTAS_DONO_SEG, usarAcessoTemp } from './seguranca.js';
 import { ROTAS_CLIENTE_EXTRAS, ROTAS_DONO_EXTRAS, envolverSuporte, contadorMensal, fotografarContratos, EXTRAS_VERSAO } from './extras-app-27dez.js';
-Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, ROTAS_CLIENTE_OFERTAS, { cancelamento: rotaClienteCancelamento(exigirCliente, grupoCnpj) }); Object.assign(ROTAS_DONO, ROTAS_DONO_FID, ROTAS_DONO_CANC, ROTAS_DONO_DOCS, ROTAS_DONO_CONF);
+Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, ROTAS_CLIENTE_OFERTAS, { cancelamento: rotaClienteCancelamento(exigirCliente, grupoCnpj) }); Object.assign(ROTAS_DONO, ROTAS_DONO_FID, ROTAS_DONO_CANC, ROTAS_DONO_DOCS, ROTAS_DONO_CONF, ROTAS_DONO_SEG);
 // [27/12] Indique e ganhe, pacote do contador, linha do tempo e chat com anexo, horário, fila e visto
 Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_EXTRAS); Object.assign(ROTAS_DONO, ROTAS_DONO_EXTRAS); envolverSuporte(ROTAS_CLIENTE, ROTAS_DONO);
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
@@ -85,7 +86,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', falhas: FALHAS_VERSAO, cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, ia: iaSituacao() });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', falhas: FALHAS_VERSAO, cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', seguranca: 'SEG-27-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, ia: iaSituacao() });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);
@@ -101,6 +102,8 @@ export default {
         return json(await fn(d, request, eu));
       }
       // NEXUM RH: o administrador da empresa vê a matrícula e a senha de primeiro acesso (login do NEXUM RH)
+      // NEXUM RH: link de acesso temporário (uso único, 1 hora) aprovado pela proprietária no Painel do Dono
+      if (p === '/api/rh/acessoTemp') return json(await usarAcessoTemp(request, d));
       if (p === '/api/rh/acessoPay') return json(await acessoParaRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth));
       // NEXUM RH: aviso da mensalidade na tela inicial (5 dias antes do vencimento) e campanha de pontualidade
       if (p === '/api/rh/mensalidade') return json(await mensalidadeRh((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), auth));
