@@ -43,7 +43,8 @@
 
   let cache = null, quando = 0;
   async function dados() {
-    if (teste()) return { itens: [{ id: 'demo', tid: 'demo', tipo: 'fidelidade', titulo: 'Plano Fidelidade com mensalidade menor', empresa: 'Empresa de Teste', texto: 'Olá! Com o Plano Fidelidade de 12 meses a sua mensalidade passa de R$ 349,00 para R$ 299,00.\nÉ só abrir o link e assinar.', link: 'https://pay.nexumdp.com.br/?fidelidade=1&plano=profissional', mensal: 299, cheio: 349, meses: 12, validade: '2027-01-06', vista: false }] };
+    // 27/12: o quadro só aparece quando a equipe (Solution) manda uma oferta pelo CRM; o modo de teste não mostra oferta de exemplo.
+    if (teste()) return { itens: Array.isArray(window.__npayOfertasDemo) ? window.__npayOfertasDemo : [] };
     if (!cache || Date.now() - quando > 120000) { quando = Date.now(); cache = api('ofertas', {}).catch(() => ({ itens: [] })); }
     return cache;
   }
