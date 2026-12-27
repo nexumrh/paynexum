@@ -141,10 +141,13 @@ export async function lerSessao(tok) {
   try { const d = JSON.parse(deB64u(corpo)); return d.exp > Date.now() ? d : null; } catch { return null; }
 }
 
+/** Ganchos preenchidos por outros módulos (financeiro.js: sessão do login do financeiro). */
+export const ganchos = {};
 /** Cliente logado (Authorization: Bearer <token da sessão>). liberado=false → só o suporte. */
 export async function exigirCliente(req, { soLiberado = true } = {}) {
   const s = await lerSessao((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''));
   if (!s || s.tipo !== 'cliente') throw erro('Sua sessão terminou. Entre de novo com o CNPJ da empresa.', 401, 'sessao');
+  if (s.fin) { if (!ganchos.financeiro) throw erro('Sua sessão terminou. Entre de novo.', 401, 'sessao'); return ganchos.financeiro(s, { soLiberado }); } // login do financeiro (financeiro.js)
   const snap = await C.clientes().doc(s.m).get(), c = snap.data();
   if (!c || (c.versaoSessao || 0) !== (s.v || 0)) throw erro('Sua sessão terminou. Entre de novo com o CNPJ da empresa.', 401, 'sessao');
   if (soLiberado && c.situacaoAcesso !== 'LIBERADO') throw erro(c.situacaoAcesso === 'CANCELADO' ? 'O contrato desta empresa foi encerrado. O termo e a cobrança final foram enviados por e-mail.' : c.situacaoAcesso === 'BLOQUEADO' ? 'Seu acesso está bloqueado. Fale com o suporte.' : 'Seu acesso ainda não foi liberado. Fale com o suporte.', 403, 'acesso');
