@@ -561,6 +561,7 @@ async function cardFidelidade() {
     $('#fidVer').onclick = () => verFidelidadeAtiva(v);
     return;
   }
+  if (v.pendente) { const pp = v.pendente; el.innerHTML = `<div class="card fid-of"><span class="fid-ic">${I.selo}</span><div class="m"><b>Plano Fidelidade: esperando a equipe da NEXUM</b><small>Recebemos a sua assinatura${pp.planoNome && pp.tipo === 'planos' ? ' do ' + esc(pp.planoNome) : ''}. A mensalidade passa para ${brl(pp.mensal)} assim que a equipe confirmar.</small></div></div>`; return; } // [VS-29-dez]
   const of = v.oferta; if (!of) { el.innerHTML = ''; return; }
   const melhor = of.planos.find((p) => p.k === of.atual) || of.planos[0];
   el.innerHTML = `<div class="card fid-of"><span class="fid-ic">${I.selo}</span><div class="m"><b>Plano Fidelidade: pague ${brl(melhor.fiel)} por mês</b><small>${of.tipo === 'percentual' ? `${String(of.descontoPct).replace('.', ',')}% de desconto` : `${brl(melhor.desconto)} a menos por mês`} ficando ${of.meses} meses com o ${esc(of.sistema)}. Hoje você paga ${brl(melhor.cheio)}.</small></div><button class="bt peq" id="fidAbrir">Quero o desconto ${I.seta}</button></div>`;
@@ -576,6 +577,7 @@ async function abrirFidelidade(pre = '', alvo = {}) {
   const m = folha(`<div class="cab"><div><h3>Plano Fidelidade</h3><p>Desconto na mensalidade em troca de permanência</p></div><button class="x" aria-label="Fechar">${I.xis}</button></div><div class="corpo" id="fc"><div class="carregando" style="min-height:200px"><div><div class="giro"></div>Carregando os preços…</div></div></div>`);
   let v; try { v = await api('fidelidade', alvo); if (!alvo.origem && !alvo.matricula) S.fidV = v; } catch (er) { $('#fc', m).innerHTML = `<div class="msg">${esc(er.message)}</div>`; return; }
   if (v.ativa) { m.remove(); return verFidelidadeAtiva(v); }
+  if (v.pendente) { $('#fc', m).innerHTML = `<div class="vazio">${I.selo}<p>Recebemos a sua assinatura do Plano Fidelidade em ${dataBr(v.pendente.assinadaEm)}. A equipe da NEXUM confirma e a mensalidade passa para <b>${brl(v.pendente.mensal)}</b>. Você recebe o contrato assinado por e-mail quando o desconto entrar.</p></div>`; return; } // [VS-29-dez]
   const of = v.oferta;
   if (!of) { $('#fc', m).innerHTML = `<div class="vazio">${I.selo}<p>O Plano Fidelidade ainda não está disponível para a sua conta do ${esc(v.sistema)}. Fale com o suporte para saber mais.</p></div>`; return; }
   let esc1 = of.planos.find((p) => p.k === pre) || of.planos.find((p) => p.k === of.atual) || of.planos[0], tracos = 0;
@@ -618,6 +620,16 @@ async function abrirFidelidade(pre = '', alvo = {}) {
     try {
       const r = await api('fidelidade', { ...alvo, acao: 'aderir', plano: esc1.k, nome: $('#fNome', m).value.trim(), cpf: $('#fCpf', m).value, assinatura: cv.toDataURL('image/png'), aceito: true });
       S.fidV = null;
+      if (r.pendente) { // [VS-29-dez] o desconto entra quando a equipe da NEXUM (SOLUTION) confirma
+        $('.cab h3', m).textContent = 'Assinatura recebida';
+        box.innerHTML = `<div style="text-align:center;padding:10px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:#0F3A24;color:#86EFAC;display:grid;place-items:center;margin:0 auto 10px">${I.check.replace('class="ico"', 'width="32" height="32"')}</div>
+          <h3 style="font-size:22px">Assinatura recebida</h3><p style="color:var(--mut)">A equipe da NEXUM confirma o Plano Fidelidade e a mensalidade passa para <b style="color:var(--txt)">${brl(r.pendente.mensal)}</b> por ${r.pendente.meses} meses.</p></div>
+          <div class="aviso">${I.fatura}<span>Até a confirmação, as faturas continuam com o valor de hoje. Quando o desconto entrar, a fatura em aberto é atualizada e o contrato assinado vai por e-mail.</span></div>
+          <button class="bt bloco" id="fOk">Continuar</button>`;
+        $('#fOk', m).onclick = () => m.remove();
+        try { S.dados = await api('eu'); } catch (er) { }
+        render(); return;
+      }
       $('.cab h3', m).textContent = 'Plano Fidelidade ativo';
       box.innerHTML = `<div style="text-align:center;padding:10px 0 4px"><div style="width:64px;height:64px;border-radius:50%;background:#0F3A24;color:#86EFAC;display:grid;place-items:center;margin:0 auto 10px">${I.check.replace('class="ico"', 'width="32" height="32"')}</div>
         <h3 style="font-size:22px">Desconto ativado</h3><p style="color:var(--mut)">Sua mensalidade agora é <b style="color:var(--txt)">${brl(r.fidelidade.mensal)}</b> até ${dataBr(r.fidelidade.fim)}.</p></div>${r.fidelidade.licencas ? `<div class="aviso">${I.selo}<span>${r.fidelidade.licencasCredito?.ok ? `As <b>${r.fidelidade.licencas} licenças de venda</b> em bônus já estão na loja ${esc(r.fidelidade.licencasCredito.loja || '')}.` : `As <b>${r.fidelidade.licencas} licenças de venda</b> em bônus entram na loja em até 2 dias úteis.`}</span></div>` : ''}

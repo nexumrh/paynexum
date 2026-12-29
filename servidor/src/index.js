@@ -19,6 +19,7 @@ import { grupoCnpj } from './cliente.js';
 import { exigirCliente, ROTAS_EQUIPE_CRM } from './base.js';
 import { ligarSolution, lembreteExtraAtrasadores, SOL_VERSAO } from './solution.js';
 import { ligarRst, sincronizarRst, RST_VERSAO } from './terceirizado.js';
+import { ligarVendas, coletarVendas, VENDAS_VERSAO } from './vendas-solution.js';
 import { ROTAS_CLIENTE_OFERTAS } from './ofertas.js';
 import { ROTAS_CLIENTE_PED, ROTAS_DONO_PED, VERSAO_PEDIDOS } from './pedidos.js';
 import { ROTAS_DONO_SEG, usarAcessoTemp } from './seguranca.js';
@@ -28,6 +29,7 @@ Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_FID, ROTAS_CLIENTE_OFERTAS, ROTAS_CLI
 Object.assign(ROTAS_CLIENTE, ROTAS_CLIENTE_EXTRAS); Object.assign(ROTAS_DONO, ROTAS_DONO_EXTRAS); envolverSuporte(ROTAS_CLIENTE, ROTAS_DONO);
 ligarSolution(ROTAS_DONO, ROTAS_EQUIPE_CRM); // Solution e Portal do Dono: ligações, quem atrasa, serviços extras e histórico (SOL-27-dez)
 ligarRst(ROTAS_DONO, ROTAS_EQUIPE_CRM); // recrutamento terceirizado: cada candidato enviado e contratado vira cobrança para o Solution aprovar (RST-27-dez)
+ligarVendas(ROTAS_CLIENTE, ROTAS_DONO, ROTAS_EQUIPE_CRM); // vendas do site e do PAY passam pelo SOLUTION para a meta da equipe (VS-29-dez)
 import { instalarAppCliente27, rotaPermitida, avisarCartoesVencendo, APP_CLIENTE_VERSAO } from './app-cliente-27dez.js';
 instalarAppCliente27(ROTAS_CLIENTE, ROTAS_DONO); // 27/12: cartão sem susto, financeiro, digital/rosto e ajuda na falha de pagamento
 import { baixar, conferirAsaas, gerarMes, regua } from './faturas.js';
@@ -72,6 +74,7 @@ async function rotinas(forcar = false) {
   r.exclusoes = await continuarExclusoes().catch((e) => ({ erro: e.message }));
   r.licencasFidelidade = await licencasPendentes().catch((e) => ({ erro: e.message }));
   r.rst = await sincronizarRst().catch((e) => ({ erro: e.message }));
+  r.vendas = await coletarVendas({ forcar: true }).catch((e) => ({ erro: e.message }));
   r.resumoSemanal = await resumosSemanais().catch((e) => ({ erro: e.message }));
   r.linhaTempo = await fotografarContratos().catch((e) => ({ erro: e.message }));
   r.contador = await contadorMensal().catch((e) => ({ erro: e.message }));
@@ -96,7 +99,7 @@ export default {
     carregarEnv(ambiente);
     const url = new URL(request.url), p = url.pathname.replace(/\/+$/, '');
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', falhas: FALHAS_VERSAO, cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', pedidos: VERSAO_PEDIDOS, solution: SOL_VERSAO, rst: RST_VERSAO, seguranca: 'SEG-27-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, appCliente: APP_CLIENTE_VERSAO, ia: iaSituacao() });
+    if (request.method === 'GET' && (p === '' || p === '/api' || p === '/saude')) return json({ ok: true, servidor: 'NEXUM PAY', versao: '1.2.5', falhas: FALHAS_VERSAO, cancelamento: 'CN-20-dez', precos: 'P-20-dez', crmDocs: 'DOC-21-dez', notaServico: 'NS-21-dez', fidelidade: 'FID-21-dez', clienteOuro: 'OURO-21-dez', ofertas: 'OF-23-dez', pedidos: VERSAO_PEDIDOS, solution: SOL_VERSAO, rst: RST_VERSAO, vendas: VENDAS_VERSAO, seguranca: 'SEG-27-dez', conferencia: 'CONF-22-dez', resumoRh: 'RES-22-dez', extrasApp: EXTRAS_VERSAO, appCliente: APP_CLIENTE_VERSAO, ia: iaSituacao() });
     if (request.method === 'GET' && p === '/api/status') { const mt = (await config()).manutencao.NEXUM_PAY; return json({ ok: true, manutencao: mt.ativo ? { ativo: true, mensagem: mt.mensagem, previsao: mt.previsao } : { ativo: false } }); }
     try {
       if (p === '/webhook/asaas' && request.method === 'POST') return await webhookAsaas(request);

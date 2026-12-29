@@ -135,6 +135,7 @@ const pubFid = (f) => f ? { tok: f.tok, tipo: f.tipo, plano: f.plano, planoNome:
 function mesAtual(f, hj = hoje()) { const [a, m, d] = f.inicio.split('-').map(Number), [b, n, e] = hj.split('-').map(Number); return Math.min(f.meses, Math.max(1, (b - a) * 12 + (n - m) + (e >= d ? 1 : 0))); }
 
 async function ver(c) {
+  if (c.fidelidadePendente?.tok && !fidAtiva(c)) return { ativa: false, pendente: c.fidelidadePendente, oferta: null, sistema: ORIGENS[c.origem]?.nome || 'NEXUM' }; // [VS-29-dez] esperando o SOLUTION
   if (c.fidelidade) {
     const f = c.fidelidade, ativa = fidAtiva(c), mes = ativa ? mesAtual(f) : null;
     if (ativa || f.encerradaEm || f.fim >= hoje()) return { ativa, fidelidade: pubFid(f), mes, economia: r2(f.descontoMensal * (mes || f.meses)), oferta: null, sistema: ORIGENS[c.origem]?.nome || 'NEXUM' };
@@ -147,6 +148,7 @@ async function ver(c) {
 
 async function aderir(d, c, req) {
   if (fidAtiva(c)) throw erro('A sua empresa já está no Plano Fidelidade.');
+  if (c.fidelidadePendente?.tok) throw erro('A sua assinatura do Plano Fidelidade já está com a equipe da NEXUM. O desconto entra assim que ela confirmar.');
   const of = await oferta(c); if (!of) throw erro('O Plano Fidelidade não está disponível para a sua conta agora. Fale com o suporte.');
   const p = of.planos.find((x) => x.k === String(d.plano || of.atual)) || (of.planos.length === 1 ? of.planos[0] : null);
   if (!p) throw erro('Escolha um dos planos da fidelidade.');
@@ -165,14 +167,22 @@ async function aderir(d, c, req) {
   const tok = [...crypto.getRandomValues(new Uint8Array(18))].map((x) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join('');
   const fid = { tok, tipo: of.tipo, origem: c.origem, plano: p.k, planoNome: p.nome, planoAnterior: c.plano || '', cheio: p.cheio, mensal: p.fiel, descontoMensal: r2(p.cheio - p.fiel), ...(of.tipo === 'percentual' ? { descontoPct: pct } : {}),
     meses, inicio: ini, fim, assinadaEm: em, nome, cpf, ip, cidadeIp, aparelho, hash, via: 'nexum-pay', ...(lic ? { licencas: lic, licencasCredito: { ok: false, pendente: true } } : {}) };
-  await db.collection('pay_fidelidade').doc(tok).set({ ...fid, matricula: c.matricula, empresa: c.nome, doc: c.doc || '', email: c.email || '', html, texto: txt, assinatura: ass });
+  // [VS-29-dez] fidelidade só pelo SOLUTION: a assinatura fica esperando a equipe efetivar (vendas-solution.js)
+  if (typeof globalThis.__npayFidSolution === 'function') { const pend = await globalThis.__npayFidSolution({ c, of, p, fid, k, html, txt, ass }); if (pend) return pend; }
+  return aplicarAdesao({ c, of, p, fid, k, html, txt, ass });
+}
+
+/** Aplica a adesão assinada: contrato, plano e desconto, faturas, licenças e e-mail (na hora ou quando o SOLUTION efetiva). */
+export async function aplicarAdesao({ c, of, p, fid, k, html, txt, ass, por = null }) {
+  const { tok, nome, cpf, ip, cidadeIp, aparelho, hash, meses, fim } = fid, em = fid.assinadaEm, ini = fid.inicio, lic = Number(fid.licencas) || 0;
+  await db.collection('pay_fidelidade').doc(tok).set({ ...fid, matricula: c.matricula, empresa: c.nome, doc: c.doc || '', email: c.email || '', html, texto: txt, assinatura: ass, ...(por ? { efetivadaPor: por, efetivadaEm: new Date().toISOString() } : {}) });
   await C.clientes().doc(c.matricula).set({ fidelidade: fid, valorMensal: p.fiel, ...(of.tipo === 'planos' ? { plano: p.k } : {}) }, { merge: true });
 
   // NEXUM RH: o Painel do Dono do RH mostra a fidelidade (multa, contrato) e o plano novo vale na hora
   if (c.origem === 'NEXUM_RH' && c.origemId) {
     await db.collection('tenants').doc(c.origemId).set({ fidelidade: { tok, inicio: ini, fim, meses, plano: p.k, mensal: p.fiel, cheio: p.cheio, descontoMensal: fid.descontoMensal, via: 'nexum-pay', assinadaEm: em }, ...(p.k !== c.plano ? { plano: p.k } : {}) }, { merge: true });
     await db.collection('fidelidadeAdesoes').doc(tok).set({ tid: c.origemId, empresa: c.nome || '', cnpj: c.doc || '', email: c.email || '', telefone: c.telefone || '', plano: p.k, planoAtual: of.atual, precoAtual: RH_PLANOS[of.atual]?.cheio || p.cheio, precoCheio: p.cheio, precoFiel: p.fiel, meses,
-      status: 'assinada', criadaEm: em, criadaPor: 'Cliente pelo Nexum Pay', assinadaEm: em, nome, cpf, ip, cidadeIp, aparelho, hash, html, assinatura: ass, matricula: c.matricula });
+      status: 'assinada', criadaEm: em, criadaPor: por ? `Cliente pelo Nexum Pay (efetivada por ${por.nome})` : 'Cliente pelo Nexum Pay', assinadaEm: em, nome, cpf, ip, cidadeIp, aparelho, hash, html, assinatura: ass, matricula: c.matricula });
   }
 
   // mensalidades em aberto que ainda vão vencer: já com o desconto
