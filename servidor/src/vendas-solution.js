@@ -66,6 +66,16 @@ export async function quemAtendeu({ tid = '', telefone = '', email = '' } = {}) 
   const x = achados[0]; return { email: x.email, nome: x.nome, como: 'atendeu', de: x.de };
 }
 
+/** Quem mandou a oferta pelo CRM (tenants/{tid}/ofertasNexum, gravada pelo crm-ofertas-23dez.js): decisão dela de 29/12, a meta fica com quem mandou. */
+export async function quemOfertou(tid, tipo, plano = '') {
+  if (!tid) return null;
+  try {
+    const eq = await equipe(), l = (await db.collection('tenants').doc(String(tid)).collection('ofertasNexum').where('tipo', '==', tipo).get()).docs.map((d) => d.data())
+      .filter((o) => o.status === 'enviada' && (!plano || !o.plano || o.plano === plano) && eq[lo(o.porEmail)] && !ehDonoEmail(o.porEmail)).sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || '')));
+    const o = l[0]; return o ? { email: lo(o.porEmail), nome: eq[lo(o.porEmail)].nome, como: 'oferta' } : null;
+  } catch { return null; }
+}
+
 async function proximoDoRodizio(cfg) {
   const eq = await equipe(), lista = Object.values(eq).filter((m) => cfg.papeisRodizio.includes(m.papel) && !ehDonoEmail(m.email)).sort((a, b) => a.email.localeCompare(b.email));
   if (!lista.length) return null;
@@ -277,7 +287,7 @@ async function depoisDoPedido(d, eu) {
   await novaVenda({ ref: 'ped:' + d.id, origem: p.origem, tipo: 'upgrade', canal: 'pedido', titulo: `Upgrade: ${det.planoAtualNome || det.planoAtual || ''} para ${det.planoNome || det.planoTexto || d.planoNome || ''}`.trim(),
     resumo: `Pedido ${p.numero || d.id} aprovado`, valor: depois || Number(c.valorMensal) || 0, plano: det.plano || d.planoNome || '',
     cliente: { nome: c.nome || p.clienteNome, doc: c.doc, email: c.email, telefone: c.telefone, matricula: p.matricula, tid: c.origem === 'NEXUM_RH' ? c.origemId : '' },
-    responsavel: { email: lo(eu.email), nome: eu.nome, como: 'aprovou' } }, { efetivadaPor: eu });
+    responsavel: (p.origem === 'NEXUM_RH' && c.origemId ? await quemOfertou(c.origemId, 'upgrade', det.plano) : null) || { email: lo(eu.email), nome: eu.nome, como: 'aprovou' } }, { efetivadaPor: eu });
 }
 
 // ---------------------------------------------------------------- Plano Fidelidade assinado no app: espera o SOLUTION
@@ -287,7 +297,8 @@ async function fidPendente({ c, of, p, fid, k, html, txt, ass }) {
   await db.collection('pay_fidelidade').doc(fid.tok).set({ ...fid, status: 'AGUARDANDO_SOLUTION', matricula: c.matricula, empresa: c.nome || '', doc: c.doc || '', email: c.email || '', html, texto: txt, assinatura: ass,
     fidJson: JSON.stringify(fid), kJson: JSON.stringify(k), ofJson: JSON.stringify(of), pJson: JSON.stringify(p) });
   await C.clientes().doc(c.matricula).set({ fidelidadePendente: pend }, { merge: true });
-  const ve = await novaVenda({ ref: 'fid:' + fid.tok, origem: c.origem, tipo: 'fidelidade', canal: 'app', titulo: `Plano Fidelidade: ${fid.planoNome || 'mensalidade com desconto'}`,
+  const ofertou = c.origem === 'NEXUM_RH' ? await quemOfertou(c.origemId, 'fidelidade', fid.plano) : null;
+  const ve = await novaVenda({ ref: 'fid:' + fid.tok, origem: c.origem, tipo: 'fidelidade', canal: 'app', ...(ofertou ? { responsavel: ofertou } : {}), titulo: `Plano Fidelidade: ${fid.planoNome || 'mensalidade com desconto'}`,
     resumo: `${brl(fid.cheio)} para ${brl(fid.mensal)} por ${fid.meses} meses · assinado por ${fid.nome}`, valor: fid.mensal, plano: fid.plano,
     cliente: { nome: c.nome, doc: c.doc, email: c.email, telefone: c.telefone, matricula: c.matricula, tid: c.origem === 'NEXUM_RH' ? c.origemId : '' }, extra: { tok: fid.tok } });
   await registrar('Plano Fidelidade assinado (esperando o SOLUTION)', `${c.nome} · ${fid.planoNome} · ${brl(fid.cheio)} → ${brl(fid.mensal)} · ${fid.meses} meses`, `Cliente (${fid.nome})`, c.matricula).catch(() => null);
