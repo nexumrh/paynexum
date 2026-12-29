@@ -489,7 +489,7 @@ async function pgSuporte() {
 }
 async function pgSuporteAntigo() {
   const r = await api('chamados'), lista = r.itens; S.badges = { ...(S.badges || {}), suporte: lista.filter((x) => ['FILA', 'ATENDIMENTO'].includes(x.status)).length }; atualizarBadges();
-  const ST = { BOT: ['Assistente', ''], FILA: ['Na fila', 'warn'], ATENDIMENTO: ['Em atendimento', 'azul'], ENCERRADO: ['Encerrado', ''] };
+  const ST = { BOT: ['BIA', ''], FILA: ['Na fila', 'warn'], ATENDIMENTO: ['Em atendimento', 'azul'], ENCERRADO: ['Encerrado', ''] };
   $('#pg').innerHTML = `<div class="topo"><div><h1>Suporte</h1><p>A assistente responde primeiro; os pedidos de atendente chegam aqui.</p></div></div>
     <div class="sup"><div class="card lst">${lista.length ? lista.map((c) => `<button class="it ${S.chat === c.id ? 'on' : ''}" data-c="${c.id}"><div style="display:flex;justify-content:space-between;gap:6px"><b>${esc(c.nome)}</b>${c.naoLidasDono ? `<span class="pill bad">${c.naoLidasDono}</span>` : ''}</div><div class="s">${orgTag(c.origem)} · ${esc(c.matricula)} · ${dh(c.atualizadoEm)}</div><div style="margin-top:4px;display:flex;gap:6px;align-items:center">${pill(ST, c.status)}<span class="s" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(c.ultimaMsg || '')}</span></div></button>`).join('') : '<div class="vazio">Nenhum atendimento ainda.</div>'}</div>
     <div class="card conv" id="conv"><div class="vazio" style="margin:auto">Escolha um atendimento.</div></div></div>`;
@@ -503,7 +503,7 @@ async function abrirChat() {
     const el = $('#conv'); if (!el) return clearInterval(S.chatT);
     const fim = el.querySelector('.ms'), noFim = !fim || fim.scrollHeight - fim.scrollTop - fim.clientHeight < 40, rascunho = $('#rt')?.value || '';
     el.innerHTML = `<div class="cb"><div><b>${esc(cl.nome || c.nome)}</b> · ${esc(c.matricula)} ${pill(ACESSO, cl.situacaoAcesso)}<div class="s">Protocolo ${esc(c.protocolo)} · ${orgTag(c.origem)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap">${cl.situacaoAcesso !== 'LIBERADO' ? '<button class="bt ok peq" id="lib">Liberar acesso</button>' : ''}<button class="bt sec peq" id="fic">Ficha</button>${c.status !== 'ENCERRADO' ? '<button class="bt sec peq" id="enc">Encerrar</button>' : ''}</div></div>
-      <div class="ms">${c.msgs.map((m) => `<div class="b ${m.de}">${esc(m.t)}<small>${m.de === 'equipe' ? esc(m.por || 'Equipe') + ' · ' : m.de === 'bot' ? 'Assistente · ' : ''}${dh(m.em)}</small></div>`).join('')}</div>
+      <div class="ms">${c.msgs.map((m) => `<div class="b ${m.de}">${esc(m.de === 'bot' ? String(m.t == null ? '' : m.t).replace('Sou a assistente do Nexum Pay', 'Sou a BIA, assistente do NEXUM PAY') : m.t)}<small>${m.de === 'equipe' ? esc(m.por || 'Equipe') + ' · ' : m.de === 'bot' ? 'BIA · ' : ''}${dh(m.em)}</small></div>`).join('')}</div>
       <div class="prontas">${PRONTAS.map((p, i) => `<button data-p="${i}">${esc(p.slice(0, 34))}…</button>`).join('')}</div>
       <form id="fr"><input class="inp" id="rt" placeholder="Responder ao cliente…" autocomplete="off"><button class="bt">Enviar</button></form>`;
     $('#rt').value = rascunho; const ms = $('.ms', el); if (noFim) ms.scrollTop = ms.scrollHeight;

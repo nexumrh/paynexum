@@ -187,7 +187,7 @@ export const CONFIG_PADRAO = {
     acesso: 'Olá, {nome}! Seu acesso ao Nexum Pay foi liberado. Matrícula: {matricula} · senha de primeiro acesso: {senha} (vale até {validade}; no primeiro acesso você cria a sua). Entre em {link}',
   },
   nfse: { avisarCliente: true, ligada: false, descricao: 'Licença de uso de software (SaaS) — mensalidade', codigoServico: '', nomeServico: '', iss: 0 },
-  suporte: { robo: true, ia: true, prazoHoras: 24, saudacao: 'Olá, {nome}! Sou a assistente do Nexum Pay. Escolha uma opção abaixo ou escreva a sua dúvida.', encerrar: 'Atendimento encerrado. Obrigado por falar com o Nexum Pay!' },
+  suporte: { robo: true, ia: true, prazoHoras: 24, saudacao: 'Olá, {nome}! Sou a BIA, assistente do NEXUM PAY. Escolha uma opção abaixo ou escreva a sua dúvida.', encerrar: 'Atendimento encerrado. Obrigado por falar com o Nexum Pay!' },
   origens: { NEXUMCELL: { cobrar: false }, NEXUM_RH: { cobrar: true, ligada: true }, DATACON: { cobrar: false } },
   ia: { modelo: 'openai/gpt-oss-120b' },
   manutencao: { NEXUM_PAY: { ativo: false, mensagem: '', previsao: '' }, NEXUM_RH: { ativo: false, mensagem: '', previsao: '' }, DATACON: { ativo: false, mensagem: '', previsao: '' } },

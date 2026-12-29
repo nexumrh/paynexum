@@ -448,7 +448,7 @@ html.pv .pv-hero .bt.sec{background:#ffffff1f;color:#fff;border:1px solid #fffff
       const k = contatoNexum();
       const contatos = `${k.wa ? `<a class="wa" href="${esc(k.wa)}" target="_blank" rel="noopener">${I.zap} WhatsApp</a>` : ''}${k.email ? `<a class="em" href="mailto:${esc(k.email)}">${I.email} E-mail</a>` : ''}${k.tel ? `<a class="tel" href="tel:+55${esc(k.tel)}">${I.fone} Ligar ${esc(k.telFmt)}</a>` : ''}`;
       const cont = $('.sup-contato', sup);
-      if (cont) cont.innerHTML = `<h3>Atendimento</h3><div class="pv-hor"><div><span>Assistente</span><b>24 horas</b></div><div><span>Equipe NEXUM</span><b>Horário comercial</b></div></div>
+      if (cont) cont.innerHTML = `<h3>Atendimento</h3><div class="pv-hor"><div><span>BIA (assistente)</span><b>24 horas</b></div><div><span>Equipe NEXUM</span><b>Horário comercial</b></div></div>
         <p class="s" style="margin-top:10px">A resposta da equipe fica guardada aqui. Você pode fechar o app e voltar depois.</p>${contatos ? `<div class="pv-cont">${contatos}</div>` : ''}`;
       const cab = $('.chat-cab', sup);
       if (cab && (k.wa || k.email)) $('#novo', cab).insertAdjacentHTML('beforebegin', `<span class="pv-mini-cont">${k.wa ? `<a class="ic-bt" href="${esc(k.wa)}" target="_blank" rel="noopener" aria-label="WhatsApp da NEXUM">${I.zap}</a>` : ''}${k.email ? `<a class="ic-bt" href="mailto:${esc(k.email)}" aria-label="E-mail da NEXUM">${I.email}</a>` : ''}</span>`);
@@ -459,7 +459,7 @@ html.pv .pv-hero .bt.sec{background:#ffffff1f;color:#fff;border:1px solid #fffff
   desenharChat = function () {
     if (S.chat) { const a = nomeAtendente(S.chat.atendente); S.chat = { ...S.chat, atendente: a, msgs: S.chat.msgs.map((m) => (m.de === 'equipe' ? { ...m, por: nomeAtendente(m.por) || 'Atendente' } : m)) }; }
     _desenharChat();
-    const ch = S.chat; if (ch && $('#chs')) { if (ch.status === 'ATENDIMENTO') $('#chs').textContent = ch.atendente ? `${ch.atendente} · Equipe NEXUM · em atendimento` : 'Equipe NEXUM · em atendimento'; else if (ch.status === 'BOT') $('#chs').textContent = 'Assistente on-line 24 horas · equipe em horário comercial'; }
+    const ch = S.chat; if (ch && $('#chs')) { if (ch.status === 'ATENDIMENTO') $('#chs').textContent = ch.atendente ? `${ch.atendente} · Equipe NEXUM · em atendimento` : 'Equipe NEXUM · em atendimento'; else if (ch.status === 'BOT') $('#chs').textContent = 'BIA on-line 24 horas · equipe em horário comercial'; }
   };
 
   /* ---------- Perfil: empresa, usuários, segurança e aparência ---------- */

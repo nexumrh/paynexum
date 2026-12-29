@@ -659,7 +659,7 @@ function imprimirCarne(r) {
 /* ---------- suporte ---------- */
 const TOP_IC = { pagar: 'pix', abertas: 'fatura', carne: 'carne', recibo: 'baixar', nota: 'nota', acesso: 'escudo', senha: 'lock', humano: 'fone' };
 const TOP_DESC = { pagar: 'PIX ou boleto na hora', abertas: 'O que falta pagar', carne: 'Todas as parcelas para imprimir', recibo: 'Comprovante em PDF', nota: 'Nota fiscal das parcelas pagas', acesso: 'Situação do seu acesso', senha: 'Trocar ou recuperar', humano: 'Atendimento da equipe NEXUM' };
-const ST_CHAT = { BOT: ['on', 'Assistente on-line · responde na hora'], FILA: ['fila', 'Chamamos a equipe · aguardando um atendente'], ATENDIMENTO: ['eq', 'Em atendimento com a equipe NEXUM'], ENCERRADO: ['fim', 'Atendimento encerrado'] };
+const ST_CHAT = { BOT: ['on', 'BIA on-line · responde na hora'], FILA: ['fila', 'Chamamos a equipe · aguardando um atendente'], ATENDIMENTO: ['eq', 'Em atendimento com a equipe NEXUM'], ENCERRADO: ['fim', 'Atendimento encerrado'] };
 async function pgSuporte() {
   const d = S.dados, lib = d.liberado, e = d.empresa || {};
   $('#pg').innerHTML = `${lib ? '' : `<div class="card sup-aviso"><span class="chip ${d.cliente.situacaoAcesso === 'BLOQUEADO' ? 'bad' : 'warn'}">${d.cliente.situacaoAcesso === 'BLOQUEADO' ? 'Acesso bloqueado' : 'Aguardando liberação'}</span>
@@ -673,7 +673,7 @@ async function pgSuporte() {
         <form class="chat-in" id="fch"><textarea id="tx" rows="1" placeholder="Escreva a sua mensagem…" maxlength="1500" aria-label="Mensagem"></textarea><button class="enviar" aria-label="Enviar">${I.enviar}</button></form>
       </div>
       <aside class="sup-lado">
-        <div class="card"><h3>Ajuda rápida</h3><p class="s">Toque num assunto e a assistente responde na hora.</p><div class="topicos" id="topicos"></div></div>
+        <div class="card"><h3>Ajuda rápida</h3><p class="s">Toque num assunto e a BIA responde na hora.</p><div class="topicos" id="topicos"></div></div>
         <div class="card"><h3>Atendimentos anteriores</h3><div id="hist"><div class="s">Carregando…</div></div></div>
         <div class="card sup-contato"><h3>Outros contatos</h3><p class="s">A resposta da equipe fica guardada aqui. Você pode fechar o app e voltar depois.</p>${[e.telefone, e.email].filter(Boolean).map((x) => `<div class="s">${esc(x)}</div>`).join('')}</div>
       </aside>
@@ -709,8 +709,8 @@ function bolhas(msgs) {
     const dd = diaMsg(m.em), sep = dd !== dia ? `<div class="dia"><span>${dd}</span></div>` : ''; if (sep) { dia = dd; ant = ''; }
     const de = m.de === 'cliente' ? 'cli' : m.de, novo = ant !== de + (m.por || ''); ant = de + (m.por || '');
     if (m.digitando) return `${sep}<div class="lin bot"><span class="mini">${I.robo}</span><div class="b bot dig"><i></i><i></i><i></i></div></div>`;
-    const quem = de === 'equipe' ? `${esc(m.por || 'Equipe')} · Equipe NEXUM` : de === 'bot' ? 'Assistente Nexum Pay' : '';
-    return `${sep}<div class="lin ${de} ${novo ? '' : 'seq'}">${de !== 'cli' ? `<span class="mini ${de}">${novo ? (de === 'equipe' ? I.fone : I.robo) : ''}</span>` : ''}<div class="b ${de}">${novo && quem ? `<div class="quem">${quem}</div>` : ''}${esc(m.t)}<small>${horaMsg(m.em)}</small></div></div>`;
+    const quem = de === 'equipe' ? `${esc(m.por || 'Equipe')} · Equipe NEXUM` : de === 'bot' ? 'BIA · Assistente NEXUM PAY' : '';
+    return `${sep}<div class="lin ${de} ${novo ? '' : 'seq'}">${de !== 'cli' ? `<span class="mini ${de}">${novo ? (de === 'equipe' ? I.fone : I.robo) : ''}</span>` : ''}<div class="b ${de}">${novo && quem ? `<div class="quem">${quem}</div>` : ''}${esc(de === 'bot' ? String(m.t == null ? '' : m.t).replace('Sou a assistente do Nexum Pay', 'Sou a BIA, assistente do NEXUM PAY') : m.t)}<small>${horaMsg(m.em)}</small></div></div>`;
   }).join('');
 }
 function desenharChat() {
@@ -929,7 +929,7 @@ async function apiTeste(rota, d = {}) {
       if (d.acao === 'historico') return { itens: [{ id: 'th1', protocolo: 'TESTE-000001', status: 'ENCERRADO', criadoEm: Date.now() - 6 * 864e5, nota: 5, ultimaMsg: 'Atendimento de exemplo do modo de teste' }] };
       if (d.acao === 'ver') return { chamado: { protocolo: 'TESTE-000001', status: 'ENCERRADO', criadoEm: Date.now() - 6 * 864e5, msgs: [{ de: 'cliente', t: 'Preciso da segunda via do boleto.', em: Date.now() - 6 * 864e5 }, { de: 'equipe', por: 'Equipe', t: 'Mandei a segunda via para o seu e-mail. Exemplo do modo de teste.', em: Date.now() - 6 * 864e5 + 6e5 }] } };
       const ch = testeChat(d.acao === 'novo');
-      if (d.acao === 'enviar') { const t = d.texto || MENU_TESTE.find((o) => o.id === d.opcao)?.rotulo || ''; ch.msgs.push({ de: 'cliente', t, em: Date.now() }, { de: 'bot', t: 'Resposta de exemplo do modo de teste. Com uma matrícula real a assistente responde de verdade e, se precisar, chama a equipe NEXUM.', em: Date.now(), menu: true }); }
+      if (d.acao === 'enviar') { const t = d.texto || MENU_TESTE.find((o) => o.id === d.opcao)?.rotulo || ''; ch.msgs.push({ de: 'cliente', t, em: Date.now() }, { de: 'bot', t: 'Resposta de exemplo do modo de teste. Com uma matrícula real a BIA responde de verdade e, se precisar, chama a equipe NEXUM.', em: Date.now(), menu: true }); }
       return { chamado: JSON.parse(JSON.stringify(ch)), menu: MENU_TESTE };
     }
   }
@@ -953,7 +953,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 setInterval(() => { if (S.dados && !document.hidden && ['inicio', 'faturas'].includes(S.aba) && !$('.fundo-m')) api('eu').then((d) => { const antes = JSON.stringify(S.dados.faturas?.map((f) => f.situacao)); S.dados = d; if (antes !== JSON.stringify(d.faturas?.map((f) => f.situacao))) { render(); if (d.faturas?.some((f) => f.situacao === 'PAGA')) toast('Pagamento confirmado!'); } }).catch(() => { }); }, 30000);
 iniciar();
 </script>
-<script src="app-visual-20dez.js?v=20261220a"></script>
+<script src="app-visual-20dez.js?v=20261229a"></script>
 <script src="cancelamento-app.js?v=20261220c"></script>
 <script src="suporte-atendente-20dez.js?v=20261220a"></script>
 <script src="carne-pro-21dez.js?v=20261221b"></script>
@@ -968,7 +968,7 @@ iniciar();
 <script src="indique-27dez.js?v=20261227a"></script>
 <script src="contador-27dez.js?v=20261227a"></script>
 <script src="linha-tempo-27dez.js?v=20261227a"></script>
-<script src="suporte-chat-27dez.js?v=20261227a"></script>
+<script src="suporte-chat-27dez.js?v=20261229a"></script>
 <script src="pedidos-app-27dez.js?v=20261227a"></script>
 </body>
 </html>

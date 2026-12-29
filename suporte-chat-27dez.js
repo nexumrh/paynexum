@@ -89,10 +89,10 @@ html.pv.claro .b .sx-anx{background:#0B153014}html.pv.claro .sx-faixa{color:#0B1
       const dd = diaMsg(m.em), sep = dd !== dia ? `<div class="dia"><span>${dd}</span></div>` : ''; if (sep) { dia = dd; ant = ''; }
       const de = m.de === 'cliente' ? 'cli' : m.de, novo = ant !== de + (m.por || ''); ant = de + (m.por || '');
       if (m.digitando) return `${sep}<div class="lin bot"><span class="mini">${I.robo}</span><div class="b bot dig"><i></i><i></i><i></i></div></div>`;
-      const quem = de === 'equipe' ? `${esc(m.por || 'Equipe')} · Equipe NEXUM` : de === 'bot' ? 'Assistente Nexum Pay' : '';
+      const quem = de === 'equipe' ? `${esc(m.por || 'Equipe')} · Equipe NEXUM` : de === 'bot' ? 'BIA · Assistente NEXUM PAY' : '';
       const visto = de === 'cli' && lido && m.em <= lido ? `<span class="sx-visto" title="A equipe leu">${IC.visto}Visto</span>` : '';
       const enviando = m.enviando ? ' · enviando…' : '';
-      return `${sep}<div class="lin ${de} ${novo ? '' : 'seq'}">${de !== 'cli' ? `<span class="mini ${de}">${novo ? (de === 'equipe' ? I.fone : I.robo) : ''}</span>` : ''}<div class="b ${de}">${novo && quem ? `<div class="quem">${quem}</div>` : ''}${m.anexo ? anexoHtml(m.anexo) : ''}${esc(m.t)}<small>${horaMsg(m.em)}${enviando}${visto}</small></div></div>${de === 'bot' && m.acoes?.length ? acoesHtml(m.acoes) : ''}`;
+      return `${sep}<div class="lin ${de} ${novo ? '' : 'seq'}">${de !== 'cli' ? `<span class="mini ${de}">${novo ? (de === 'equipe' ? I.fone : I.robo) : ''}</span>` : ''}<div class="b ${de}">${novo && quem ? `<div class="quem">${quem}</div>` : ''}${m.anexo ? anexoHtml(m.anexo) : ''}${esc(de === 'bot' ? String(m.t == null ? '' : m.t).replace('Sou a assistente do Nexum Pay', 'Sou a BIA, assistente do NEXUM PAY') : m.t)}<small>${horaMsg(m.em)}${enviando}${visto}</small></div></div>${de === 'bot' && m.acoes?.length ? acoesHtml(m.acoes) : ''}`;
     }).join('');
   };
 
@@ -107,7 +107,7 @@ html.pv.claro .b .sx-anx{background:#0B153014}html.pv.claro .sx-faixa{color:#0B1
     if (!html) { el?.remove(); } else { if (!el) { $('#msgs').insertAdjacentHTML('beforebegin', '<div id="sxFaixa" class="sx-faixa" role="status"></div>'); el = $('#sxFaixa'); } el.className = 'sx-faixa ' + cl; el.innerHTML = html; }
     const s = $('#chs');
     if (s) {
-      if (ch.status === 'BOT') s.textContent = `Assistente on-line 24 horas · equipe ${a.horario}`;
+      if (ch.status === 'BOT') s.textContent = `BIA on-line 24 horas · equipe ${a.horario}`;
       else if (ch.status === 'FILA') s.textContent = !a.aberto ? `Fora do horário · a equipe volta ${a.volta || 'no próximo dia útil'}` : a.fila ? `Você é o ${a.fila.posicao}º da fila · cerca de ${a.fila.minutos} min` : 'Aguardando um atendente da equipe NEXUM';
     }
     const hor = $('.pv-hor'); if (hor) { const b = hor.querySelectorAll('b')[1]; if (b) b.textContent = a.horario.charAt(0).toUpperCase() + a.horario.slice(1); }
